@@ -634,6 +634,10 @@ People scroll fast and watch on mute: the text on screen is everything.
   institution in that beat (its lead photo is used), or "" if there is none. Never a generic word ("money",
   "family"): the photo must show what the beat is about.
 - Use only facts from the post. No hashtags, no emoji.
+- The same video is also made in English for English-speaking Canadians: give "hook_en", "text_en" for each beat
+  and "tag_en" (the English of this label: «{tag}») as natural Canadian English, the same facts and the same
+  <b>...</b> highlights; names in their usual English spelling. Not a word-for-word translation: write it the
+  way a Canadian newsroom would.
 
 Post:
 {post}

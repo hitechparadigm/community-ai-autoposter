@@ -348,8 +348,10 @@ are corrected automatically. Still read drafts before approving; add recurring m
 
 ## Reels (prototype)
 
-Actions → **Reel (prototype)** turns a waiting draft (its id or part of its link) or a news article link into a
-30-45 second vertical video (1080×1920) and sends it to the owner in Telegram; nothing is published yet.
+Actions → **Reel (prototype)** turns a waiting draft (its id or part of its link) or a news article link into
+30-45 second vertical videos (1080×1920), one in Ukrainian and one in English (`REEL_LANGUAGES`: same story,
+same photos, texts written for each audience in one Claude call), and sends them to the owner in Telegram;
+nothing is published yet.
 `autoposter/reels.py`: Claude turns the checked post into a script (`REEL_PROMPT`: a hook of at most 9 words, 4-5
 one-fact lines with the key number in yellow, the English Wikipedia subject of each line); each scene gets its
 own freely licensed photo from Wikimedia Commons (the subject's lead photo, then other Commons files of it; a

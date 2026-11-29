@@ -22,25 +22,31 @@ W, H, FPS = 1080, 1920, 30
 FADE = 0.5  # seconds of cross-fade between scenes
 
 SCHEMA_REEL = {"type": "object", "properties": {
-    "hook": {"type": "string"}, "hook_image": {"type": "string"},
+    "hook": {"type": "string"}, "hook_image": {"type": "string"}, "hook_en": {"type": "string"},
+    "tag_en": {"type": "string"},
     "beats": {"type": "array", "items": {"type": "object", "properties": {
-        "text": {"type": "string"}, "image": {"type": "string"}}, "required": ["text", "image"]}}},
-    "required": ["hook", "beats"]}
+        "text": {"type": "string"}, "text_en": {"type": "string"}, "image": {"type": "string"}},
+        "required": ["text", "text_en", "image"]}}},
+    "required": ["hook", "hook_en", "beats"]}
 
 
-def reel_script(post_text):
-    """The on-screen lines: {"hook", "beats": [{"text", "image"}]}, from the post (already written and checked)."""
+def reel_script(post_text, tag=""):
+    """The on-screen lines in Ukrainian and English, from the post (already written and checked):
+    {"hook", "hook_en", "tag_en", "hook_image", "beats": [{"text", "text_en", "image"}]}. One call for both
+    languages, so the two videos tell the same facts scene by scene."""
     plain = html.unescape(re.sub(r"<[^>]+>", "", post_text))
-    words = lambda x: len(re.sub(r"<[^>]+>", "", x).split())
+    words = lambda x: len(re.sub(r"<[^>]+>", "", x or "").split())
     for _ in range(2):  # a line too long to read in a few seconds: ask once more
-        r = _json(ask_claude(REEL_PROMPT.format(post=plain), schema=SCHEMA_REEL), "{", "}") or {}
-        beats = [b for b in r.get("beats") or [] if isinstance(b, dict) and b.get("text")][:5]
-        if r.get("hook") and beats and words(r["hook"]) <= 11 and all(words(b["text"]) <= 18 for b in beats):
+        r = _json(ask_claude(REEL_PROMPT.format(post=plain, tag=tag), schema=SCHEMA_REEL), "{", "}") or {}
+        beats = [b for b in r.get("beats") or [] if isinstance(b, dict) and b.get("text") and b.get("text_en")][:5]
+        if (r.get("hook") and r.get("hook_en") and beats and max(words(r["hook"]), words(r["hook_en"])) <= 11
+                and all(max(words(b["text"]), words(b["text_en"])) <= 18 for b in beats)):
             break
-        print("Reel script too long; asking again")
-    if not (r.get("hook") and beats):
+        print("Reel script too long or incomplete; asking again")
+    if not (r.get("hook") and r.get("hook_en") and beats):
         return None
-    return {"hook": str(r["hook"]).strip(), "hook_image": str(r.get("hook_image", "")), "beats": beats}
+    return {"hook": str(r["hook"]).strip(), "hook_en": str(r["hook_en"]).strip(),
+            "tag_en": str(r.get("tag_en", "")).strip(), "hook_image": str(r.get("hook_image", "")), "beats": beats}
 
 
 def scene_seconds(text):
@@ -48,14 +54,15 @@ def scene_seconds(text):
     return round(min(7.0, max(3.2, len(re.sub(r"<[^>]+>", "", text)) / 14 + 1.2)), 1)
 
 
-def overlay(kind, content, count="", credit=""):
+def overlay(kind, content, count="", credit="", lang="uk"):
     """The transparent text layer of one scene as PNG bytes (b"" if Chrome isn't available)."""
     chrome = next((c for c in ("google-chrome", "chromium", "chromium-browser") if shutil.which(c)), None)
     if not chrome:
         return b""
     c = config.CARD
     page = open(os.path.join(HERE, "community", "reel.html"), encoding="utf-8").read()
-    values = {"kind": kind, "content": content, "count": count, "brand": html.escape(c["brand"]),
+    words = config.REEL_LANGUAGES.get(lang, {})
+    values = {"kind": kind, "content": content, "count": count, "brand": html.escape(words.get("brand", c["brand"])),
               "credit": f'<div class="credit">{html.escape(credit)}</div>' if credit else "", **c.get("colors", {})}
     for k, v in values.items():
         page = page.replace("{{" + k + "}}", str(v))
@@ -167,18 +174,18 @@ def join(scenes, lengths, out):
     return total
 
 
-def make_reel(post_text, tag="", fallback_queries=(), out="reel.mp4", photo_files=None, avoid=()):
-    """Script → photos → scenes → video. Returns (path, script) or (None, None).
-    photo_files: local image paths to use instead of downloading (tests and offline previews)."""
+def make_reels(post_text, tag="", fallback_queries=(), out_dir=".", photo_files=None, avoid=()):
+    """Script → photos → one video per language in REEL_LANGUAGES (same story, same photos).
+    Returns ({lang: path}, script), or ({}, None). photo_files: local images instead of downloads (tests)."""
     if not shutil.which("ffmpeg"):
         print("Reel skipped: ffmpeg not found")
-        return None, None
-    script = reel_script(post_text)
+        return {}, None
+    script = reel_script(post_text, tag)
     if not script:
         print("Reel: no script")
-        return None, None
+        return {}, None
     print("Reel script:", json.dumps(script, ensure_ascii=False))
-    c = config.CARD
+    paths = {}
     with tempfile.TemporaryDirectory() as tmp:
         if photo_files:
             files = list(photo_files)
@@ -197,33 +204,46 @@ def make_reel(post_text, tag="", fallback_queries=(), out="reel.mp4", photo_file
                 files.append(path)
             print("Reel photos:", urls)
             script["photos"] = [photo_key(u) for u in urls if u]
-        n = len(script["beats"])
-        texts = [("hook", (f'<div class="tag">{html.escape(tag)}</div>' if tag else "")
-                  + f"<h1>{html.escape(script['hook'])}</h1>", script["hook"])]
-        texts += [("beat", f'<div class="bar"></div><p>{keep_bold(b["text"])}</p>', b["text"]) for b in script["beats"]]
-        outro = ('<div class="flag"><i></i><i></i></div>'
-                 f'<h1>{html.escape(c.get("tagline", c["brand"]))}</h1>'
-                 f'<div class="sub">{html.escape(config.LABELS.get("reel_more", "Більше новин щодня"))}</div>'
-                 f'<div class="handle">{html.escape(c.get("handle", ""))}</div>')
-        texts.append(("outro", outro, "outro"))
-        files = files[:len(texts) - 1] + [""] * (len(texts) - len(files))  # the outro: brand background
-        motions = ["in", "left", "out", "right", "in", "left", "out"]
-        scenes, lengths = [], []
-        for i, (kind, content, plain) in enumerate(texts):
-            png = overlay(kind, content, count=f"{i}/{n}" if kind == "beat" else "",
-                          credit="Фото: Wikimedia Commons" if files[i] else "")
-            if not png:
-                print("Reel skipped: Chrome not found")
-                return None, None
-            ov = os.path.join(tmp, f"o{i}.png")
-            open(ov, "wb").write(png)
-            seconds = 3.5 if kind == "outro" else 3.0 if kind == "hook" else scene_seconds(plain)
-            scene = os.path.join(tmp, f"s{i}.mp4")
-            ffmpeg_scene(files[i], ov, seconds + FADE, scene, motions[i % len(motions)])
-            scenes.append(scene)
-            lengths.append(seconds + FADE)
-        total = join(scenes, lengths, out)
-    print(f"Reel: {out}, {total:.1f} s, {len(texts)} scenes")
+        for lang in config.REEL_LANGUAGES:
+            out = os.path.join(out_dir, f"reel-{lang}.mp4")
+            if render_reel(script, lang, tag if lang == "uk" else script.get("tag_en", ""), files, tmp, out):
+                paths[lang] = out
+    return paths, script
+
+
+def render_reel(script, lang, tag, files, tmp, out):
+    """One language's video: the hook, the beats and the closing card over the photos. True if made."""
+    words = config.REEL_LANGUAGES[lang]
+    sfx = "" if lang == "uk" else f"_{lang}"
+    n = len(script["beats"])
+    hook = script.get("hook" + sfx) or script["hook"]
+    texts = [("hook", (f'<div class="tag">{html.escape(tag)}</div>' if tag else "")
+              + f"<h1>{html.escape(hook)}</h1>", hook)]
+    texts += [("beat", f'<div class="bar"></div><p>{keep_bold(b.get("text" + sfx) or b["text"])}</p>',
+               b.get("text" + sfx) or b["text"]) for b in script["beats"]]
+    outro = ('<div class="flag"><i></i><i></i></div>'
+             f'<h1>{html.escape(words["tagline"])}</h1>'
+             f'<div class="sub">{html.escape(words["more"])}</div>'
+             f'<div class="handle">{html.escape(config.CARD.get("handle", ""))}</div>')
+    texts.append(("outro", outro, "outro"))
+    files = files[:len(texts) - 1] + [""] * (len(texts) - len(files))  # the outro: brand background
+    motions = ["in", "left", "out", "right", "in", "left", "out"]
+    scenes, lengths = [], []
+    for i, (kind, content, plain) in enumerate(texts):
+        png = overlay(kind, content, count=f"{i}/{n}" if kind == "beat" else "",
+                      credit=f"{words['photo']}: Wikimedia Commons" if files[i] else "", lang=lang)
+        if not png:
+            print("Reel skipped: Chrome not found")
+            return False
+        ov = os.path.join(tmp, f"o-{lang}-{i}.png")
+        open(ov, "wb").write(png)
+        seconds = 3.5 if kind == "outro" else 3.0 if kind == "hook" else scene_seconds(plain)
+        scene = os.path.join(tmp, f"s-{lang}-{i}.mp4")
+        ffmpeg_scene(files[i], ov, seconds + FADE, scene, motions[i % len(motions)])
+        scenes.append(scene)
+        lengths.append(seconds + FADE)
+    total = join(scenes, lengths, out)
+    print(f"Reel ({lang}): {out}, {total:.1f} s, {len(texts)} scenes")
     if os.environ.get("REEL_SHEET"):  # a small contact sheet in the log, to check the look without the video
         import base64
         sheet = out + ".jpg"
@@ -234,10 +254,8 @@ def make_reel(post_text, tag="", fallback_queries=(), out="reel.mp4", photo_file
         if os.path.exists(sheet):  # in short lines: very long log lines get dropped
             data = base64.b64encode(open(sheet, "rb").read()).decode()
             for i in range(0, len(data), 3000):
-                print(f"REEL_SHEET {data[i:i + 3000]}")
-        else:
-            print("Reel: the contact sheet could not be made")
-    return out, script
+                print(f"REEL_SHEET_{lang} {data[i:i + 3000]}")
+    return True
 
 
 def send_reel(path, caption):
@@ -279,10 +297,11 @@ def cmd_reel(which):
     else:
         raise SystemExit(f"No waiting draft matches '{which}', and it isn't a link")
     recent = s.get("reel_photos", [])  # photos of earlier Reels: never shown again
-    path, script = make_reel(text, tag, fallback + config.CARD.get("fallback_photos", {}).get("news", []),
-                             avoid=recent)
-    if path:
-        send_reel(path, f"🎬 Reel (прототип, не опубліковано): {title}")
+    paths, script = make_reels(text, tag, fallback + config.CARD.get("fallback_photos", {}).get("news", []),
+                               avoid=recent)
+    for lang, path in paths.items():
+        send_reel(path, f"🎬 Reel ({lang.upper()}, прототип, не опубліковано): {title}")
+    if paths:
         s["reel_photos"] = (recent + script.get("photos", []))[-config.REEL_PHOTO_MEMORY:]
         save_state(s)
 
