@@ -259,6 +259,9 @@ def main(argv=None):
         save_state(s)
         if not ok:
             sys.exit("Could not write the article")
+    elif cmd == "reel":  # reel DRAFT_OR_LINK: a prototype Reel sent to the owner (not published)
+        from .reels import cmd_reel
+        cmd_reel(os.environ.get("REEL_FROM", "").strip() or (argv[2] if len(argv) > 2 else ""))
     elif cmd == "eval":  # eval [CASE_ID ...]: the evaluation set (evals/)
         cmd_eval(argv[2:])
     elif cmd == "stats":  # stats [DAYS]: production numbers into docs/RESULTS.md

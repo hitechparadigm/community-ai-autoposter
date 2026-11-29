@@ -1,0 +1,228 @@
+"""Short vertical videos (Facebook Reels) from a post: a script of short on-screen lines, a freely licensed photo
+per line moving slowly (pan and zoom), the text drawn from community/reel.html with headless Chrome, all put
+together with ffmpeg. Prototype: the video goes to the owner in Telegram, nothing is published."""
+import html
+import json
+import os
+import re
+import shutil
+import subprocess
+import tempfile
+
+from community import config
+from community.prompts import REEL_PROMPT
+
+from .ai import _json, ask_claude
+from .cards import card_photo
+from .core import ADMIN_IDS, HERE, TG_TOKEN, http, load_state, post_multipart
+from .sources import commons_image, outlet_name, page_title, wiki_thumb
+
+W, H, FPS = 1080, 1920, 30
+FADE = 0.5  # seconds of cross-fade between scenes
+
+SCHEMA_REEL = {"type": "object", "properties": {
+    "hook": {"type": "string"},
+    "beats": {"type": "array", "items": {"type": "object", "properties": {
+        "text": {"type": "string"}, "image": {"type": "string"}}, "required": ["text", "image"]}}},
+    "required": ["hook", "beats"]}
+
+
+def reel_script(post_text):
+    """The on-screen lines: {"hook", "beats": [{"text", "image"}]}, from the post (already written and checked)."""
+    plain = html.unescape(re.sub(r"<[^>]+>", "", post_text))
+    r = _json(ask_claude(REEL_PROMPT.format(post=plain), schema=SCHEMA_REEL), "{", "}") or {}
+    beats = [b for b in r.get("beats") or [] if isinstance(b, dict) and b.get("text")][:5]
+    return {"hook": str(r.get("hook", "")).strip(), "beats": beats} if r.get("hook") and beats else None
+
+
+def scene_seconds(text):
+    """How long a line stays on screen: time to read it twice at a relaxed pace (about 14 letters a second)."""
+    return round(min(7.0, max(3.2, len(re.sub(r"<[^>]+>", "", text)) / 14 + 1.2)), 1)
+
+
+def overlay(kind, content, count="", credit=""):
+    """The transparent text layer of one scene as PNG bytes (b"" if Chrome isn't available)."""
+    chrome = next((c for c in ("google-chrome", "chromium", "chromium-browser") if shutil.which(c)), None)
+    if not chrome:
+        return b""
+    c = config.CARD
+    page = open(os.path.join(HERE, "community", "reel.html"), encoding="utf-8").read()
+    values = {"kind": kind, "content": content, "count": count, "brand": html.escape(c["brand"]),
+              "credit": f'<div class="credit">{html.escape(credit)}</div>' if credit else "", **c.get("colors", {})}
+    for k, v in values.items():
+        page = page.replace("{{" + k + "}}", str(v))
+    with tempfile.TemporaryDirectory() as tmp:
+        src, out = os.path.join(tmp, "o.html"), os.path.join(tmp, "o.png")
+        open(src, "w", encoding="utf-8").write(page)
+        subprocess.run([chrome, "--headless=new", "--no-sandbox", "--disable-gpu", "--hide-scrollbars",
+                        "--force-device-scale-factor=1", f"--window-size={W},{H}", "--default-background-color=00000000",
+                        "--virtual-time-budget=15000", f"--screenshot={out}", src], capture_output=True, timeout=90)
+        return open(out, "rb").read() if os.path.exists(out) else b""
+
+
+def keep_bold(text):
+    """Escape a beat's text but keep its <b>…</b> highlights."""
+    return re.sub(r"&lt;(/?)b&gt;", r"<\1b>", html.escape(text, quote=False))
+
+
+def find_photos(script, fallback_queries):
+    """A photo URL per scene (hook first): each beat's own subject, else the previous scene's photo, else a
+    landmark. Only freely licensed photos (card_photo)."""
+    photos, last = [], ""
+    queries = [script["beats"][0].get("image", "")] + [b.get("image", "") for b in script["beats"]]
+    for q in queries:
+        url = card_photo(commons_image(q)) if q else ""
+        photos.append(url or last)  # the same photo twice in a row is fine: the motion changes
+        last = url or last
+    if not any(photos):
+        for q in fallback_queries:
+            url = card_photo(commons_image(q)) if q else ""
+            if url:
+                photos = [url] * len(photos)
+                break
+    first = next((p for p in photos if p), "")
+    return [p or first for p in photos]
+
+
+def ffmpeg_scene(bg, ov, seconds, out, motion):
+    """One scene: the photo slowly zooming or panning (Ken Burns) under the text layer, which fades in."""
+    frames = int(seconds * FPS)
+    z = {"in": "min(1+0.0009*on,1.25)", "out": "max(1.25-0.0009*on,1)", "left": "1.18", "right": "1.18"}[motion]
+    x = {"in": "iw/2-(iw/zoom/2)", "out": "iw/2-(iw/zoom/2)",
+         "left": f"(iw-iw/zoom)*(1-on/{frames})", "right": f"(iw-iw/zoom)*on/{frames}"}[motion]
+    y = "ih/2-(ih/zoom/2)"
+    vf = (f"[0]scale={W * 2}:{H * 2}:force_original_aspect_ratio=increase,crop={W * 2}:{H * 2},"
+          f"zoompan=z='{z}':x='{x}':y='{y}':d={frames}:s={W}x{H}:fps={FPS}[bg];"
+          f"[1]format=rgba,fade=t=in:st=0.2:d=0.45:alpha=1[ov];[bg][ov]overlay=0:0,format=yuv420p")
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-loop", "1", "-t", str(seconds), "-i", bg,
+                    "-loop", "1", "-t", str(seconds), "-i", ov, "-filter_complex", vf, "-t", str(seconds),
+                    "-r", str(FPS), "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", out], check=True)
+
+
+def join(scenes, lengths, out):
+    """Cross-fade the scenes into one video, with a silent sound track (some players expect one)."""
+    inputs, chain, offset, prev = [], [], 0.0, "0:v"
+    for f in scenes:
+        inputs += ["-i", f]
+    for i in range(1, len(scenes)):
+        offset += lengths[i - 1] - FADE
+        chain.append(f"[{prev}][{i}:v]xfade=transition=fade:duration={FADE}:offset={offset:.2f}[v{i}]")
+        prev = f"v{i}"
+    total = sum(lengths) - FADE * (len(scenes) - 1)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *inputs, "-f", "lavfi", "-t", f"{total:.2f}",
+                    "-i", "anullsrc=r=44100:cl=stereo", "-filter_complex", ";".join(chain) or "[0:v]null[v0]",
+                    "-map", f"[{prev if chain else 'v0'}]", "-map", f"{len(scenes)}:a", "-shortest",
+                    "-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-pix_fmt", "yuv420p",
+                    "-c:a", "aac", "-movflags", "+faststart", out], check=True)
+    return total
+
+
+def make_reel(post_text, tag="", fallback_queries=(), out="reel.mp4", photo_files=None):
+    """Script → photos → scenes → video. Returns (path, script) or (None, None).
+    photo_files: local image paths to use instead of downloading (tests and offline previews)."""
+    if not shutil.which("ffmpeg"):
+        print("Reel skipped: ffmpeg not found")
+        return None, None
+    script = reel_script(post_text)
+    if not script:
+        print("Reel: no script")
+        return None, None
+    print("Reel script:", json.dumps(script, ensure_ascii=False))
+    c = config.CARD
+    with tempfile.TemporaryDirectory() as tmp:
+        if photo_files:
+            files = list(photo_files)
+        else:
+            urls = find_photos(script, fallback_queries)
+            files, cache = [], {}
+            for i, u in enumerate(urls):
+                if u not in cache:
+                    path = os.path.join(tmp, f"p{i}.jpg")
+                    open(path, "wb").write(http(wiki_thumb(u, 1600), timeout=60))
+                    cache[u] = path
+                files.append(cache[u])
+            print("Reel photos:", urls)
+        n = len(script["beats"])
+        texts = [("hook", (f'<div class="tag">{html.escape(tag)}</div>' if tag else "")
+                  + f"<h1>{html.escape(script['hook'])}</h1>", script["hook"])]
+        texts += [("beat", f'<div class="bar"></div><p>{keep_bold(b["text"])}</p>', b["text"]) for b in script["beats"]]
+        outro = ('<div class="flag"><i></i><i></i></div>'
+                 f'<h1>{html.escape(c.get("tagline", c["brand"]))}</h1>'
+                 f'<div class="sub">{html.escape(config.LABELS.get("reel_more", "Більше новин щодня"))}</div>'
+                 f'<div class="handle">{html.escape(c.get("handle", ""))}</div>')
+        texts.append(("outro", outro, "outro"))
+        files.append(files[0])  # the outro sits on the opening photo, darkened
+        motions = ["in", "left", "out", "right", "in", "left", "out"]
+        scenes, lengths = [], []
+        for i, (kind, content, plain) in enumerate(texts):
+            png = overlay(kind, content, count=f"{i}/{n}" if kind == "beat" else "",
+                          credit="Фото: Wikimedia Commons" if kind != "outro" else "")
+            if not png:
+                print("Reel skipped: Chrome not found")
+                return None, None
+            ov = os.path.join(tmp, f"o{i}.png")
+            open(ov, "wb").write(png)
+            seconds = 3.5 if kind == "outro" else 3.0 if kind == "hook" else scene_seconds(plain)
+            scene = os.path.join(tmp, f"s{i}.mp4")
+            ffmpeg_scene(files[min(i, len(files) - 1)], ov, seconds + FADE, scene, motions[i % len(motions)])
+            scenes.append(scene)
+            lengths.append(seconds + FADE)
+        total = join(scenes, lengths, out)
+    print(f"Reel: {out}, {total:.1f} s, {len(texts)} scenes")
+    return out, script
+
+
+def send_reel(path, caption):
+    """Send the video to the owner (the first TELEGRAM_ADMIN_ID) to look at; nothing is published."""
+    if not (ADMIN_IDS and TG_TOKEN):
+        return
+    data = open(path, "rb").read()
+    post_multipart(f"https://api.telegram.org/bot{TG_TOKEN}/sendVideo",
+                   {"chat_id": ADMIN_IDS[0], "caption": caption[:1000], "supports_streaming": "true",
+                    "width": str(W), "height": str(H)},
+                   {"video": ("reel.mp4", data, "video/mp4")}, timeout=180)
+
+
+def cmd_reel(which):
+    """A prototype Reel from a waiting draft (part of its link or its id) or from a news article link."""
+    from .news import read_article, write_news
+    s = load_state()
+    d = next((d for did, d in s["pending"].items() if which and (which == did or which in d["url"])), None)
+    if d:
+        text, tag = d["text"], (d.get("card_spec") or {}).get("tag", "")
+        if d.get("telegraph_path"):  # a long-read: the whole article, not just the teaser
+            from .channels import telegraph
+            page = telegraph("getPage", s, path=d["telegraph_path"], return_content=True)
+            text = page["title"] + "\n\n" + _node_text(page.get("content") or [])
+        fallback = [(d.get("card_spec") or {}).get("title", "")]
+        title = (d.get("card_spec") or {}).get("title", "") or d["url"]
+    elif which.startswith("http"):
+        article = read_article(which)
+        if not article:
+            raise SystemExit("Can't read the article")
+        item = {"title": page_title(which), "summary": "", "source": outlet_name(which), "url": which,
+                "region": "Canada"}
+        post = write_news(item, article, "news")
+        if not post:
+            raise SystemExit("Could not write the post")
+        text, title = f"{post['title']}\n\n{post['body']}", post["title"]
+        region = getattr(config, "REGIONS", {}).get(post.get("region") or "Canada", ("Канада", "Parliament Hill"))
+        tag, fallback = region[0], [region[1]]
+    else:
+        raise SystemExit(f"No waiting draft matches '{which}', and it isn't a link")
+    path, script = make_reel(text, tag, fallback + config.CARD.get("fallback_photos", {}).get("news", []))
+    if path:
+        send_reel(path, f"🎬 Reel (прототип, не опубліковано): {title}")
+
+
+def _node_text(nodes):
+    """Plain text of Telegraph page nodes."""
+    out = []
+    for n in nodes:
+        if isinstance(n, str):
+            out.append(n)
+        elif isinstance(n, dict) and n.get("tag") not in ("figure", "img"):
+            out.append(_node_text(n.get("children") or []))
+            if n.get("tag") in ("p", "h3", "h4", "li", "blockquote"):
+                out.append("\n")
+    return "".join(out)

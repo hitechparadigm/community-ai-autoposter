@@ -11,6 +11,7 @@
   python bot.py review    - the monthly review of feedback and reader reactions, now
   python bot.py research TOPIC - an article on a topic from web sources (🔎 Розбираємося)
   python bot.py eval [ID ...] - the evaluation set: write posts from test stories and score them (evals/)
+  python bot.py reel DRAFT_OR_LINK - a prototype Reel (vertical video) from a waiting draft or an article, sent to the owner
   python bot.py stats [DAYS] - production numbers for the last DAYS days (default 30) into docs/RESULTS.md
   python bot.py rewrite PAGE SOURCE - rewrite a published Telegraph long-read in place
   python bot.py post | edit LINK | recard MATCH | cards [FILE] | check - manual tools (see the workflows)

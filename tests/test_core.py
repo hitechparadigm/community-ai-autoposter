@@ -435,3 +435,10 @@ def test_covers_needs_the_events_names():
     text = "American Revolutionary War: British reinforcements end the attempt to capture Fort Cumberland in Nova Scotia."
     assert not covers("The war began at Lexington and ended at Yorktown. Washington led the army.", text)
     assert covers("The Battle of Fort Cumberland in Nova Scotia was an attempt by Jonathan Eddy...", text)
+
+
+def test_reel_lines_keep_only_bold_and_stay_readable():
+    from autoposter import reels
+    assert reels.keep_bold("<b>8 579</b> осіб & <i>x</i>") == "<b>8 579</b> осіб &amp; &lt;i&gt;x&lt;/i&gt;"
+    assert reels.scene_seconds("коротко") == 3.2
+    assert reels.scene_seconds("дуже " * 40) == 7.0

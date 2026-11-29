@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<!-- Reel overlay (1080x1920, transparent): the text layer of one scene. The bot fills the {{placeholders}},
+     screenshots it with headless Chrome and lays it over the moving photo with ffmpeg.
+     Scene kinds: hook (opening headline), beat (one fact), outro (call to action). Edit freely. -->
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;800;900&display=block">
+<style>
+  :root { --blue: {{blue}}; --yellow: {{yellow}}; --dark: {{dark}}; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; background: transparent; }
+  body { font-family: "Montserrat", "Inter", "DejaVu Sans", sans-serif; color: #fff; position: relative; }
+  /* darken top and bottom so white text reads on any photo */
+  .shade { position: absolute; inset: 0;
+           background: linear-gradient(180deg, rgba(8,18,40,.70) 0%, rgba(8,18,40,0) 16%, rgba(8,18,40,0) 46%,
+                                       rgba(8,18,40,.80) 70%, rgba(8,18,40,.94) 100%); }
+  .outro .shade { background: rgba(8,18,40,.82); }
+  .top { position: absolute; top: 120px; left: 70px; right: 70px; display: flex; align-items: center;
+         justify-content: space-between; font-weight: 700; font-size: 34px; letter-spacing: .04em; }
+  .brand { display: flex; align-items: center; gap: 20px; text-transform: uppercase; }
+  .flag { width: 54px; height: 54px; border-radius: 50%; overflow: hidden; display: flex; flex-direction: column;
+          box-shadow: 0 0 0 4px rgba(255,255,255,.9); }
+  .flag i { flex: 1; } .flag i:first-child { background: #0057B7; } .flag i:last-child { background: #FFD700; }
+  .count { font-weight: 600; opacity: .85; }
+  /* the text sits above the bottom 380px that Facebook covers with the caption and buttons */
+  .text { position: absolute; left: 70px; right: 70px; bottom: 430px; }
+  .tag { display: inline-block; background: var(--yellow); color: var(--dark); font-weight: 800; font-size: 34px;
+         letter-spacing: .06em; text-transform: uppercase; padding: 14px 26px; border-radius: 10px;
+         margin-bottom: 34px; }
+  h1 { font-weight: 900; font-size: 88px; line-height: 1.08; letter-spacing: -.01em; text-wrap: balance;
+       text-shadow: 0 4px 28px rgba(0,0,0,.45); }
+  p { font-weight: 800; font-size: 66px; line-height: 1.2; text-wrap: pretty; text-shadow: 0 3px 22px rgba(0,0,0,.5); }
+  p b { color: var(--yellow); }
+  .bar { width: 140px; height: 10px; background: var(--yellow); border-radius: 5px; margin-bottom: 36px; }
+  .credit { position: absolute; right: 26px; top: 50%; transform: rotate(-90deg) translateX(50%);
+            transform-origin: right top; font-size: 22px; opacity: .6; white-space: nowrap; }
+  .outro .text { bottom: 560px; text-align: center; }
+  .outro h1 { font-size: 80px; }
+  .outro .sub { font-size: 44px; font-weight: 600; opacity: .9; margin-top: 30px; }
+  .outro .handle { display: inline-block; margin-top: 60px; background: var(--yellow); color: var(--dark);
+                   font-weight: 900; font-size: 56px; padding: 22px 40px; border-radius: 16px; }
+  .outro .flag { width: 150px; height: 150px; margin: 0 auto 50px; box-shadow: 0 0 0 8px #fff; }
+</style>
+</head>
+<body class="{{kind}}">
+<div class="shade"></div>
+<div class="top">
+  <div class="brand"><div class="flag"><i></i><i></i></div>{{brand}}</div>
+  <div class="count">{{count}}</div>
+</div>
+<div class="text">{{content}}</div>
+{{credit}}
+</body>
+</html>
