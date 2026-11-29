@@ -204,6 +204,34 @@ def commons_image(query):
     return ""
 
 
+def commons_files(query, n=6):
+    """Several freely licensed photos for a subject from Wikimedia Commons file search (for videos, where every
+    scene needs a picture of its own). Same filters as commons_image: photos only, file names sharing key words."""
+    words = set(re.findall(r"\w+", (query or "").lower()))
+    key = {w for w in words if len(w) > 3} or words
+    if not key:
+        return []
+    q = urllib.parse.urlencode({"action": "query", "generator": "search", "gsrnamespace": 6, "gsrlimit": 20,
+                                "gsrsearch": f"{query} filetype:bitmap", "prop": "imageinfo", "iiprop": "url|size",
+                                "iiurlwidth": 1280, "format": "json"})
+    try:
+        files = json.loads(http(f"https://commons.wikimedia.org/w/api.php?{q}")).get("query", {}).get("pages", {})
+    except Exception as e:
+        print(f"Commons file search failed: {e}")
+        return []
+    out = []
+    for f in sorted(files.values(), key=lambda p: p.get("index", 99)):
+        name = set(re.findall(r"\w+", f.get("title", "").lower()))
+        info = (f.get("imageinfo") or [{}])[0]
+        src = info.get("url", "")
+        if (len(key & name) >= min(2, len(key)) and re.search(r"\.jpe?g$", src, re.I) and not BAD_IMG.search(src)
+                and (info.get("width") or 0) >= 800):
+            out.append(src)
+        if len(out) >= n:
+            break
+    return out
+
+
 def fetch_page(url, limit=6000):
     """Best-effort (plain text, main image URL) of an article page."""
     try:

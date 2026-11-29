@@ -15,7 +15,7 @@ from community.prompts import REEL_PROMPT
 from .ai import _json, ask_claude
 from .cards import card_photo
 from .core import ADMIN_IDS, HERE, TG_TOKEN, http, load_state, post_multipart
-from .sources import commons_image, outlet_name, page_title, wiki_thumb
+from .sources import commons_files, commons_image, outlet_name, page_title, wiki_thumb
 
 W, H, FPS = 1080, 1920, 30
 FADE = 0.5  # seconds of cross-fade between scenes
@@ -73,20 +73,26 @@ def keep_bold(text):
 
 
 def find_photos(script, fallback_queries):
-    """A photo URL per scene (hook first): each beat's own subject, else the previous scene's photo, else a
-    landmark. Only freely licensed photos (card_photo)."""
-    photos, last = [], ""
-    queries = [script.get("hook_image") or script["beats"][0].get("image", "")] + [b.get("image", "") for b in script["beats"]]
+    """A different photo for every scene where possible (hook first): the lead photo of each beat's subject, then
+    other Commons photos of it, then photos of the story's main subject; a scene with nothing of its own reuses
+    the nearest one. Only freely licensed photos (card_photo)."""
+    queries = [script.get("hook_image") or script["beats"][0].get("image", "")] + [b.get("image", "")
+                                                                                     for b in script["beats"]]
+    pools = {}
+
+    def pool(q):
+        if q not in pools:
+            found = [commons_image(q)] + commons_files(q) if q else []
+            pools[q] = list(dict.fromkeys(u for u in map(card_photo, found) if u))
+        return pools[q]
+
+    spare = [u for q in [queries[0], *fallback_queries] for u in pool(q)]
+    photos, used = [], set()
     for q in queries:
-        url = card_photo(commons_image(q)) if q else ""
-        photos.append(url or last)  # the same photo twice in a row is fine: the motion changes
-        last = url or last
-    if not any(photos):
-        for q in fallback_queries:
-            url = card_photo(commons_image(q)) if q else ""
-            if url:
-                photos = [url] * len(photos)
-                break
+        options = pool(q) + spare
+        pick = next((u for u in options if u not in used), options[0] if options else "")
+        photos.append(pick)
+        used.add(pick)
     first = next((p for p in photos if p), "")
     return [p or first for p in photos]
 
@@ -186,6 +192,15 @@ def make_reel(post_text, tag="", fallback_queries=(), out="reel.mp4", photo_file
             lengths.append(seconds + FADE)
         total = join(scenes, lengths, out)
     print(f"Reel: {out}, {total:.1f} s, {len(texts)} scenes")
+    if os.environ.get("REEL_SHEET"):  # a small contact sheet in the log, to check the look without the video
+        import base64
+        sheet = out + ".jpg"
+        starts = [sum(lengths[:i]) - FADE * i + lengths[i] * 0.6 for i in range(len(lengths))]
+        sel = "+".join(f"between(t\\,{s:.2f}\\,{s + 0.04:.2f})" for s in starts)
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", out, "-vf",
+                        f"select='{sel}',scale=240:-1,tile={len(starts)}x1", "-frames:v", "1", "-q:v", "5", sheet])
+        if os.path.exists(sheet):
+            print("REEL_SHEET " + base64.b64encode(open(sheet, "rb").read()).decode())
     return out, script
 
 
