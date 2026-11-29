@@ -93,15 +93,22 @@ def find_photos(script, fallback_queries):
             pools[q] = out
         return pools[q]
 
-    # photos of the story's own subjects first; Canadian landmarks only if the story has none at all
+    key = lambda u: re.sub(r"^\d+px-", "", urllib.parse.unquote(u.split("?")[0]).rsplit("/", 1)[-1])
+    # 1) every scene with a subject of its own gets that subject's first unused photo
+    photos, used = [""] * len(queries), set()
+    for i, q in enumerate(queries):
+        pick = next((u for u in pool(q) if key(u) not in used), "")
+        if pick:
+            photos[i] = pick
+            used.add(key(pick))
+    # 2) scenes without one: another unused photo of the story's subjects, else the previous scene's photo
     spare = [u for q in queries for u in pool(q)] or [u for q in fallback_queries for u in pool(q)][:3]
-    photos, used = [], set()
-    for q in queries:
-        options = pool(q) + spare
-        key = lambda u: re.sub(r"^\d+px-", "", urllib.parse.unquote(u.split("?")[0]).rsplit("/", 1)[-1])
-        pick = next((u for u in options if key(u) not in used), options[0] if options else "")
-        photos.append(pick)
-        used.add(key(pick) if pick else "")
+    for i in range(len(photos)):
+        if not photos[i]:
+            pick = next((u for u in spare if key(u) not in used), "") or (photos[i - 1] if i else "")
+            photos[i] = pick
+            if pick:
+                used.add(key(pick))
     first = next((p for p in photos if p), "")
     return [p or first for p in photos]
 
@@ -205,7 +212,7 @@ def make_reel(post_text, tag="", fallback_queries=(), out="reel.mp4", photo_file
         import base64
         sheet = out + ".jpg"
         starts = [sum(lengths[:i]) - FADE * i + lengths[i] * 0.6 for i in range(len(lengths))]
-        sel = "+".join(f"between(t\\,{s:.2f}\\,{s + 0.04:.2f})" for s in starts)
+        sel = "+".join(f"eq(n\\,{int(s * FPS)})" for s in starts)
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", out, "-vf",
                         f"select='{sel}',scale=200:-1,tile={len(starts)}x1", "-frames:v", "1", "-q:v", "5", sheet])
         if os.path.exists(sheet):  # in short lines: very long log lines get dropped

@@ -442,3 +442,17 @@ def test_reel_lines_keep_only_bold_and_stay_readable():
     assert reels.keep_bold("<b>8 579</b> осіб & <i>x</i>") == "<b>8 579</b> осіб &amp; &lt;i&gt;x&lt;/i&gt;"
     assert reels.scene_seconds("коротко") == 3.2
     assert reels.scene_seconds("дуже " * 40) == 7.0
+
+
+def test_reel_photos_stay_with_their_own_beats():
+    from unittest import mock
+    from autoposter import reels
+    found = {"Camp": ["https://upload.wikimedia.org/a/Camp1.jpg", "https://upload.wikimedia.org/a/Camp2.jpg"],
+             "Kenney": ["https://upload.wikimedia.org/a/Kenney.jpg"]}
+    script = {"hook": "h", "hook_image": "Camp",
+              "beats": [{"text": "a", "image": ""}, {"text": "b", "image": "Kenney"}]}
+    with mock.patch.object(reels, "commons_image", lambda q: ""), \
+            mock.patch.object(reels, "commons_files", lambda q: found.get(q, [])), \
+            mock.patch.object(reels, "card_photo", lambda u: u):
+        photos = reels.find_photos(script, [])
+    assert photos == [found["Camp"][0], found["Camp"][1], found["Kenney"][0]]  # the subject-less beat doesn't take Kenney
