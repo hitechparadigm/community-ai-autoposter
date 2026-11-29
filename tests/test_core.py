@@ -491,3 +491,27 @@ def test_more_coverage_joins_other_reports_of_the_same_event():
     assert joined.startswith("[1] CTV News — https://www.ctvnews.ca/winnipeg/article/x/") and "[2] ucc.ca" in joined
     with mock.patch.object(news, "claude_search", lambda *a, **k: 1 / 0):  # long, not community: no search
         assert news.more_coverage({**it, "community": False}, "x" * 5000) == ("x" * 5000, [])
+
+
+def test_a_long_news_post_becomes_a_teaser_with_instant_view():
+    from unittest import mock
+    from autoposter import news
+    body = "Перший абзац: що сталося.\n\n" + "Подробиці історії. " * 120
+    post = {"title": "Заголовок", "body": body, "emoji": "🇺🇦", "photo_query": "", "region": "Manitoba", "problems": []}
+    item = {"url": "https://www.ctvnews.ca/x", "title": "T", "summary": "", "source": "CTV News", "region": "Manitoba",
+            "community": True}
+    sent = {}
+    with mock.patch.object(news, "read_article", lambda u: "a" * 5000), \
+            mock.patch.object(news, "more_coverage", lambda it, a: (a, [("ucc.ca", "https://ucc.ca/x")])), \
+            mock.patch.object(news, "write_news", lambda *a, **k: dict(post)), \
+            mock.patch.object(news, "matching_referral", lambda s, p: None), \
+            mock.patch.object(news, "commons_image", lambda q: ""), \
+            mock.patch.object(news, "telegraph", lambda m, s, **k: {"url": "https://telegra.ph/x", "path": "x"}), \
+            mock.patch.object(news, "send_draft", lambda s, url, text, stamp, **k: sent.update(text=text, **k) or True):
+        import hashlib
+        s = {"pending": {hashlib.sha1(item["url"].encode()).hexdigest()[:10]: {}}}  # what send_draft would store
+        assert news._draft_item(s, item, "t") is True
+        assert s["pending"][hashlib.sha1(item["url"].encode()).hexdigest()[:10]]["telegraph_path"] == "x"
+    assert "Перший абзац" in sent["text"] and "Подробиці" not in sent["text"]   # only the teaser in Telegram
+    assert "telegra.ph/x" in sent["text"] and "ucc.ca" in sent["text"]          # read more + every source
+    assert "Подробиці" in sent["fb"] and sent["preview_url"] == "https://telegra.ph/x"  # Facebook: the whole story

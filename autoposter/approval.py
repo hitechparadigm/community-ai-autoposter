@@ -122,6 +122,9 @@ def handle_feedback(msg, s):
         if d.get("topic"):  # a "Розбираємося" article: research and write it again with the feedback
             retire_telegraph(d, s)
             ok = research_topic(s, d["topic"], feedback)
+        elif d.get("telegraph_path") and d.get("kind") in ("news", "tips"):  # a long news post: write it again
+            retire_telegraph(d, s)
+            ok = draft_from_link(s, d["url"], d["kind"], feedback)
         elif d.get("telegraph_path"):
             ok = _redo_long_read(d, feedback, s)
         else:

@@ -12,9 +12,10 @@ from community.prompts import (COVERAGE_SEARCH_PROMPT, MULTI_SOURCE_NOTE, DIGEST
                                TIPS_CHECK, TIPS_PICK_PROMPT, TIPS_WRITE_PROMPT, WRITE_PROMPT, REGION_FIELD)
 
 from .core import alert, ADMIN_IDS, LOCAL, load_state, now, save_state, visible_length
-from .sources import fetch_article, fetch_news, outlet, outlet_name, page_title, split_queries
+from .sources import commons_image, fetch_article, fetch_news, outlet, outlet_name, page_title, split_queries
 from .ai import TRACE, claude_search, Blocked, take_trace, SCHEMA_DIGEST, SCHEMA_IDS, SCHEMA_TIPS, SOURCE_REF, _json, ask_claude, claude_fetch, edit_ok, parse_picks, parse_post, review_note, review_post, schema_post
-from .channels import format_post
+from .cards import card_photo
+from .channels import fb_footer, format_post, telegraph, telegraph_nodes
 from .drafts import learn, matching_referral, send_draft
 
 
@@ -147,12 +148,56 @@ def _draft_item(s, it, stamp, mode="news", idea=""):
             "tag": (re.sub(r"^\W+", "", config.LABELS["tips_header"]).strip() if tips
                     else config.CARD.get("community_tag", region) if community else region),
             "queries": [*split_queries(photo_query), fallback]}
+    limit = getattr(config, "LONG_POST_CHARS", 0)
+    if limit and len(post["body"]) > limit and not ref:  # long: a teaser here, the whole story in Instant View
+        sent = _send_long_news(s, it, post, extra, card, stamp, mode, problems, header)
+        if sent is not None:
+            if sent:
+                print(f"Draft sent (Instant View): {it['title']}")
+            return sent
     if not send_draft(s, it["url"], text, stamp, note=review_note(problems), card=card, kind=mode):
         return False
     if ref:
         s["pending"][hashlib.sha1(it["url"].encode()).hexdigest()[:10]]["referral"] = True
     print(f"Draft sent: {it['title']}")
     return True
+
+
+def _send_long_news(s, it, post, extra, card, stamp, mode, problems, header=""):
+    """A long news post (over LONG_POST_CHARS): the whole story on a Telegraph page (Instant View), and in the
+    channel a teaser (the opening paragraph) with "Read more" and the sources; Facebook gets the whole text.
+    Returns True/False (sent or not), or None if Telegraph failed (the caller then sends a normal post)."""
+    for q in card.get("queries", []):  # the photo for the page; the card then uses the same one
+        card["photo"] = card_photo(commons_image(q)) if q else ""
+        if card["photo"]:
+            card["credit"] = "Wikimedia Commons"
+            break
+    sources = [(it["source"], it["url"])] + list(extra)
+    try:
+        page = telegraph("createPage", s, title=f"{post['emoji']} {post['title']}".strip()[:256],
+                         author_name=config.TELEGRAPH_AUTHOR, author_url=config.TELEGRAPH_AUTHOR_URL,
+                         content=json.dumps(telegraph_nodes(post["body"], card.get("photo", ""), "Wikimedia Commons",
+                                                            it["source"], it["url"],
+                                                            sources=sources if extra else None), ensure_ascii=False))
+    except Exception as e:
+        print(f"Telegraph error, sending a normal post instead: {e}")
+        return None
+    e = html.escape
+    teaser = re.split(r"\n\s*\n", post["body"].strip())[0]
+    links = ", ".join(f'<a href="{e(u, quote=True)}">{e(n)}</a>' for n, u in sources)
+    top = f"{e(header, quote=False)}\n\n" if header else ""
+    headline = f"{post['emoji']} {post['title']}".strip()
+    text = (f"{top}<b>{e(headline, quote=False)}</b>\n\n"
+            f"{e(teaser, quote=False)}\n\n📖 <b><a href=\"{e(page['url'], quote=True)}\">{e(config.LABELS['read_more'])} →</a></b>"
+            f"\n\n🔗 {e(config.LABELS['source'])}: {links}")
+    fb = fb_footer(f"{post['emoji']} {post['title']}".strip() + f"\n\n{post['body']}\n\n"
+                   f"{config.LABELS['source']}: " + ", ".join(n for n, _ in sources))
+    print(f"Telegraph page: {page['url']}")
+    ok = send_draft(s, it["url"], text, stamp, preview_url=page["url"], note=review_note(problems), card=card,
+                    kind=mode, fb=fb)
+    if ok:
+        s["pending"][hashlib.sha1(it["url"].encode()).hexdigest()[:10]]["telegraph_path"] = page["path"]
+    return ok
 
 
 def cmd_draft(mode="news"):
