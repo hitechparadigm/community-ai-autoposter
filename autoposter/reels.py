@@ -134,13 +134,22 @@ def pick_with_eyes(scenes, cands):
     for cid, url in cands.items():
         try:
             data = http(wiki_thumb(url, 400), timeout=30)
-        except Exception:
+        except Exception as e:
+            try:
+                data = http(url, timeout=60)
+            except Exception:
+                print(f"Reel candidate {cid} can't be loaded ({str(e)[:80]})")
+                continue
+        if len(data) > 4_000_000:  # the API refuses images over about 5 MB
+            print(f"Reel candidate {cid} too large to show")
             continue
+        print(f"Reel candidate {cid}: {urllib.parse.unquote(url.split('?')[0].rsplit('/', 1)[-1])[:90]}")
         mime = "image/png" if data[:4] == b"\x89PNG" else "image/jpeg"
         content += [{"type": "text", "text": f"{cid}: {urllib.parse.unquote(url.split('?')[0].rsplit('/', 1)[-1])}"},
                     {"type": "image", "source": {"type": "base64", "media_type": mime,
                                                  "data": base64.b64encode(data).decode()}}]
         shown += 1
+    print(f"Reel photo check: {shown} of {len(cands)} candidates shown to Claude")
     if not shown:
         return {}
     body = {"model": config.MODEL, "max_tokens": 1500, "messages": [{"role": "user", "content": content}],
