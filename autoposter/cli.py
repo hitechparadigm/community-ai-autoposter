@@ -106,6 +106,14 @@ def cmd_check():
                                    f"&limit=3&access_token={tok}")).get("data", [])
             for p in feed:  # the latest posts, to confirm what went out
                 print(f"Facebook latest: {p.get('created_time')} {(p.get('message') or '')[:60]!r}")
+            for e in [e for e in load_state().get("learn", []) if e.get("fb")][-4:]:  # the bot's own last posts
+                try:
+                    p = json.loads(http(f"https://graph.facebook.com/{e['fb']}?fields=is_published,is_hidden,"
+                                        f"permalink_url,created_time,status_type&access_token={tok}"))
+                    print(f"Facebook bot post {e['t'][:16]} {e.get('title', '')[:40]!r}: published={p.get('is_published')} "
+                          f"hidden={p.get('is_hidden')} type={p.get('status_type')} {p.get('permalink_url')}")
+                except Exception as ex:
+                    print(f"Facebook bot post {e['t'][:16]} {e.get('title', '')[:40]!r}: NOT FOUND ({str(ex)[:120].replace(FB_TOKEN, '***')})")
             if "pages_manage_posts" not in info.get("scopes", []):
                 ok = False
                 print(f"Facebook: the token can't post (missing pages_manage_posts; has {info.get('scopes')})")
