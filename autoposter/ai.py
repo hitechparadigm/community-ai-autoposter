@@ -412,10 +412,13 @@ def review_post(post, keys, article, topic, note=""):
             break
         post = {**post, **{k: fixed[k] for k in keys}}
         TRACE["review_rounds"] = round_ + 1
+        had_blocker = any(sev == "blocker" for sev, _ in found)
         found = check(post)
         print(f"Review after fix {round_ + 1}:", "ok" if not found else show(found))
         if not any(sev != "minor" for sev, _ in found):  # minors alone aren't worth another round
             break
+        if had_blocker and any(sev == "blocker" for sev, _ in found):  # a rewrite didn't cure it: the source
+            break                                                       # can't tell this story; stop paying
     blockers = [text for sev, text in found if sev == "blocker"]
     TRACE["left"] = {sev: sum(1 for s_, _ in found if s_ == sev) for sev in ("blocker", "major", "minor")}
     if blockers:

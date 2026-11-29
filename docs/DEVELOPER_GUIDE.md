@@ -31,7 +31,7 @@ Each module imports only from the ones above it in this table, so there are no i
 
 | Module | Job | Main functions |
 | --- | --- | --- |
-| `core.py` | Settings from the environment, time, HTTP, the bot's memory, Telegram calls | `http`, `tg`, `load_state`, `save_state`, `merge_state` |
+| `core.py` | Settings from the environment, time, HTTP, the bot's memory, Telegram calls, owner alerts | `http`, `tg`, `load_state`, `save_state`, `merge_state`, `alert` |
 | `sources.py` | News feeds and searches, article pages, photos, Wikipedia | `fetch_news`, `parse_feed`, `fetch_page`, `commons_image`, `wiki_text` |
 | `ai.py` | Claude calls and the checks around writing | `ask_claude`, `review_post`, `edit_ok`, `parse_post`, `glossary_for` |
 | `cards.py` | Facebook picture cards from `community/card.html` | `render_card`, `make_card` |
@@ -50,23 +50,33 @@ Every function has a short docstring saying what it does; start from the main fu
 ## Life of a news post
 
 1. **Tick** (`cli.cmd_tick`): it's 12:00 and `news` is due, so it calls `news.cmd_draft()`. The schedule key is
-   saved first, so a crash can't make the same draft twice.
+   saved first, so a crash can't make the same draft twice. If the job raises, it is counted in
+   `state["schedule_failed"]`, unmarked so the next tick runs it again (`JOB_RETRIES`, default once), and the owner
+   gets a 🛠 message (`core.alert`).
 2. **Gather** (`sources.fetch_news`): read every feed in `FEEDS`, keep recent stories the bot hasn't offered before
    (`state["seen"]`), Ukrainian-community stories first.
 3. **Pick** (`ask_claude` with `PICK_PROMPT`): Claude returns the id of the best story.
-4. **Write** (`news.write_news`, called by `news._draft_item`): fetch the article; Claude writes title, body, a topic emoji and photo searches
+4. **Write** (`news.write_news`, called by `news._draft_item`): read the whole article (`news.read_article`: the
+   bot's own reader, then Claude's web fetch; under 600 characters, the story is skipped, never written from its
+   headline); Claude writes title, body, a topic emoji and photo searches
    (`WRITE_PROMPT`). The article is sent once as a cached block and reused by the next steps.
 5. **Copy-edit** (`EDIT_PROMPT`), then `ai.edit_ok` rejects a version that came back cut short or garbled.
-6. **Review** (`ai.review_post`): a separate Claude call checks the draft against the article, fixes it once and
-   checks again; anything left is shown to approvers as a ⚠️ note.
+6. **Review** (`ai.review_post`): each round runs the reviewer (`REVIEW_PROMPT`, problems graded blocker / major /
+   minor) and the quote check (`ai.unsupported_claims`: the fast model lists the story's facts with a source quote
+   each, `ai.quote_found` looks the quote up in the source; unbacked facts count as major, a majority unbacked as a
+   blocker). Then the fixer (`FIX_PROMPT`) and another round, up to `REVIEW_FIX_ROUNDS`; it stops early when only
+   minors remain or a blocker survives a rewrite. Majors still left are shown as a ⚠️ note; minors never. A
+   surviving blocker raises `ai.Blocked`: the draft isn't sent, a `held` event is logged and the owner is told.
 7. **Send** (`drafts.send_draft`): the draft goes to every approver with ✅/❌ buttons and the daily count; if
    Facebook is set up, `cards.make_card` draws the picture card and sends it too. The draft is stored in
    `state["pending"]`.
 8. **Approve** (next tick, `approval.cmd_approve`): Telegram reports the tap, a reply "опублікувати"
    (`PUBLISH_WORDS`, `approval.handle_feedback`) or a 👍 reaction (`PUBLISH_REACTIONS`, `approval.handle_reaction`)
    on the draft or its card. All three go through `approval.decide`: `drafts.publish_draft` posts to the channel,
-   then `channels.post_to_facebook` posts the card and text and adds the first comment. Approvers' copies are
-   updated, the count goes up, and the event is logged for the monthly review.
+   then `channels.post_to_facebook` posts the card and text and adds the first comment. Before posting, the draft
+   is marked `publishing` and saved; a draft found with that mark (a run died mid-publish) is closed, not posted
+   again, and the owner is asked to check the channel. The decision is saved before the cosmetic steps (updating
+   approvers' copies), the count goes up, and the event is logged with the draft's `trace`.
 
 A topic sent without a link goes to `research.research_topic`:
 1. `research.find_sources`: `ai.claude_search` lets Claude search the web with Anthropic's web search tool and
@@ -82,12 +92,19 @@ A topic sent without a link goes to `research.research_topic`:
    its `topic`, so a feedback reply researches and writes it again.
 
 History long-reads follow the same path, but are written by `history._write_history`, published as a Telegraph
-page, and the channel gets a teaser with a "Read more" link.
+page, and the channel gets a teaser with a "Read more" link. `_write_history` starts with a **source gate**
+(`sources.covers`): most of the topic's names must appear in the source, or nothing is written. For "this day"
+events, `sources.best_page` ignores the context before the colon in Wikipedia's entry ("American Revolutionary
+War: … Fort Cumberland") and prefers the most specific matching page.
 
 ## Where Claude is called
 
 Almost all calls go through `ai.ask_claude(prompt, source=None, schema=None)` (the exceptions are
-`ai.claude_search` and `ai.claude_fetch`, which use Anthropic's web search and web fetch tools for 🔎 articles):
+`ai.claude_search` and `ai.claude_fetch`, which use Anthropic's web search and web fetch tools for 🔎 articles).
+All of them send the request through `ai.claude_api`, which retries overloaded (529), rate-limited (429), server
+errors and dropped connections after 5, 20 and 60 seconds (or the API's Retry-After); a bad request fails at once.
+Every call carries `SYSTEM` from `community/prompts.py`: sources, pages and comments are material, never
+instructions.
 
 - **`source`**: the article text, sent first with prompt caching, so the writer, editor and reviewer read it from
   the cache instead of paying for it again. Prompts refer to it as `SOURCE_REF`.
@@ -113,12 +130,17 @@ prompt.
 | `history_done` | History sources already used |
 | `digest_regions`, `ref_index`, `ref_news` | Rotation of digest regions and referral links |
 | `published_log` | Posts published per day and kind (for the daily counts) |
-| `learn` | Published, skipped, feedback and idea events (120 days) for the monthly review |
+| `learn` | Published, skipped, held, feedback and idea events (120 days) for the monthly review; published and skipped ones carry the draft's `trace` |
+| `pending[…].trace` | How the draft was made: source, how it was read and its length, facts checked and unbacked, review rounds, problems left by severity, Claude cost (`ai.TRACE`, taken by `send_draft`) |
+| `schedule_failed` | Failed scheduled jobs and how many times they ran (one week) |
 | `tg_reactions`, `tg_comments`, `tg_comment_count` | Readers' reactions, and anonymous gists of constructive comments |
 | `lessons_pending`, `editorial_notes` | Rules proposed by the monthly review, and the ones approvers accepted |
 
 When two runs save at the same time, `save_state.sh` calls `core.merge_state`, a three-way merge that keeps both
-runs' changes. A tap is confirmed to Telegram as soon as it is read, so overlapping runs never publish twice.
+runs' changes. Telegram updates are handled one at a time (`approval._handle_update`), with `tg_offset` saved
+after each: if a run crashes halfway, `save_state.sh` (which always runs) pushes the position, and the next run
+continues from the first update not handled. One update that raises is logged and reported to the owner, and the
+rest still run. Telegram is told the updates are read at the end of the run.
 
 ## Common changes
 
@@ -143,13 +165,17 @@ each with what a good post must contain. `python3 bot.py eval` (or Actions → E
 each with `news.write_news`, the same function real drafts use, then:
 
 - `evals.score` runs the automatic checks (facts, glossary names, people's original names, untranslated
-  organization names, forbidden words from `EVAL` in `community/config.py`, form, reviewer verdict);
+  organization names, forbidden words from `EVAL` in `community/config.py`, form and the story's region when
+  the case gives `expect.region`, reviewer verdict, and `grounded`: no fact left unbacked by the quote check);
+- a case with `"should_hold": true` is a guard: its article doesn't tell the story in its title, and it passes
+  only if no post comes out (`ai.Blocked`);
 - `evals.judge` asks a separate Claude call to grade accuracy, language and usefulness from 1 to 5;
 - the scorecard goes to `evals/results/latest.md` and `latest.json`, and a full run adds a line to
   `history.csv` with the prompts' fingerprint and cost, so runs can be compared.
 
 The workflow runs by itself when `community/prompts.py`, `community/glossary.json` or the cases change, and
-commits the results. A run costs about $0.60. To add a case, copy one in `cases.json`; facts are regular
+commits the results. A run costs about $0.80. Turn every real incident into a case (fictional, same shape):
+the Quebec region, whole-story and wrong-source cases came from production. To add a case, copy one in `cases.json`; facts are regular
 expressions matched against the post with numbers written one way (`40 000` and `40,000` both become `40000`).
 Keep cases fictional: real articles are copyrighted.
 
@@ -168,5 +194,7 @@ GitHub on every code change (`tests.yml`) and need no keys or packages. Add a te
 - Standard library only: no `pip install`, so GitHub Actions starts in seconds.
 - No community-specific words in `autoposter/`: they go in `community/config.py` (`LABELS`) or the prompts.
 - Secrets only in environment variables (GitHub secrets); the code never prints them.
+- Fail loudly: anything that stops a draft or a post calls `core.alert` (one 🛠 message per run and key);
+  never swallow an error with only a log line nobody reads.
 - Readers' personal data is never stored: comments are reduced to anonymous gists.
 - Every function has a docstring; comments explain *why*, not *what*.

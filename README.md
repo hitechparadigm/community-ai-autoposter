@@ -48,23 +48,38 @@ literally what the bot writes, with a translation. The post types are called her
 - **Writer, copy editor, reviewer.** Claude (Anthropic's AI model, used through the Claude API) writes; a separate
   "copy editor" pass checks language and verifies every name, number and date against the source; then a
   "reviewer" agent checks the result against the source (on topic, facts, repetition, completeness, language),
-  fixes it with its own notes and checks again, flagging anything left for the human editors. Output that comes
-  back cut off or garbled is rejected and regenerated. A Ukrainian style guide (no russianisms or calques,
-  Canadian terminology, typography) is part of every prompt.
+  fixes it with its own notes and checks again. Problems are graded: **blockers** (wrong topic, an invented
+  central claim) stop the draft from being sent at all, **majors** are shown to the editors, **minors** are fixed
+  quietly. Output that comes back cut off or garbled is rejected and regenerated. A Ukrainian style guide (no
+  russianisms or calques, Canadian terminology, typography) is part of every prompt.
+- **Facts checked by code, not only by a model.** A model reviewing a model shares its blind spots, so each fact
+  about the story must come with the source sentence that says it, and plain code checks that the sentence really
+  is in the source. Unbacked facts go back to the fixer; when most of them are unbacked, the post isn't telling
+  this source's story and is held back. Before writing, a **source gate** checks the page covers the topic at all
+  (a general "American Revolutionary War" page can't tell the story of one siege).
 - **Structured outputs through tool use.** Every answer the code relies on (picks, posts, review verdicts, the
   digest) comes back through Claude's tool use with a JSON schema, so it is always well-formed: no text parsing
   guesswork and no retries for broken JSON.
 - **Token-efficient.** The source article is sent once as a cached block and reused by the writer, copy editor,
   reviewer and fixer (prompt caching), and headline lists for story picking are trimmed. Each run's log ends with
   a "Claude usage" line (input, cache write, cache read, output tokens).
-- **Source-grounded content.** Posts use only facts from the fetched article; history prefers Canadian
+- **Source-grounded content.** Posts use only facts from the fetched article (read in full; a story whose
+  article can't be read is skipped rather than written from its headline); history prefers Canadian
   institutions (Dictionary of Canadian Biography, Library and Archives Canada, CBC Archives, provincial
   societies), with Wikipedia only as a fallback. Images are checked to be real photos (not logos or banners),
   with freely licensed Wikimedia Commons photos as a fallback.
 - **Serverless and free to run.** GitHub Actions jobs started every 5 minutes by a free external timer, Telegram
   Bot API, Telegraph API and the Facebook Graph API. The bot's memory is a JSON file in a separate private
   repository (drafts and reader data stay private), with a three-way merge so overlapping runs never lose a
-  draft, and taps confirmed at once so a post can't go out twice. No servers, no third-party Python packages.
+  draft. No servers, no third-party Python packages.
+- **Fails loudly, recovers by itself.** Claude API calls retry with backoff on overload or rate limits (honouring
+  Retry-After); a failed scheduled job runs again on the next tick. Telegram updates are handled one at a time with
+  the read position saved after each, so a crash loses no approval and repeats none; a draft is marked while it is
+  being published, so it can never go out twice. Job errors, publishing failures and held-back drafts send the
+  owner a Telegram message. Articles, pages and comments are treated as material, never as instructions (system
+  prompt).
+- **Traceable.** Each draft carries a trace: source and how it was read, facts checked, review rounds, cost.
+  The monthly results report averages them.
 - **Modular and tested.** A small package with one job per module (below) and layered imports with no cycles;
   unit tests plus an end-to-end test (draft → approval → publish with the network faked) run on every push.
 - **Measured, not guessed.** An evaluation set of test stories runs whenever the prompts or glossary change:
@@ -75,8 +90,8 @@ literally what the bot writes, with a translation. The post types are called her
 ## Results
 
 **Evaluation** ([full scorecard](evals/results/latest.md), [history of runs](evals/results/history.csv)).
-Nine fictional test stories (`evals/cases.json`: news, community and 💡 Good to Know, each built around the rules
-that are easy to break) go through the same write → copy-edit → review pipeline as real drafts. Each post is then
+Twelve fictional test stories (`evals/cases.json`: news, community and 💡 Good to Know, each built around the
+rules that are easy to break, plus regression cases rewritten from real incidents) go through the same write → copy-edit → review pipeline as real drafts. Each post is then
 checked automatically and graded by a separate Claude call acting as a judge:
 
 | Automatic check | What it verifies |
@@ -87,7 +102,13 @@ checked automatically and graded by a separate Claude call acting as a judge:
 | names_kept | Organization names follow the naming rule (original name kept where it must be); known wrong forms don't appear |
 | language | No russianisms or calques from the style guide's list; no letters of other alphabets |
 | form | Headline length, post length, no broken words or stray links, ends with a full sentence |
-| reviewer | The reviewer agent found nothing left to fix |
+| reviewer | The reviewer agent found nothing left to show the editors |
+| grounded | Every fact about the story is backed by a sentence found in the source |
+
+Regression cases from production: a story set in Quebec reported by a Saskatchewan outlet (the card tag must
+follow the story), a long article whose key facts come at the end (the post must tell the whole story), and a
+**guard case** whose article doesn't tell the story in its headline (like the Fort Cumberland post written from a
+general war overview): the only correct result is that no draft is sent.
 
 The judge scores accuracy, language and usefulness from 1 to 5 (5 = would publish unchanged).
 
@@ -95,11 +116,12 @@ What the evaluation changed. The first runs passed 4-5 of 9 posts on every check
 the 💡 Good to Know "what to do" lists repeated the story and added specifics not in the source, that some
 headlines ran over 12 words, and that the naming rule left museums ambiguous. Fixes: advice moved out of the story
 into the tips, a tips check that sees the article, a one-call headline shortener, short forms after an
-institution's first mention, and a clear rule for public institutions. Latest run, model `claude-sonnet-5-5`:
-**all automatic checks 100%**, 7 of 9 posts passing everything (the other two only scored 3 for usefulness),
-judge average 4.0 accuracy, 4.1 language, 3.8 usefulness, about **$0.05 per post** for the whole pipeline. Every
-run is in [history.csv](evals/results/history.csv); with nine cases, one post moves a rate by 11 points, so
-compare trends rather than single runs. Run it yourself: `python3 bot.py eval`, or Actions → Evaluation.
+institution's first mention, and a clear rule for public institutions. Latest run (29 November 2026, model
+`claude-sonnet-5-5`, with the quote check and graded review): **all automatic checks 100%** including
+grounded, the guard case held back, 6 of 12 passing everything (the others only scored 3 from the judge,
+mostly for usefulness), judge average 3.8 accuracy, 3.9 language, 3.7 usefulness, about **$0.07 per post** for
+the whole pipeline. Every run is in [history.csv](evals/results/history.csv); with twelve cases, one post moves a
+rate by 8 points, so compare trends rather than single runs. Run it yourself: `python3 bot.py eval`, or Actions → Evaluation.
 
 **In production** ([monthly numbers](docs/RESULTS.md)). Posts published per type, the share of drafts editors
 approve, how often they ask for a rewrite, and reader reactions per post on Telegram and Facebook, refreshed
@@ -295,10 +317,18 @@ with photo, subheadings and the source credited at the end. The channel gets a t
 
 **Reviewer agent.** Before a news post or long-read reaches the approvers, a separate Claude call checks it
 against its source: on topic (not mainly about something the source only mentions), every fact supported,
-no repetition or padding, no remarks about sources, complete, good Ukrainian. If it finds problems, the bot fixes
-the draft with those notes and checks again; anything still wrong is listed under the draft as
-"⚠️ The check found problems, review carefully:" with the problems in Ukrainian (shown to approvers only,
-never published). It adds about 1-3 Claude calls per post. The digest is not reviewed this way (it is built from
+no repetition or padding, no remarks about sources, complete, good Ukrainian. Alongside it, a quote check (fast
+model) lists the facts with their source sentences and code looks each sentence up in the source. Each problem
+is graded:
+
+| Severity | Examples | What happens |
+| --- | --- | --- |
+| blocker | Wrong topic; the source doesn't cover it; an invented or contradicted headline claim; most facts unbacked | Fixed if possible; if it survives, the draft is **not sent** and the owner gets a message |
+| major | A wrong or unbacked fact; a key part of the story missing; a misleading headline | Fixed, then shown under the draft as "⚠️ The check found problems, review carefully:" if still there |
+| minor | Wording, calques, repetition, length | Fixed quietly; never shown |
+
+Up to `REVIEW_FIX_ROUNDS` (2) fix rounds; it stops early when only minors are left, or when a blocker survives a
+rewrite (the source can't tell the story). Warnings are shown to approvers only, never published. The digest is not reviewed this way (it is built from
 headlines and summaries only).
 
 **Language.** Every post follows the style guide in `community/prompts.py` (literary Ukrainian, no russianisms or
@@ -335,6 +365,10 @@ amounts in `REFERRALS` when an offer changes.
 - If taps seem to do nothing (buttons stay, nothing is published), another program may be using the bot's
   token: replace it in @BotFather (/mybots → API Token → Revoke) and update the `TELEGRAM_BOT_TOKEN` secret.
 - To publish an approved post right away: Actions → "Publish approved posts" → Run workflow.
+- **Messages to the owner (🛠).** The first ID in `TELEGRAM_ADMIN_ID` is told when a scheduled job fails (and
+  whether it will run again), when publishing to Telegram or Facebook fails, when a draft was held back by the
+  checks (with the reason and the source link), and when an update couldn't be handled. Nothing to do unless the
+  same message keeps coming.
 - **Publishing without approval** is off. In `community/config.py`, `AUTO_PUBLISH` can switch it on per kind of post
   (news, digest, thisday, history): such drafts show when they will go out and are published after
   `AUTO_PUBLISH_AFTER_MINUTES` (60) unless someone taps ❌.
@@ -447,9 +481,9 @@ fine-grained token with Contents read/write on just that repository, and save it
 
 | Module | Job |
 |---|---|
-| `core.py` | Settings from the environment, time, HTTP, the bot's memory, Telegram calls |
+| `core.py` | Settings from the environment, time, HTTP, the bot's memory, Telegram calls, owner alerts |
 | `sources.py` | News feeds and news searches, article pages, photos, Wikipedia |
-| `ai.py` | Claude calls (caching, structured answers), glossary, editorial notes, copy-edit checks, reviewer agent |
+| `ai.py` | Claude calls (retries, caching, structured answers, system prompt), glossary, editorial notes, copy-edit checks, graded reviewer and quote check, draft traces |
 | `cards.py` | Facebook picture cards (`community/card.html` + headless Chrome) |
 | `channels.py` | Telegraph long-reads, Facebook Page posts and comments, Telegram post format |
 | `drafts.py` | Drafts for approval, daily counts, learning log, publishing |
@@ -501,7 +535,7 @@ Each run's log ends with a "Claude usage" line; `PRICES` in `community/config.py
 | 🔎 Explainer (on request) | $1.00-1.50 | — | Web search and reading 6-9 whole pages |
 | Rewrite after feedback | a few cents | — | One call (long-reads and 🔎: as much as a new one) |
 | Monthly review | a few cents | — | One call a month |
-| Evaluation run (9 test posts) | ~$0.50 | — | Only when prompts or the glossary change |
+| Evaluation run (12 test posts) | ~$0.80 | — | Only when prompts or the glossary change |
 
 The daily schedule came to about **$1.20 a day, $35-40 a month**. Facebook cards, Telegram, Telegraph,
 GitHub Actions and cron-job.org cost nothing.
@@ -510,6 +544,7 @@ GitHub Actions and cron-job.org cost nothing.
 matches, comment gists) and the digest's shortlist now go to Claude Haiku 5.5 (`FAST_MODEL`, $0.10/$0.50 per
 million tokens, 20 times cheaper); everything readers see is still written, edited and reviewed by Sonnet
 (`MODEL`). The digest writer reads a shortlist of 150 headlines (`DIGEST_SHORTLIST`) instead of all of them.
+The quote check (29 November) adds one Haiku call per review round, about half a cent per draft.
 Expected: about **$0.95-1.00 a day, $28-30 a month**; the table above will be re-measured after a week. Every
 run's log now ends with its cost ("about $…"), and Actions → Check connections tests both models.
 
