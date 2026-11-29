@@ -131,12 +131,23 @@ def fb_comment(d):
     return "\n\n".join(parts)
 
 
+# A web address written as plain text ("winnipegtoday.com", "www.cbc.ca/news"): Facebook makes it a link
+DOMAIN = re.compile(r"\b(?:https?://)?(?:www\.)?((?:[a-z0-9-]+\.)+)(com|ca|org|net|news|info|co|tv)\b(?:/[^\s,;)]*)?", re.I)
+
+
+def no_domains(text):
+    """Facebook text without web addresses: each becomes its site name (winnipegtoday.com -> Winnipegtoday).
+    In Canada Meta hides posts that link to news sites (Online News Act), and Facebook turns any "site.com" in
+    the text into a link: a post naming a source by its domain went out but nobody could see it."""
+    return DOMAIN.sub(lambda m: m.group(1).rstrip(".").split(".")[-1].capitalize(), text)
+
+
 def post_to_facebook(d):
     """Publish an approved post to the Facebook Page (only if the Facebook secrets are set): the picture card
     with the full text (or the text alone if there is no card), then the first comment with the links."""
     if not (FB_PAGE_ID and FB_TOKEN):
         return None
-    message = d.get("fb") or fb_text(d["text"])
+    message = no_domains(d.get("fb") or fb_text(d["text"]))
     api = "https://graph.facebook.com"
     if d.get("card"):
         path = tg("getFile", file_id=d["card"])["file_path"]

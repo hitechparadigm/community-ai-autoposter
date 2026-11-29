@@ -11,12 +11,21 @@ from community import config
 from community.prompts import (COVERAGE_SEARCH_PROMPT, MULTI_SOURCE_NOTE, DIGEST_PROMPT, DIGEST_SHORTLIST_PROMPT, EDIT_PROMPT, PICK_PROMPT, SHORTEN_TITLE,
                                TIPS_CHECK, TIPS_PICK_PROMPT, TIPS_WRITE_PROMPT, WRITE_PROMPT, REGION_FIELD)
 
-from .core import alert, ADMIN_IDS, LOCAL, load_state, now, save_state, visible_length
+from .core import alert, ADMIN_IDS, LOCAL, http, load_state, now, save_state, visible_length
 from .sources import commons_image, fetch_article, fetch_news, outlet, outlet_name, page_title, split_queries
 from .ai import TRACE, claude_search, Blocked, take_trace, SCHEMA_DIGEST, SCHEMA_IDS, SCHEMA_TIPS, SOURCE_REF, _json, ask_claude, claude_fetch, edit_ok, parse_picks, parse_post, review_note, review_post, schema_post
 from .cards import card_photo
 from .channels import fb_footer, format_post, telegraph, telegraph_nodes
 from .drafts import learn, matching_referral, send_draft
+
+
+def _site_name(url):
+    """A site's own name (og:site_name, e.g. "Winnipeg Today") for the source line; never a bare domain."""
+    try:
+        page = http(url, timeout=20).decode("utf-8", errors="replace")[:200000]
+    except Exception:
+        page = ""
+    return outlet_name(url, page)
 
 
 def more_coverage(it, article):
@@ -38,7 +47,7 @@ def more_coverage(it, article):
         if parts.path.rstrip("/") == main or any(d in parts.netloc for d in skip):
             continue
         found.append({"url": u, "title": "", "summary": "", "source": outlet_name(u)})
-    extra = [(site, url, txt) for site, url, txt in _read_pages(found, n) if len(txt) >= 600][:n]
+    extra = [(_site_name(url), url, txt) for site, url, txt in _read_pages(found, n) if len(txt) >= 600][:n]
     if not extra:
         print("More coverage: nothing usable found")
         return article, []

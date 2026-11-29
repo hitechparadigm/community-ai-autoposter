@@ -413,13 +413,20 @@ def page_title(url):
     return _clean(html.unescape(m.group(1)), 200) if m else ""
 
 
-def outlet_name(url):
-    """The display name of the feed this link comes from (e.g. Global News), or its domain."""
+def outlet_name(url, page=""):
+    """The display name of the site a link comes from: the feed's name (e.g. Global News), else the page's own
+    site name (og:site_name, when the page HTML is given), else the domain without "www." and its ending
+    (winnipegtoday.com -> Winnipegtoday). Never a bare domain: Facebook turns "site.com" into a link, and in
+    Canada Meta hides posts that link to news sites (Online News Act)."""
     host = urllib.parse.urlparse(url).netloc.replace("www.", "")
     for name, feed, _ in config.FEEDS:
         if urllib.parse.urlparse(feed).netloc.replace("www.", "") == host:
             return re.sub(r"\s+(Politics|BC|Calgary|Edmonton|Toronto|Winnipeg|Montreal|Halifax)$", "", name)
-    return host
+    m = re.search(r'<meta[^>]+property="og:site_name"[^>]+content="([^"]{2,60})"', page or "")
+    if m:
+        return html.unescape(m.group(1)).strip()
+    base = re.sub(r"\.(com|ca|org|net|news|info|co|tv|gc\.ca|gov\.\w+)$", "", host)
+    return base.split(".")[-1].capitalize() if base else host
 
 
 def web_search(query, news=False):

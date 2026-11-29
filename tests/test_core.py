@@ -484,6 +484,7 @@ def test_more_coverage_joins_other_reports_of_the_same_event():
     text = ("https://www.ctvnews.ca/winnipeg/article/x/ — the same page\n"
             "https://ucc.ca/holodomor-2026 — organizers' page\nhttps://www.facebook.com/p — skipped")
     with mock.patch.object(news, "claude_search", lambda *a, **k: (text, [])), \
+            mock.patch.object(news, "_site_name", lambda u: "ucc.ca"), \
             mock.patch.object(research, "_read_pages",
                               lambda found, n: [("ucc.ca", f["url"], "подробиці " * 100) for f in found]):
         joined, extra = news.more_coverage(it, "main article " * 500)
@@ -515,3 +516,14 @@ def test_a_long_news_post_becomes_a_teaser_with_instant_view():
     assert "Перший абзац" in sent["text"] and "Подробиці" not in sent["text"]   # only the teaser in Telegram
     assert "telegra.ph/x" in sent["text"] and "ucc.ca" in sent["text"]          # read more + every source
     assert "Подробиці" in sent["fb"] and sent["preview_url"] == "https://telegra.ph/x"  # Facebook: the whole story
+
+
+
+def test_facebook_text_never_holds_a_web_address():
+    from autoposter.channels import no_domains
+    from autoposter.sources import outlet_name
+    assert no_domains("Джерело: CTV News, winnipegtoday.com, https://www.cbc.ca/news/x") == \
+        "Джерело: CTV News, Winnipegtoday, Cbc"
+    assert outlet_name("https://winnipegtoday.com/articles/x",
+                       '<meta property="og:site_name" content="Winnipeg Today">') == "Winnipeg Today"
+    assert "." not in outlet_name("https://winnipegtoday.com/articles/x")

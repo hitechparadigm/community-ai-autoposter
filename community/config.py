@@ -244,7 +244,7 @@ DIGEST_SHORTLIST = 150             # the digest writer sees this many headlines,
 # ---------- Facebook ----------
 # Facebook gets the full post text with a picture card (see CARD) and no links: in Canada, Meta blocks links
 # to news outlets (Online News Act) even in comments, and posts with links reach fewer people anyway.
-# Sources stay named in plain text. Links that are allowed (the channel, Telegraph long-reads) go in a
+# Sources stay named in plain text, never as a web address (Facebook would turn "site.com" into a news link). Links that are allowed (the channel, Telegraph long-reads) go in a
 # first comment that the bot adds right after posting.
 FB_REFERRALS = False   # leave referral links out of Facebook posts
 FB_FOOTER = "📲 Більше новин щодня — у нашому Telegram-каналі @UkrainianCanada"
