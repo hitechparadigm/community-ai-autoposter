@@ -15,7 +15,7 @@ from community.prompts import REEL_PROMPT
 
 from .ai import _json, ask_claude
 from .cards import card_photo
-from .core import ADMIN_IDS, HERE, TG_TOKEN, http, load_state, post_multipart
+from .core import ADMIN_IDS, HERE, TG_TOKEN, http, load_state, post_multipart, save_state
 from .sources import commons_files, commons_image, outlet_name, page_title, wiki_thumb
 
 W, H, FPS = 1080, 1920, 30
@@ -73,47 +73,45 @@ def keep_bold(text):
     return re.sub(r"&lt;(/?)b&gt;", r"<\1b>", html.escape(text, quote=False))
 
 
-def find_photos(script, fallback_queries):
-    """A different photo for every scene where possible (hook first): the lead photo of each beat's subject, then
-    other Commons photos of it, then photos of the story's main subject; a scene with nothing of its own reuses
-    the nearest one. Only freely licensed photos (card_photo)."""
+def photo_key(url):
+    """One name per photo file, whatever size or link form it comes in (thumbnail, original, ?utm_… tracking)."""
+    return re.sub(r"^\d+px-", "", urllib.parse.unquote(url.split("?")[0]).rsplit("/", 1)[-1]).lower()
+
+
+def find_photos(script, fallback_queries, avoid=()):
+    """A different photo for every scene (hook first), never one shown in another scene or in a recent Reel
+    (`avoid`: photo keys). Each beat's own subject first (its lead photo, then other Commons photos of it); a beat
+    without one takes another photo of the story's subjects. When nothing new is left, the scene gets "" (a plain
+    brand background): repeating a picture looks cheap. Landmarks only if the story has no photo at all, for the
+    opening. Only freely licensed photos (card_photo)."""
     queries = [script.get("hook_image") or script["beats"][0].get("image", "")] + [b.get("image", "")
                                                                                      for b in script["beats"]]
     pools = {}
 
     def pool(q):
         if q not in pools:
-            found = [commons_image(q)] + commons_files(q) if q else []
-            seen, out = set(), []
-            for u in filter(None, map(card_photo, found)):  # the same file can come back as a thumb and an original
-                name = re.sub(r"^\d+px-", "", urllib.parse.unquote(u.split("?")[0]).rsplit("/", 1)[-1])
-                if name not in seen:
-                    seen.add(name)
-                    out.append(u)
-            pools[q] = out
-            print(f"Reel photos of '{q}': {len(out)}")
+            found = [commons_image(q)] + commons_files(q, 8) if q else []
+            pools[q] = list({photo_key(u): u for u in filter(None, map(card_photo, found))}.values())
+            print(f"Reel photos of '{q}': {len(pools[q])}")
         return pools[q]
 
-    key = lambda u: re.sub(r"^\d+px-", "", urllib.parse.unquote(u.split("?")[0]).rsplit("/", 1)[-1])
-    # 1) every scene with a subject of its own gets that subject's first unused photo
-    photos, used = [""] * len(queries), set()
-    for i, q in enumerate(queries):
-        pick = next((u for u in pool(q) if key(u) not in used), "")
+    used = set(avoid)
+    photos = [""] * len(queries)
+    for i, q in enumerate(queries):  # 1) each scene's own subject
+        pick = next((u for u in pool(q) if photo_key(u) not in used), "")
         if pick:
             photos[i] = pick
-            used.add(key(pick))
-    # 2) scenes without one: another unused photo of the story's subjects, else the previous scene's photo
-    spare = [u for q in queries for u in pool(q)] or [u for q in fallback_queries for u in pool(q)][:3]
-    for i in range(len(photos)):
+            used.add(photo_key(pick))
+    spare = [u for q in queries for u in pool(q)]
+    for i in range(len(photos)):  # 2) scenes without one: another unused photo of the story
         if not photos[i]:
-            have = [p for p in photos if p]  # nothing new: the story photo shown least so far
-            pick = next((u for u in spare if key(u) not in used), "") or (
-                min(have, key=lambda u: (photos.count(u), have.index(u))) if have else "")
+            pick = next((u for u in spare if photo_key(u) not in used), "")
             photos[i] = pick
             if pick:
-                used.add(key(pick))
-    first = next((p for p in photos if p), "")
-    return [p or first for p in photos]
+                used.add(photo_key(pick))
+    if not photos[0]:  # 3) an opening with no photo of the story: a landmark not used before
+        photos[0] = next((u for q in fallback_queries for u in pool(q) if photo_key(u) not in used), "")
+    return photos
 
 
 def _download(url):
@@ -133,6 +131,16 @@ def ffmpeg_scene(bg, ov, seconds, out, motion):
     x = {"in": "iw/2-(iw/zoom/2)", "out": "iw/2-(iw/zoom/2)",
          "left": f"(iw-iw/zoom)*(1-on/{frames})", "right": f"(iw-iw/zoom)*on/{frames}"}[motion]
     y = "ih/2-(ih/zoom/2)"
+    if not bg:  # no new photo for this scene: the brand colours, slowly shifting, under the text
+        dark, blue = (config.CARD.get("colors", {}).get(k, d).lstrip("#") for k, d in (("dark", "#081228"),
+                                                                                      ("blue", "#0057B7")))
+        src = ["-f", "lavfi", "-t", str(seconds), "-i",
+               f"gradients=s={W}x{H}:c0=0x{dark}:c1=0x{blue}:x0=0:y0=0:x1={W}:y1={H}:speed=0.008:r={FPS}"]
+        vf = "[1]format=rgba,fade=t=in:st=0.2:d=0.45:alpha=1[ov];[0][ov]overlay=0:0,format=yuv420p"
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *src, "-loop", "1", "-t", str(seconds), "-i", ov,
+                        "-filter_complex", vf, "-t", str(seconds), "-r", str(FPS), "-c:v", "libx264", "-preset",
+                        "veryfast", "-crf", "20", out], check=True)
+        return
     vf = (f"[0]scale={W * 2}:{H * 2}:force_original_aspect_ratio=increase,crop={W * 2}:{H * 2},"
           f"zoompan=z='{z}':x='{x}':y='{y}':d={frames}:s={W}x{H}:fps={FPS}[bg];"
           f"[1]format=rgba,fade=t=in:st=0.2:d=0.45:alpha=1[ov];[bg][ov]overlay=0:0,format=yuv420p")
@@ -159,7 +167,7 @@ def join(scenes, lengths, out):
     return total
 
 
-def make_reel(post_text, tag="", fallback_queries=(), out="reel.mp4", photo_files=None):
+def make_reel(post_text, tag="", fallback_queries=(), out="reel.mp4", photo_files=None, avoid=()):
     """Script → photos → scenes → video. Returns (path, script) or (None, None).
     photo_files: local image paths to use instead of downloading (tests and offline previews)."""
     if not shutil.which("ffmpeg"):
@@ -175,15 +183,20 @@ def make_reel(post_text, tag="", fallback_queries=(), out="reel.mp4", photo_file
         if photo_files:
             files = list(photo_files)
         else:
-            urls = find_photos(script, fallback_queries)
-            files, cache = [], {}
+            urls = find_photos(script, fallback_queries, avoid)
+            files = []
             for i, u in enumerate(urls):
-                if u not in cache:
-                    path = os.path.join(tmp, f"p{i}.jpg")
-                    open(path, "wb").write(_download(u))
-                    cache[u] = path
-                files.append(cache[u])
+                path = ""
+                if u:
+                    try:
+                        path = os.path.join(tmp, f"p{i}.jpg")
+                        open(path, "wb").write(_download(u))
+                    except Exception as e:  # a photo that won't download: this scene goes plain
+                        print(f"Reel photo failed ({e}); plain background")
+                        path, urls[i] = "", ""
+                files.append(path)
             print("Reel photos:", urls)
+            script["photos"] = [photo_key(u) for u in urls if u]
         n = len(script["beats"])
         texts = [("hook", (f'<div class="tag">{html.escape(tag)}</div>' if tag else "")
                   + f"<h1>{html.escape(script['hook'])}</h1>", script["hook"])]
@@ -193,12 +206,12 @@ def make_reel(post_text, tag="", fallback_queries=(), out="reel.mp4", photo_file
                  f'<div class="sub">{html.escape(config.LABELS.get("reel_more", "Більше новин щодня"))}</div>'
                  f'<div class="handle">{html.escape(c.get("handle", ""))}</div>')
         texts.append(("outro", outro, "outro"))
-        files.append(files[0])  # the outro sits on the opening photo, darkened
+        files = files[:len(texts) - 1] + [""] * (len(texts) - len(files))  # the outro: brand background
         motions = ["in", "left", "out", "right", "in", "left", "out"]
         scenes, lengths = [], []
         for i, (kind, content, plain) in enumerate(texts):
             png = overlay(kind, content, count=f"{i}/{n}" if kind == "beat" else "",
-                          credit="Фото: Wikimedia Commons" if kind != "outro" else "")
+                          credit="Фото: Wikimedia Commons" if files[i] else "")
             if not png:
                 print("Reel skipped: Chrome not found")
                 return None, None
@@ -206,7 +219,7 @@ def make_reel(post_text, tag="", fallback_queries=(), out="reel.mp4", photo_file
             open(ov, "wb").write(png)
             seconds = 3.5 if kind == "outro" else 3.0 if kind == "hook" else scene_seconds(plain)
             scene = os.path.join(tmp, f"s{i}.mp4")
-            ffmpeg_scene(files[min(i, len(files) - 1)], ov, seconds + FADE, scene, motions[i % len(motions)])
+            ffmpeg_scene(files[i], ov, seconds + FADE, scene, motions[i % len(motions)])
             scenes.append(scene)
             lengths.append(seconds + FADE)
         total = join(scenes, lengths, out)
@@ -265,9 +278,13 @@ def cmd_reel(which):
         tag, fallback = region[0], [region[1]]
     else:
         raise SystemExit(f"No waiting draft matches '{which}', and it isn't a link")
-    path, script = make_reel(text, tag, fallback + config.CARD.get("fallback_photos", {}).get("news", []))
+    recent = s.get("reel_photos", [])  # photos of earlier Reels: never shown again
+    path, script = make_reel(text, tag, fallback + config.CARD.get("fallback_photos", {}).get("news", []),
+                             avoid=recent)
     if path:
         send_reel(path, f"🎬 Reel (прототип, не опубліковано): {title}")
+        s["reel_photos"] = (recent + script.get("photos", []))[-config.REEL_PHOTO_MEMORY:]
+        save_state(s)
 
 
 def _node_text(nodes):

@@ -36,6 +36,9 @@ jobs:
           TELEGRAPH_TOKEN: ${{ secrets.TELEGRAPH_TOKEN }}
           REEL_FROM: ${{ inputs.source }}
           REEL_SHEET: "1"
+      - name: Save state (photos used, so later Reels don't repeat them)
+        if: env.STATE_TOKEN != ''
+        run: bash save_state.sh
       - uses: actions/upload-artifact@v4
         with:
           name: reel

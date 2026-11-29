@@ -124,6 +124,8 @@ def merge_state(base, ours, theirs):
         if did not in ours.get("pending", {}):
             out["pending"].pop(did, None)      # we published, skipped or expired it
     out["seen"].update(ours.get("seen", {}))
+    reel = out.get("reel_photos", [])
+    out["reel_photos"] = reel + [x for x in ours.get("reel_photos", []) if x not in reel]
     done = out.get("history_done", [])
     out["history_done"] = done + [x for x in ours.get("history_done", []) if x not in done]
     out["tg_offset"] = max(theirs.get("tg_offset", 0), ours.get("tg_offset", 0))

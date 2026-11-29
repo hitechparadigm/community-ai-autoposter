@@ -80,6 +80,10 @@ def handle_reaction(r, s):
         print(f"Published by reaction: {d['url']}")
         if decide(s, did, d, "pub", who) is None:
             tg("sendMessage", chat_id=sender, text="Publishing failed, check the bot is a channel admin")
+    else:  # say so, instead of leaving the approver waiting for a post that won't come
+        print(f"👍 on message {r.get('message_id')} matches no waiting draft")
+        tg("sendMessage", chat_id=sender, text=config.LABELS["feedback_gone"],
+           reply_parameters={"message_id": r.get("message_id"), "allow_sending_without_reply": True})
 
 
 def handle_feedback(msg, s):
@@ -288,8 +292,22 @@ def cmd_approve():
     _auto_publish_and_expire(s)
 
 
+def _describe(u):
+    """One log line about an update, without names, ids or text (the log is public): who (approver or not),
+    where, what it points at, and which waiting draft that is."""
+    m = u.get("message") or u.get("message_reaction") or (u.get("callback_query") or {}).get("message") or {}
+    who = (u.get("message") or {}).get("from") or (u.get("message_reaction") or {}).get("user") \
+        or (u.get("callback_query") or {}).get("from") or {}
+    target = ((u.get("message") or {}).get("reply_to_message") or {}).get("message_id") \
+        or (u.get("message_reaction") or {}).get("message_id") or m.get("message_id")
+    return (f"  {u['update_id']}: approver={str(who.get('id', '')) in ADMIN_IDS} chat={(m.get('chat') or {}).get('type')} "
+            f"target={target}")
+
+
 def _handle_update(u, s):
     """One Telegram update: a reaction count, an approver's reaction, a message, or a button tap."""
+    if not u.get("message_reaction_count"):
+        print(_describe(u))
     if u.get("message_reaction_count"):  # readers' reactions to a channel post (anonymous counts)
         r = u["message_reaction_count"]
         s.setdefault("tg_reactions", {})[str(r["message_id"])] = {

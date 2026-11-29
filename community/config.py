@@ -282,6 +282,8 @@ CARD = {
     "photo_domains": ("wikimedia.org", "albertashistoricplaces.com", "thediscoverblog.com", "qahn.org",
                       "biographi.ca", "mhs.mb.ca", "esask.uregina.ca", "internmentcanada.ca"),
 }
+# Reels: photos of the last this-many Reels are never used again (no picture repeats, in a Reel or across them)
+REEL_PHOTO_MEMORY = 400
 # Card labels for news regions, and a fallback photo (an English Wikipedia title) when a story has none
 REGIONS = {
     "Canada": ("Канада", "Parliament Hill"),
