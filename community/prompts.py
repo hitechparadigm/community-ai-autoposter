@@ -67,6 +67,10 @@ names like Торонто or Оттава need no brackets. Use feminine job tit
 
 PICK_PROMPT = AUDIENCE + """
 
+The channel is about CANADA first: Canadian news, history and events, and the Ukrainian-Canadian community's \
+news, history and events. News from Ukraine or elsewhere abroad qualifies only with a Canadian angle (Canada's \
+aid or decisions, Canadian politicians' statements, Ukrainian Canadians involved, consequences for people here).
+
 Below are fresh news items. Top priority: news about the Ukrainian community in Canada (items marked \
 [UKRAINIAN COMMUNITY] that are really about Ukrainians in Canada: churches, organizations, events, newcomers, \
 people). Pick such a story whenever there is one, including incidents such as vandalism or theft at a Ukrainian \

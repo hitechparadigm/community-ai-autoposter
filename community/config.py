@@ -173,6 +173,9 @@ FEEDS = [
 COMMUNITY_REGIONS = ("Ukrainian community in Canada",)
 NOT_COMMUNITY_REGIONS = ("Ukraine",)
 DIGEST_EXCLUDE_REGIONS = ("Ukraine",)
+# The channel is about Canada first: from these regions' feeds only stories that mention Canada are offered
+# (Canada's aid, Canadian statements, Ukrainian Canadians). A strike on Dnipro with no Canadian angle is left out.
+REGIONS_NEED_CANADA = {"Ukraine": ("Canad", "Канад", "Ottawa", "Оттав", "Carney", "Карні", "Anand", "Ананд")}
 
 # Outlet names used in "sources" lines: feed names starting with these are shortened to them
 OUTLET_PREFIXES = ("CBC", "Global News", "CTV News")

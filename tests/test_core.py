@@ -527,3 +527,16 @@ def test_facebook_text_never_holds_a_web_address():
     assert outlet_name("https://winnipegtoday.com/articles/x",
                        '<meta property="og:site_name" content="Winnipeg Today">') == "Winnipeg Today"
     assert "." not in outlet_name("https://winnipegtoday.com/articles/x")
+
+
+def test_news_from_abroad_needs_a_canadian_angle():
+    from unittest import mock
+    from autoposter import sources
+    rss = ("<rss><channel>"
+           "<item><title>Russian strike on Dnipro kills one</title><link>https://u.ua/1</link><description>x</description></item>"
+           "<item><title>Canada sends winter aid to Kharkiv</title><link>https://u.ua/2</link><description>x</description></item>"
+           "</channel></rss>")
+    with mock.patch.object(sources.config, "FEEDS", [("Ukrinform", "https://u.ua/rss", "Ukraine")]), \
+            mock.patch.object(sources, "http", lambda *a, **k: rss.encode()):
+        items = sources.fetch_news({})
+    assert [i["url"] for i in items] == ["https://u.ua/2"]

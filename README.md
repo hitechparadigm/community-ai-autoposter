@@ -25,6 +25,11 @@ literally what the bot writes, with a translation. The post types are called her
 
 ### What it does
 
+**Canada first.** The channel covers Canadian news, history and events, and the Ukrainian-Canadian community's
+news, history and events. News from Ukraine or elsewhere abroad goes in only with a Canadian angle (Canada's aid
+or decisions, Canadian politicians, Ukrainian Canadians involved): feeds from abroad pass only stories that
+mention Canada (`REGIONS_NEED_CANADA`), and the story picker is told the same.
+
 - **News, 5 times a day.** Reads ~50 Canadian feeds (CBC, Global News and CTV News for every province and territory,
   Postmedia papers, Ukrainian-Canadian outlets, community organizations and churches, plus news searches that
   find Ukrainian-Canadian stories in any outlet), puts Ukrainian-community stories first, and writes a short,

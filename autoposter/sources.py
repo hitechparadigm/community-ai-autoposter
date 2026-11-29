@@ -90,7 +90,10 @@ def fetch_news(seen, max_age_hours=None, limit=220, per_feed=None):
             continue
         got.sort(key=lambda i: i["published"] or now(), reverse=True)
         taken = 0
+        need = getattr(config, "REGIONS_NEED_CANADA", {}).get(region)
         for it in got:
+            if need and not any(w in it["title"] + " " + it["summary"] for w in need):
+                continue  # Canada first: news from abroad only with a Canadian angle
             community = region not in config.NOT_COMMUNITY_REGIONS and any(
                 w in it["title"] + " " + it["summary"] for w in config.COMMUNITY_WORDS)
             if taken >= per_feed and not community:
@@ -425,8 +428,12 @@ def outlet_name(url, page=""):
     m = re.search(r'<meta[^>]+property="og:site_name"[^>]+content="([^"]{2,60})"', page or "")
     if m:
         return html.unescape(m.group(1)).strip()
-    base = re.sub(r"\.(com|ca|org|net|news|info|co|tv|gc\.ca|gov\.\w+)$", "", host)
-    return base.split(".")[-1].capitalize() if base else host
+    labels = host.split(".")  # the name before the ending: ukrinform.ua, news.gc.ca, kyiv.com.ua -> the site
+    while len(labels) > 1 and (len(labels[-1]) <= 3 or labels[-1] in ("news", "info", "online")):
+        labels = labels[:-1]
+        if len(labels) > 1 and labels[-1] in ("com", "gc", "gov", "org", "net", "co"):
+            labels = labels[:-1]
+    return labels[-1].capitalize() if labels and labels[-1] else host
 
 
 def web_search(query, news=False):
