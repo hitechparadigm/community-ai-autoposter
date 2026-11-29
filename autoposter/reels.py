@@ -21,7 +21,7 @@ W, H, FPS = 1080, 1920, 30
 FADE = 0.5  # seconds of cross-fade between scenes
 
 SCHEMA_REEL = {"type": "object", "properties": {
-    "hook": {"type": "string"},
+    "hook": {"type": "string"}, "hook_image": {"type": "string"},
     "beats": {"type": "array", "items": {"type": "object", "properties": {
         "text": {"type": "string"}, "image": {"type": "string"}}, "required": ["text", "image"]}}},
     "required": ["hook", "beats"]}
@@ -30,9 +30,16 @@ SCHEMA_REEL = {"type": "object", "properties": {
 def reel_script(post_text):
     """The on-screen lines: {"hook", "beats": [{"text", "image"}]}, from the post (already written and checked)."""
     plain = html.unescape(re.sub(r"<[^>]+>", "", post_text))
-    r = _json(ask_claude(REEL_PROMPT.format(post=plain), schema=SCHEMA_REEL), "{", "}") or {}
-    beats = [b for b in r.get("beats") or [] if isinstance(b, dict) and b.get("text")][:5]
-    return {"hook": str(r.get("hook", "")).strip(), "beats": beats} if r.get("hook") and beats else None
+    words = lambda x: len(re.sub(r"<[^>]+>", "", x).split())
+    for _ in range(2):  # a line too long to read in a few seconds: ask once more
+        r = _json(ask_claude(REEL_PROMPT.format(post=plain), schema=SCHEMA_REEL), "{", "}") or {}
+        beats = [b for b in r.get("beats") or [] if isinstance(b, dict) and b.get("text")][:5]
+        if r.get("hook") and beats and words(r["hook"]) <= 11 and all(words(b["text"]) <= 18 for b in beats):
+            break
+        print("Reel script too long; asking again")
+    if not (r.get("hook") and beats):
+        return None
+    return {"hook": str(r["hook"]).strip(), "hook_image": str(r.get("hook_image", "")), "beats": beats}
 
 
 def scene_seconds(text):
@@ -69,7 +76,7 @@ def find_photos(script, fallback_queries):
     """A photo URL per scene (hook first): each beat's own subject, else the previous scene's photo, else a
     landmark. Only freely licensed photos (card_photo)."""
     photos, last = [], ""
-    queries = [script["beats"][0].get("image", "")] + [b.get("image", "") for b in script["beats"]]
+    queries = [script.get("hook_image") or script["beats"][0].get("image", "")] + [b.get("image", "") for b in script["beats"]]
     for q in queries:
         url = card_photo(commons_image(q)) if q else ""
         photos.append(url or last)  # the same photo twice in a row is fine: the motion changes

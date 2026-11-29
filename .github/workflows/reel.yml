@@ -35,3 +35,7 @@ jobs:
           TELEGRAM_ADMIN_ID: ${{ secrets.TELEGRAM_ADMIN_ID }}
           TELEGRAPH_TOKEN: ${{ secrets.TELEGRAPH_TOKEN }}
           REEL_FROM: ${{ inputs.source }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reel
+          path: reel.mp4

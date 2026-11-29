@@ -619,10 +619,12 @@ REGION_FIELD = """
 REEL_PROMPT = """Turn this post into a script for a short vertical video (a Facebook Reel) for Ukrainians in Canada.
 People scroll fast and watch on mute: the text on screen is everything.
 
-- "hook": the opening line on screen, at most 9 words, the most striking fact or what it means for people.
-  A statement, not a question; no clickbait, nothing the post doesn't say.
+- "hook": the opening line on screen, at most 9 words: the most striking, human part of the story (what
+  happened to people, what changes for them), not an administrative detail. A statement, not a question; no
+  clickbait, nothing the post doesn't say. "hook_image": the English Wikipedia title whose photo shows that.
 - "beats": 4 or 5 short scenes that tell the story in order. Each "text" is one fact, at most 16 words, a complete
-  sentence in natural Ukrainian. Put the key number, date or name of each beat in <b>...</b> (one per beat).
+  sentence in natural Ukrainian (names of places and people in Ukrainian, never in Latin letters). Put the key
+  number, date or name of each beat in <b>...</b> (one per beat).
   The last beat says what it means for readers or what to do, if the post says so.
 - For each beat, "image": the exact English Wikipedia article title of the main person, place, building or
   institution in that beat (its lead photo is used), or "" if there is none. Never a generic word ("money",
