@@ -8,7 +8,7 @@ from community import config
 from community.prompts import REFERRAL_MATCH_PROMPT
 
 from .core import ADMIN_IDS, LOCAL, admin_key, alert, now, tg
-from .ai import SCHEMA_REFERRAL, _json, ask_claude
+from .ai import SCHEMA_REFERRAL, _json, ask_claude, take_trace
 from .cards import make_card
 from .channels import buttons, post_to_facebook, preview
 
@@ -59,7 +59,7 @@ def send_draft(s, url, text, stamp, image="", preview_url="", kind="news", note=
             print(f"Could not send a draft to approver #{ADMIN_IDS.index(admin) + 1}: {e}")
     if msgs:
         s["pending"][did] = {"url": url, "text": text, "created": now().isoformat(), "msgs": msgs, "lp": lp,
-                             "kind": kind}
+                             "kind": kind, "trace": take_trace()}
         if fb:
             s["pending"][did]["fb"] = fb
         card_msgs = []
@@ -152,5 +152,7 @@ def learn(s, event, d=None, text="", **extra):
     entry = {"t": now().isoformat(timespec="seconds"), "event": event, "kind": (d or {}).get("kind", ""),
              "title": html.unescape(re.sub(r"<[^>]+>", "", m.group(1)))[:150] if m else "", "text": text[:500],
              **extra}
+    if (d or {}).get("trace"):  # how the draft was made (source, checks, review rounds, cost): for the stats
+        entry["trace"] = d["trace"]
     cutoff = (now() - timedelta(days=120)).isoformat()
     s["learn"] = [e for e in s.get("learn", []) if e["t"] > cutoff][-1500:] + [entry]

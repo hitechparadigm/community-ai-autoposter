@@ -288,17 +288,66 @@ class TelegraphLayout(unittest.TestCase):
 
 
 class Reviewer(unittest.TestCase):
-    def test_second_round_fixes_what_the_first_missed(self):
-        verdicts = iter(['{"verdict": "fix", "problems": ["a"]}', '{"verdict": "fix", "problems": ["b"]}',
-                         '{"verdict": "ok"}'])
-        fixes = iter(['{"title": "Заголовок один", "body": "Текст перший, повний."}',
-                      '{"title": "Заголовок два", "body": "Текст другий, повний."}'])
+    SRC = ("Manitoba's minimum wage will rise to $16.50 an hour on October 1, the provincial government announced "
+           "Tuesday. Labour Minister Daniel Moreau said about 40,000 workers earn the minimum wage.")
+
+    def run_review(self, verdicts, fixes, claims=None):
+        """review_post with scripted answers: reviewer verdicts, fixer outputs, claim lists (one per check)."""
+        verdicts, fixes = iter(verdicts), iter(fixes)
+        claims = iter(claims or [])
+        calls = []
+
         def fake(prompt, source=None, schema=None, fast=False):
-            return next(verdicts) if schema is ai.SCHEMA_REVIEW else next(fixes)
+            calls.append(schema)
+            if schema is ai.SCHEMA_REVIEW:
+                return json.dumps(next(verdicts))
+            if schema is ai.SCHEMA_CLAIMS:
+                return json.dumps({"claims": next(claims, [])})
+            return json.dumps(next(fixes))
         with mock.patch.object(ai, "ask_claude", fake):
             post, left = ai.review_post({"title": "Заголовок", "body": "Текст нульовий, повний."},
-                                        ("title", "body"), "source", "topic")
+                                        ("title", "body"), self.SRC, "topic")
+        return post, left, calls
+
+    def test_second_round_fixes_what_the_first_missed(self):
+        post, left, _ = self.run_review(
+            [{"verdict": "fix", "problems": [{"severity": "major", "text": "a"}]},
+             {"verdict": "fix", "problems": [{"severity": "major", "text": "b"}]}, {"verdict": "ok"}],
+            [{"title": "Заголовок один", "body": "Текст перший, повний."},
+             {"title": "Заголовок два", "body": "Текст другий, повний."}])
         self.assertEqual((post["title"], left), ("Заголовок два", []))
+
+    def test_minor_problems_are_fixed_quietly_in_one_round(self):
+        post, left, calls = self.run_review(
+            [{"verdict": "fix", "problems": [{"severity": "minor", "text": "кальки"}]},
+             {"verdict": "fix", "problems": [{"severity": "minor", "text": "ще одна калька"}]}],
+            [{"title": "Заголовок один", "body": "Текст перший, повний."}])
+        self.assertEqual(left, [])                       # minors never reach the approvers
+        self.assertEqual(calls.count(ai.SCHEMA_REVIEW), 2)  # and don't buy another round
+
+    def test_a_blocker_that_survives_holds_the_draft(self):
+        verdict = {"verdict": "fix", "problems": [{"severity": "blocker", "text": "не та тема"}]}
+        with self.assertRaises(ai.Blocked):
+            self.run_review([verdict] * 3, [{"title": "Заголовок один", "body": "Текст перший, повний."}] * 2)
+
+    def test_quotes_are_checked_in_the_source(self):
+        src = ai._norm(self.SRC)
+        self.assertTrue(ai.quote_found("minimum wage will rise to $16.50 an hour", src))
+        self.assertTrue(ai.quote_found("Labour Minister Daniel Moreau said about 40,000 workers", src))
+        self.assertFalse(ai.quote_found("minimum wage will rise to $17 an hour on October 1", src))
+        self.assertFalse(ai.quote_found("", src))
+
+    def test_an_unbacked_fact_is_fixed_and_a_story_from_elsewhere_is_blocked(self):
+        good = {"claim": "16,50 $", "quote": "minimum wage will rise to $16.50 an hour"}
+        invented = {"claim": "з 1 вересня", "quote": "the wage will rise on September 1"}
+        post, left, _ = self.run_review([{"verdict": "ok"}, {"verdict": "ok"}],
+                                        [{"title": "Заголовок один", "body": "Текст перший, повний."}],
+                                        [[good, invented], [good]])
+        self.assertEqual(left, [])                       # the fixer removed the unbacked date
+        other = [{"claim": f"факт {i}", "quote": f"Fort Cumberland was besieged by {i} men"} for i in range(5)]
+        with self.assertRaises(ai.Blocked):
+            self.run_review([{"verdict": "ok"}] * 3, [{"title": "Заголовок один", "body": "Текст перший, повний."}] * 2,
+                            [other] * 3)
 
 
 class StoryRegion(unittest.TestCase):

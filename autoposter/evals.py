@@ -18,12 +18,13 @@ from community.prompts import JUDGE_PROMPT
 from .core import HERE, now
 from .ai import BROKEN_WORD, GLOSSARY, _json, _usage, ask_claude
 from .news import write_news
+from .ai import TRACE, Blocked, take_trace
 
 EVAL_DIR = os.path.join(HERE, "evals")
 SCHEMA_JUDGE = {"type": "object", "properties": {
     "accuracy": {"type": "integer"}, "language": {"type": "integer"}, "usefulness": {"type": "integer"},
     "notes": {"type": "string"}}, "required": ["accuracy", "language", "usefulness"]}
-CHECKS = ("facts", "glossary", "people", "names_kept", "language", "form", "reviewer")
+CHECKS = ("facts", "glossary", "people", "names_kept", "language", "form", "reviewer", "grounded")
 JUDGED = ("accuracy", "language", "usefulness")
 
 
@@ -80,8 +81,12 @@ def score(case, post):
         form.append("broken word: " + BROKEN_WORD.search(text).group(0))
     if not re.search(r"[.!?…»)\"]\s*$", post["body"].strip()):
         form.append("ends mid-sentence")
+    if exp.get("region") and post.get("region") != exp["region"]:  # the story's place, not the outlet's
+        form.append(f"region {post.get('region')} (expected {exp['region']})")
     res["form"] = (not form, "; ".join(form))
     res["reviewer"] = (not post.get("problems"), "; ".join(post.get("problems") or []))
+    res["grounded"] = (not post.get("unsupported"), f"{post.get('unsupported', 0)} of {post.get('claims', 0)} "
+                       "facts not found in the source" if post.get("unsupported") else "")
     return res
 
 
@@ -109,11 +114,14 @@ def fingerprint():
 def summarize(results):
     """Pass rates per check and average judge scores, from a list of case results."""
     ok = [r for r in results if r.get("post")]
+    guards = [r for r in results if r.get("guard")]
     rates = {c: sum(r["checks"][c][0] for r in ok) / len(ok) if ok else 0 for c in CHECKS}
     judged = {k: sum(r["judge"][k] for r in ok) / len(ok) if ok else 0 for k in JUDGED}
     all_pass = sum(all(v[0] for v in r["checks"].values()) and
                    min(r["judge"][k] for k in JUDGED) >= config.EVAL["judge_pass"] for r in ok)
-    return {"cases": len(results), "written": len(ok), "all_pass": all_pass, "check_rates": rates, "judge": judged}
+    all_pass += sum(r["held"] for r in guards)
+    return {"cases": len(results), "written": len(ok), "all_pass": all_pass, "check_rates": rates, "judge": judged,
+            "guards": len(guards), "guards_held": sum(r["held"] for r in guards)}
 
 
 def report(results, summary, meta):
@@ -121,7 +129,8 @@ def report(results, summary, meta):
     mark = lambda ok: "✅" if ok else "❌"
     lines = [f"# Evaluation results", "",
              f"{meta['date']} · model `{meta['model']}` · prompts `{meta['prompts']}` · "
-             f"{summary['written']}/{summary['cases']} posts written · "
+             f"{summary['written']}/{summary['cases'] - summary.get('guards', 0)} posts written · "
+             f"{summary.get('guards_held', 0)}/{summary.get('guards', 0)} bad sources held back · "
              f"**{summary['all_pass']}/{summary['cases']} passed every check** · "
              f"{meta['calls']} Claude calls · ${meta['cost']:.2f} (${meta['cost_per_post']:.3f} per post)", "",
              "| Check | Pass rate |", "| --- | --- |"]
@@ -131,8 +140,12 @@ def report(results, summary, meta):
     lines += ["", "## Cases", "", "| Case | " + " | ".join(CHECKS) + " | Judge (acc/lang/use) |",
               "| --- " * (len(CHECKS) + 2) + "|"]
     for r in results:
+        if r.get("guard"):
+            lines.append(f"| {r['id']} | {mark(r['held'])} guard: {'held back' if r['held'] else 'written'} |"
+                         + " |" * len(CHECKS))
+            continue
         if not r.get("post"):
-            lines.append(f"| {r['id']} | could not write the post |" + " |" * len(CHECKS))
+            lines.append(f"| {r['id']} | could not write the post {r.get('detail', '')[:80]} |" + " |" * len(CHECKS))
             continue
         j = r["judge"]
         lines.append(f"| {r['id']} | " + " | ".join(mark(r["checks"][c][0]) for c in CHECKS)
@@ -160,10 +173,20 @@ def cmd_eval(ids=()):
         print(f"── {case['id']}")
         item = {"title": case["title"], "summary": case["summary"], "source": case["source"],
                 "url": "", "region": case["region"]}
-        post = write_news(item, case["article"], case["mode"])
-        if not post:
-            results.append({"id": case["id"], "post": None})
+        take_trace()
+        try:
+            post, held = write_news(item, case["article"], case["mode"]), ""
+        except Blocked as e:
+            post, held = None, str(e)
+        if case.get("should_hold"):  # a guard case: the source doesn't tell the story; the right result is no draft
+            results.append({"id": case["id"], "guard": True, "held": post is None,
+                            "detail": held or f"written: {post['title']}"})
+            print(f"   guard: {'held back (correct)' if post is None else 'WRITTEN (should have been held)'}")
             continue
+        if not post:
+            results.append({"id": case["id"], "post": None, "detail": held})
+            continue
+        post |= {"unsupported": TRACE.get("unsupported", 0), "claims": TRACE.get("claims", 0)}
         checks, verdict = score(case, post), judge(case, post)
         results.append({"id": case["id"], "post": {"title": post["title"], "body": post["body"]},
                         "checks": checks, "judge": verdict})

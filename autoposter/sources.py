@@ -337,7 +337,8 @@ def covers(article, text):
     prefix, e.g. "Fort", "Cumberland", "Nova", "Scotia") must appear in it."""
     event = text.split(": ", 1)[1] if ": " in text[:80] else text
     names = {w for w in re.findall(r"\b[A-Z][a-z]{2,}\b", event)[1:] if w not in config.COMMON_CAPITALS}
-    return not names or sum(w in article for w in names) >= 0.6 * len(names)
+    low = article.lower()  # headlines are often in Title Case
+    return not names or sum(w.lower() in low for w in names) >= 0.6 * len(names)
 
 
 def wiki_on_this_day(d):

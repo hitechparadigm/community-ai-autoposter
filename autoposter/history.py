@@ -11,12 +11,12 @@ from community import config
 from community.prompts import (COMMUNITY_FOCUS, DATE_WORDS, EDIT_PROMPT, HISTORY_WRITE_PROMPT, STORY_PICK_PROMPT,
                      THISDAY_PICK_PROMPT)
 
-from .core import ADMIN_IDS, LOCAL, load_state, now, save_state
+from .core import alert, ADMIN_IDS, LOCAL, load_state, now, save_state
 from .sources import commons_image, covers, fetch_page, harvest, people_of_the_day, split_queries, wiki_on_this_day, wiki_text
-from .ai import SCHEMA_IDS, SOURCE_REF, ask_claude, edit_ok, parse_picks, parse_post, review_note, review_post, schema_post, write_long
+from .ai import TRACE, Blocked, take_trace, SCHEMA_IDS, SOURCE_REF, ask_claude, edit_ok, parse_picks, parse_post, review_note, review_post, schema_post, write_long
 from .cards import card_photo
 from .channels import fb_long, format_post, telegraph, telegraph_nodes
-from .drafts import send_draft
+from .drafts import learn, send_draft
 
 
 def history_card(kind, header, title, image, query, topic, credit=""):
@@ -29,6 +29,12 @@ def history_card(kind, header, title, image, query, topic, credit=""):
 def _write_history(topic, source, article, opening, header, source_name, url, s, stamp, image=""):
     """Write a long-read, publish it on Telegraph, and send the teaser post as a draft."""
     kind = "thisday" if header == config.LABELS["thisday_header"] else "history"
+    # Source gate: the page must be about this topic. A general page ("American Revolutionary War" for the siege of
+    # Fort Cumberland) can't tell the story, and no amount of reviewing fixes a missing fact
+    if not covers(article, topic):
+        print(f"Skipped: the source doesn't cover: {topic}")
+        return False
+    TRACE.update(source=url, source_chars=len(article))
     keys = ("title", "teaser", "body")
     post = write_long(HISTORY_WRITE_PROMPT.format(
         topic=topic, source=source_name, article=SOURCE_REF, opening=opening), keys, source=article,
@@ -44,7 +50,13 @@ def _write_history(topic, source, article, opening, header, source_name, url, s,
         draft=json.dumps({k: post[k] for k in keys}, ensure_ascii=False),
         title=topic, summary="", article=SOURCE_REF), source=article, schema=schema_post(keys)), keys)
     post = edited if edit_ok(post, edited) else post
-    post, problems = review_post(post, keys, article, topic)
+    try:
+        post, problems = review_post(post, keys, article, topic)
+    except Blocked as e:
+        print(f"Held back (blocker): {topic}: {e}")
+        learn(s, "held", None, topic, kind=kind, reason=str(e)[:300], trace=take_trace())
+        alert(f"Чернетку не надіслано (перевірка не пропустила): {topic[:200]}\n{e}\n{url}", key=f"blocked {url}")
+        return False
     credit = source_name
     if not image:  # the source has no usable photo: look for a freely licensed one
         image = commons_image(query)
@@ -127,9 +139,6 @@ def cmd_thisday():
             _done(s, e["page"])
             article, url = wiki_text(e["page"])
             if len(article) < 500:
-                continue
-            if not covers(article, e["text"]):  # a general page ("American Revolutionary War") can't tell this story
-                print(f"Skipped: the page '{e['page']}' doesn't cover: {e['text']}")
                 continue
             ok = _write_history(f"{e['year']}: {e['text']}", config.LABELS["wikipedia"], article, _date_opening(d, e["year"]),
                                 header, config.LABELS["wikipedia"], url, s, stamp, fetch_page(url)[1])
@@ -250,7 +259,10 @@ def cmd_rewrite(path, source):
         draft=json.dumps({k: post[k] for k in keys}, ensure_ascii=False),
         title=topic, summary="", article=SOURCE_REF), source=article, schema=schema_post(keys)), keys)
     post = edited if edit_ok(post, edited) else post
-    post, problems = review_post(post, keys, article, topic)
+    try:
+        post, problems = review_post(post, keys, article, topic)
+    except Blocked as e:
+        sys.exit(f"Not rewritten, the check found a blocker: {e}")
     if problems:
         print("Still flagged by the reviewer:", "; ".join(problems))
     credit = source_name

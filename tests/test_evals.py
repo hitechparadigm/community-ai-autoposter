@@ -32,7 +32,7 @@ class Checks(unittest.TestCase):
             self.assertIn(c["mode"], ("news", "tips"))
             for key in ("title", "summary", "article", "source", "region"):
                 self.assertTrue(c[key], f"{c['id']}: {key}")
-            for alternatives in c["expect"]["facts"]:
+            for alternatives in c["expect"].get("facts", []):
                 for a in alternatives:
                     re.compile(evals.normalize(a))
 
@@ -79,6 +79,25 @@ class Checks(unittest.TestCase):
                 md = f.read()
             self.assertIn("1/1 passed every check", md)
             self.assertTrue(os.path.exists(os.path.join(d, "results", "history.csv")))
+
+    def test_a_guard_case_passes_only_when_held_back(self):
+        guard = next(c for c in CASES if c.get("should_hold"))
+        for outcome, passed in ((evals.Blocked("не та тема"), 1), ({**GOOD, "emoji": "", "photo_query": ""}, 0)):
+            kwargs = {"side_effect": outcome} if isinstance(outcome, Exception) else {"return_value": outcome}
+            with tempfile.TemporaryDirectory() as d, mock.patch.object(evals, "EVAL_DIR", d), \
+                    mock.patch.object(evals, "write_news", **kwargs), \
+                    mock.patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": ""}):
+                with open(os.path.join(d, "cases.json"), "w", encoding="utf-8") as f:
+                    json.dump({"cases": [guard]}, f)
+                evals.cmd_eval()
+                with open(os.path.join(d, "results", "latest.json"), encoding="utf-8") as f:
+                    self.assertEqual(json.load(f)["summary"]["all_pass"], passed)
+
+    def test_region_and_grounding_are_scored(self):
+        case = {**CASE, "expect": {**CASE["expect"], "region": "Manitoba"}}
+        res = evals.score(case, {**GOOD, "region": "Saskatchewan", "unsupported": 2, "claims": 8})
+        self.assertIn("region", res["form"][1])
+        self.assertFalse(res["grounded"][0])
 
 
 if __name__ == "__main__":

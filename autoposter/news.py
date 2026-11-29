@@ -10,11 +10,11 @@ from community import config
 from community.prompts import (DIGEST_PROMPT, DIGEST_SHORTLIST_PROMPT, EDIT_PROMPT, PICK_PROMPT, SHORTEN_TITLE,
                                TIPS_CHECK, TIPS_PICK_PROMPT, TIPS_WRITE_PROMPT, WRITE_PROMPT, REGION_FIELD)
 
-from .core import ADMIN_IDS, LOCAL, load_state, now, save_state, visible_length
+from .core import alert, ADMIN_IDS, LOCAL, load_state, now, save_state, visible_length
 from .sources import fetch_article, fetch_news, outlet, split_queries
-from .ai import SCHEMA_DIGEST, SCHEMA_IDS, SCHEMA_TIPS, SOURCE_REF, _json, ask_claude, claude_fetch, edit_ok, parse_picks, parse_post, review_note, review_post, schema_post
+from .ai import TRACE, Blocked, take_trace, SCHEMA_DIGEST, SCHEMA_IDS, SCHEMA_TIPS, SOURCE_REF, _json, ask_claude, claude_fetch, edit_ok, parse_picks, parse_post, review_note, review_post, schema_post
 from .channels import format_post
-from .drafts import matching_referral, send_draft
+from .drafts import learn, matching_referral, send_draft
 
 
 def write_news(it, article, mode="news", idea=""):
@@ -65,9 +65,10 @@ def write_news(it, article, mode="news", idea=""):
 def read_article(url, min_chars=600):
     """The article's text: the bot's own reader first, then Claude's web fetch tool (for sites that refuse
     scripts or load slowly). "" if neither gets enough text to write a post from."""
-    text = fetch_article(url)
+    text, how = fetch_article(url), "site"
     if len(text) < min_chars:
-        text = claude_fetch([url]).get(url, "") or text
+        text, how = claude_fetch([url]).get(url, "") or text, "claude_fetch"
+    TRACE.update(source=url, read=how, source_chars=len(text))
     return text if len(text) >= min_chars else ""
 
 
@@ -78,7 +79,14 @@ def _draft_item(s, it, stamp, mode="news", idea=""):
     if not article:  # a post written from the headline alone misses the story and invites invented details
         print(f"Skipped (the article can't be read): {it['title']}")
         return False
-    post = write_news(it, article, mode, idea)
+    try:
+        post = write_news(it, article, mode, idea)
+    except Blocked as e:  # the reviewer still finds a blocker after fixing: don't send it, tell the owner
+        print(f"Held back (blocker): {it['title']}: {e}")
+        learn(s, "held", None, it["title"], reason=str(e)[:300], trace=take_trace())
+        alert(f"Чернетку не надіслано (перевірка не пропустила): {it['title']}\n{e}\n{it['url']}",
+              key=f"blocked {it['url']}")
+        return False
     if not post:
         return False
     emoji, photo_query, problems = post["emoji"], post["photo_query"], post["problems"]

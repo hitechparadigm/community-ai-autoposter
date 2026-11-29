@@ -144,6 +144,14 @@ def cmd_stats(days=30, path="docs/RESULTS.md"):
              f"| Post ideas sent by approvers | {ideas} |",
              f"| Telegram: reactions per post | {avg(tg_reacts):.1f} |",
              f"| Telegram: comments per post | {avg(tg_comments):.1f} |"]
+    traced = [e["trace"] for e in events if e.get("trace")]
+    held = sum(e["event"] == "held" for e in events)
+    if traced or held:  # how drafts were made (from the trace each draft carries)
+        lines += [f"| Drafts held back by the checks (never sent) | {held} |",
+                  f"| Claude cost per draft (average) | ${avg([x.get('cost', 0) for x in traced]):.3f} |",
+                  f"| Review fix rounds per draft (average) | {avg([x.get('review_rounds', 0) for x in traced]):.2f} |",
+                  f"| Facts checked against source quotes per draft | {avg([x.get('claims', 0) for x in traced]):.1f} |",
+                  f"| Facts still unbacked when sent (average) | {avg([x.get('unsupported', 0) for x in traced]):.2f} |"]
     if fb:
         lines += [f"| Facebook: reactions per post | {avg([x['reactions'] for x in fb]):.1f} |",
                   f"| Facebook: comments per post | {avg([x['comments'] for x in fb]):.1f} |",
