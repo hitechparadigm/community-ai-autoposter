@@ -108,10 +108,13 @@ def cmd_check():
                 print(f"Facebook latest: {p.get('created_time')} {(p.get('message') or '')[:60]!r}")
             for e in [e for e in load_state().get("learn", []) if e.get("fb")][-4:]:  # the bot's own last posts
                 try:
-                    p = json.loads(http(f"https://graph.facebook.com/{e['fb']}?fields=is_published,is_hidden,"
-                                        f"permalink_url,created_time,status_type&access_token={tok}"))
+                    p = json.loads(http(f"https://graph.facebook.com/{e['fb']}?fields=is_published,is_hidden,is_expired,"
+                                        f"privacy,permalink_url,created_time,status_type,from&access_token={tok}"))
                     print(f"Facebook bot post {e['t'][:16]} {e.get('title', '')[:40]!r}: published={p.get('is_published')} "
-                          f"hidden={p.get('is_hidden')} type={p.get('status_type')} {p.get('permalink_url')}")
+                          f"hidden={p.get('is_hidden')} expired={p.get('is_expired')} "
+                          f"privacy={(p.get('privacy') or {}).get('value')} type={p.get('status_type')} "
+                          f"from={(p.get('from') or {}).get('name')} {p.get('permalink_url')} "
+                          f"https://www.facebook.com/{e['fb'].replace('_', '/posts/')}")
                 except Exception as ex:
                     print(f"Facebook bot post {e['t'][:16]} {e.get('title', '')[:40]!r}: NOT FOUND ({str(ex)[:120].replace(FB_TOKEN, '***')})")
             if "pages_manage_posts" not in info.get("scopes", []):
