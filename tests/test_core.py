@@ -370,3 +370,19 @@ class DigestCard(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_best_page_skips_the_context_prefix():
+    from autoposter.sources import best_page
+    text = ("American Revolutionary War: British reinforcements brought an end to the Patriots' attempt "
+            "to capture Fort Cumberland in Nova Scotia.")
+    pages = [{"title": "American_Revolutionary_War"}, {"title": "Battle_of_Fort_Cumberland"},
+             {"title": "Nova_Scotia"}]
+    assert best_page(text, pages) == "Battle_of_Fort_Cumberland"
+
+
+def test_covers_needs_the_events_names():
+    from autoposter.sources import covers
+    text = "American Revolutionary War: British reinforcements end the attempt to capture Fort Cumberland in Nova Scotia."
+    assert not covers("The war began at Lexington and ended at Yorktown. Washington led the army.", text)
+    assert covers("The Battle of Fort Cumberland in Nova Scotia was an attempt by Jonathan Eddy...", text)

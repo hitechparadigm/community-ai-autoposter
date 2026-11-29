@@ -12,7 +12,7 @@ from community.prompts import (COMMUNITY_FOCUS, DATE_WORDS, EDIT_PROMPT, HISTORY
                      THISDAY_PICK_PROMPT)
 
 from .core import ADMIN_IDS, LOCAL, load_state, now, save_state
-from .sources import commons_image, fetch_page, harvest, people_of_the_day, split_queries, wiki_on_this_day, wiki_text
+from .sources import commons_image, covers, fetch_page, harvest, people_of_the_day, split_queries, wiki_on_this_day, wiki_text
 from .ai import SCHEMA_IDS, SOURCE_REF, ask_claude, edit_ok, parse_picks, parse_post, review_note, review_post, schema_post, write_long
 from .cards import card_photo
 from .channels import fb_long, format_post, telegraph, telegraph_nodes
@@ -127,6 +127,9 @@ def cmd_thisday():
             _done(s, e["page"])
             article, url = wiki_text(e["page"])
             if len(article) < 500:
+                continue
+            if not covers(article, e["text"]):  # a general page ("American Revolutionary War") can't tell this story
+                print(f"Skipped: the page '{e['page']}' doesn't cover: {e['text']}")
                 continue
             ok = _write_history(f"{e['year']}: {e['text']}", config.LABELS["wikipedia"], article, _date_opening(d, e["year"]),
                                 header, config.LABELS["wikipedia"], url, s, stamp, fetch_page(url)[1])

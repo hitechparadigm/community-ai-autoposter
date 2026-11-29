@@ -373,6 +373,10 @@ PEOPLE_OF_THE_DAY = {"name": "Dictionary of Canadian Biography",
                      "url": "http://www.biographi.ca/en/bio_of_the_day.html",
                      "pattern": r"biographi\.ca/en/bio/[A-Za-z0-9_]+\.html$"}
 WIKIPEDIA_LANG = "en"
+# Capitalized words that don't name anything (ignored when checking that a source covers an event)
+COMMON_CAPITALS = {"The", "First", "Second", "Third", "British", "French", "American", "Canadian", "Patriots",
+                   "January", "February", "March", "April", "May", "June", "July", "August", "September",
+                   "October", "November", "December"}
 THISDAY_WORDS = ("Canad", "Quebec", "Québec", "Ontario", "Manitoba", "Saskatchewan", "Alberta",
                 "British Columbia", "Nova Scotia", "New Brunswick", "Newfoundland", "Labrador",
                 "Prince Edward Island", "Yukon", "Nunavut", "Northwest Territories", "Toronto",

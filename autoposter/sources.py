@@ -316,15 +316,28 @@ def best_page(text, pages):
     """The linked page that is about the event itself (e.g. "Canoe River train crash"), not a page about
     something it mentions (e.g. "Canadian National Railway"): most of its title's words appear in the text,
     preferring longer, more specific titles."""
-    words = set(re.findall(r"\w+", text.lower()))
+    # "American Revolutionary War: British reinforcements ... Fort Cumberland": the words before the colon name the
+    # wider context, not the event, so they don't count (otherwise the overview page wins)
+    event = text.split(": ", 1)[1] if ": " in text[:80] else text
+    words = set(re.findall(r"\w+", event.lower()))
 
     def score(p):
         """How well a Wikipedia page title matches the event's words (share of title words found, title length)."""
         title = re.sub(r"_", " ", p.get("title", ""))
         tw = [w for w in re.findall(r"\w+", title.lower()) if len(w) > 2]
-        hit = sum(w in words for w in tw) / len(tw) if tw else 0
-        return (hit, len(tw))
+        hits = sum(w in words for w in tw)
+        # mostly matching first; then more matched words, then the longer title ("Battle of Fort Cumberland"
+        # beats "Nova Scotia")
+        return (bool(tw) and hits >= 0.6 * len(tw), hits, len(tw))
     return max(pages, key=score).get("title", "")
+
+
+def covers(article, text):
+    """Does the article talk about this event? Most of the event's names (capitalized words after any context
+    prefix, e.g. "Fort", "Cumberland", "Nova", "Scotia") must appear in it."""
+    event = text.split(": ", 1)[1] if ": " in text[:80] else text
+    names = {w for w in re.findall(r"\b[A-Z][a-z]{2,}\b", event)[1:] if w not in config.COMMON_CAPITALS}
+    return not names or sum(w in article for w in names) >= 0.6 * len(names)
 
 
 def wiki_on_this_day(d):
