@@ -1,6 +1,7 @@
 """Where stories come from: news feeds, article pages, photos, Wikipedia."""
 import html
 import json
+import os
 import random
 import re
 import xml.etree.ElementTree as ET
@@ -220,6 +221,9 @@ def commons_files(query, n=6):
         print(f"Commons file search failed: {e}")
         return []
     out = []
+    if os.environ.get("REEL_SHEET"):
+        print(f"(commons_files '{query}': {len(files)} found: "
+              + "; ".join(f"{f.get('title')} {(f.get('imageinfo') or [{}])[0].get('width')}" for f in list(files.values())[:5]) + ")")
     for f in sorted(files.values(), key=lambda p: p.get("index", 99)):
         name = set(re.findall(r"\w+", f.get("title", "").lower()))
         info = (f.get("imageinfo") or [{}])[0]
