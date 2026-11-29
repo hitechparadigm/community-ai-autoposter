@@ -108,10 +108,10 @@ def cmd_check():
                 print(f"Facebook latest: {p.get('created_time')} {(p.get('message') or '')[:60]!r}")
             for e in [e for e in load_state().get("learn", []) if e.get("fb")][-4:]:  # the bot's own last posts
                 try:
-                    p = json.loads(http(f"https://graph.facebook.com/{e['fb']}?fields=is_published,is_hidden,is_expired,"
+                    p = json.loads(http(f"https://graph.facebook.com/{e['fb']}?fields=is_published,is_hidden,is_expired,timeline_visibility,is_eligible_for_promotion,"
                                         f"privacy,permalink_url,created_time,status_type,from&access_token={tok}"))
                     print(f"Facebook bot post {e['t'][:16]} {e.get('title', '')[:40]!r}: published={p.get('is_published')} "
-                          f"hidden={p.get('is_hidden')} expired={p.get('is_expired')} "
+                          f"hidden={p.get('is_hidden')} expired={p.get('is_expired')} timeline={p.get('timeline_visibility')} promotable={p.get('is_eligible_for_promotion')} "
                           f"privacy={(p.get('privacy') or {}).get('value')} type={p.get('status_type')} "
                           f"from={(p.get('from') or {}).get('name')} {p.get('permalink_url')} "
                           f"https://www.facebook.com/{e['fb'].replace('_', '/posts/')}")
