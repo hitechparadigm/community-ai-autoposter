@@ -124,8 +124,9 @@ class Approvals(unittest.TestCase):
             mock.patch.object(approval, "ADMIN_IDS", ["1"]),
             mock.patch.object(approval, "tg", lambda m, **k: self.said.append(k.get("text", "")) or {"message_id": 1}),
             mock.patch.object(approval, "page_title", lambda u: "A title"),
-            mock.patch.object(approval, "_draft_item",
-                              lambda s, it, stamp, mode, idea="": self.calls.append((it["url"], mode, idea)) or True),
+            mock.patch("autoposter.news.page_title", lambda u: "A title"),
+            mock.patch("autoposter.news._draft_item",
+                       lambda s, it, stamp, mode, idea="": self.calls.append((it["url"], mode, idea)) or True),
             mock.patch.object(approval, "_history_from",
                               lambda s, src, thisday, idea="": self.calls.append((src, "history", idea)) or True),
             mock.patch.object(approval, "ask_claude", lambda *a, **k: "Banff National Park"),
@@ -360,6 +361,7 @@ class StoryRegion(unittest.TestCase):
                 "problems": []}
         with mock.patch.object(news, "write_news", lambda *a, **k: dict(post)), \
                 mock.patch.object(news, "read_article", lambda u: "текст статті " * 100), \
+                mock.patch.object(news, "more_coverage", lambda it, a: (a, [])), \
                 mock.patch.object(news, "matching_referral", lambda s, p: None), \
                 mock.patch.object(news, "send_draft", lambda *a, **k: sent.append(k["card"]) or True):
             news._draft_item({"pending": {}}, item, "t")
@@ -369,8 +371,8 @@ class StoryRegion(unittest.TestCase):
     def test_no_post_from_a_headline_alone(self):
         from autoposter import news
         item = {"url": "https://www.ctvnews.ca/x", "title": "T", "summary": "S", "source": "CTV", "region": "Canada"}
-        with mock.patch.object(news, "fetch_article", lambda u: "short"), \
-                mock.patch.object(news, "claude_fetch", lambda urls: {}), \
+        with mock.patch.object(news, "fetch_article", lambda u, *a: "short"), \
+                mock.patch.object(news, "claude_fetch", lambda urls, **k: {}), \
                 mock.patch.object(news, "write_news", lambda *a, **k: self.fail("must not write")):
             self.assertFalse(news._draft_item({"pending": {}}, item, "t"))
 
@@ -471,3 +473,21 @@ def test_commons_files_accept_links_with_tracking():
                                        "imageinfo": [{"url": url, "width": 1200}]}}}}
     with mock.patch.object(sources, "http", lambda *a, **k: _json.dumps(reply).encode()):
         assert sources.commons_files("Ukrainian Canadian internment") == [url]
+
+
+
+def test_more_coverage_joins_other_reports_of_the_same_event():
+    from unittest import mock
+    from autoposter import news, research
+    it = {"title": "Ukrainian community remembers Holodomor", "source": "CTV News", "summary": "",
+          "url": "https://www.ctvnews.ca/winnipeg/article/x/", "community": True}
+    text = ("https://www.ctvnews.ca/winnipeg/article/x/ — the same page\n"
+            "https://ucc.ca/holodomor-2026 — organizers' page\nhttps://www.facebook.com/p — skipped")
+    with mock.patch.object(news, "claude_search", lambda *a, **k: (text, [])), \
+            mock.patch.object(research, "_read_pages",
+                              lambda found, n: [("ucc.ca", f["url"], "подробиці " * 100) for f in found]):
+        joined, extra = news.more_coverage(it, "main article " * 500)
+    assert [u for _, u in extra] == ["https://ucc.ca/holodomor-2026"]
+    assert joined.startswith("[1] CTV News — https://www.ctvnews.ca/winnipeg/article/x/") and "[2] ucc.ca" in joined
+    with mock.patch.object(news, "claude_search", lambda *a, **k: 1 / 0):  # long, not community: no search
+        assert news.more_coverage({**it, "community": False}, "x" * 5000) == ("x" * 5000, [])

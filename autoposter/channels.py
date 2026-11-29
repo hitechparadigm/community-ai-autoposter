@@ -9,12 +9,14 @@ from community import config
 from .core import FB_PAGE_ID, FB_TOKEN, TELEGRAPH_TOKEN, TG_TOKEN, http, post_multipart, tg
 
 
-def format_post(title, body, source, url, header=""):
-    """A Telegram post (HTML): optional header line, bold headline, body, then the source link."""
+def format_post(title, body, source, url, header="", also=()):
+    """A Telegram post (HTML): optional header line, bold headline, body, then the source link (and the other
+    reports the post also used: [(site, url), ...])."""
     e = html.escape
     top = f"{e(header, quote=False)}\n\n" if header else ""
+    more = "".join(f", <a href=\"{e(u, quote=True)}\">{e(n)}</a>" for n, u in also)
     return (f"{top}<b>{e(title, quote=False)}</b>\n\n{e(body, quote=False)}\n\n"
-            f"🔗 {e(config.LABELS['source'])}: <a href=\"{e(url, quote=True)}\">{e(source)}</a>")
+            f"🔗 {e(config.LABELS['source'])}: <a href=\"{e(url, quote=True)}\">{e(source)}</a>{more}")
 
 
 def buttons(did):

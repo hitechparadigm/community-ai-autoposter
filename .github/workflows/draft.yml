@@ -7,6 +7,9 @@ on:
         description: "Make a 💡 Варто знати post (a practical story with what to do) instead of news"
         type: boolean
         default: false
+      link:
+        description: "Optional: write a draft from this article link (like sending the link to the bot)"
+        required: false
 
 permissions:
   contents: write
@@ -38,6 +41,7 @@ jobs:
           TELEGRAM_ADMIN_ID: ${{ secrets.TELEGRAM_ADMIN_ID }}
           FACEBOOK_PAGE_ID: ${{ secrets.FACEBOOK_PAGE_ID }}
           FACEBOOK_PAGE_TOKEN: ${{ secrets.FACEBOOK_PAGE_TOKEN }}
+          DRAFT_LINK: ${{ inputs.link }}
       - name: Save state
         if: always()
         run: bash save_state.sh

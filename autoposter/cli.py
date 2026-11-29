@@ -221,7 +221,17 @@ def main(argv=None):
     argv = sys.argv if argv is None else argv
     cmd = argv[1] if len(argv) > 1 else ""
     if cmd == "draft":
-        cmd_draft(argv[2] if len(argv) > 2 else "news")  # draft [tips]
+        mode = argv[2] if len(argv) > 2 else "news"  # draft [tips]
+        link = os.environ.get("DRAFT_LINK", "").strip()
+        if link:  # a draft from this article, like a link sent to the bot
+            from .news import draft_from_link
+            s = load_state()
+            ok = draft_from_link(s, link, mode)
+            save_state(s)
+            if not ok:
+                sys.exit("No draft from that link")
+        else:
+            cmd_draft(mode)
     elif cmd == "approve":
         match = os.environ.get("PUBLISH_DRAFT", "").strip()
         if match:  # publish this waiting draft (id or part of its link), then read taps as usual

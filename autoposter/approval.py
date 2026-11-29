@@ -13,7 +13,7 @@ from .sources import fetch_page, outlet_name, page_title, wiki_text
 from .ai import SCHEMA_REVISED, SOURCE_REF, _json, ask_claude, fix_homoglyphs
 from .channels import retire_telegraph
 from .drafts import auto_publish_on, close_draft, learn, publish_draft, send_draft
-from .news import _draft_item, read_article
+from .news import _draft_item, draft_from_link, read_article
 from .history import _history_from, _write_history
 from .research import NotCovered, research_topic
 from .learning import handle_lessons, record_comment
@@ -181,12 +181,7 @@ def handle_idea(msg, s, sender):
                 src = "wiki:" + title.replace(" ", "_")
             ok = _history_from(s, src, False, note)
         elif urls:
-            u = urls[0]
-            it = {"url": u, "title": page_title(u) or note or u, "summary": "", "source": outlet_name(u),
-                  "region": "Canada", "published": now(),
-                  "community": any(w in (note + " " + u) for w in config.COMMUNITY_WORDS)}
-            s["seen"][u] = now().isoformat()
-            ok = _draft_item(s, it, now().isoformat(), mode, idea=note)
+            ok = draft_from_link(s, urls[0], mode, note)
     except Exception as e:
         print(f"IDEA ERROR: {e}")
     if not ok:

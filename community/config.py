@@ -424,6 +424,10 @@ WIKI_REGIONAL_TOPICS = [
 ]
 
 
+# Fuller news: when the story is about the Ukrainian community (a community feed) or the article is shorter than
+# min_chars, Claude searches the web for other reports of the same event and the post is written from all of them
+# (up to max_extra more pages, linked under the post). About 3-5 cents more per such post. {} switches it off.
+MORE_COVERAGE = {"min_chars": 3000, "max_extra": 2}
 REVIEW_FIX_ROUNDS = 2   # reviewer finds problems → fixer corrects them → reviewer checks again, up to this many times
 # Quote check: every fact about the story must come with a source sentence that the code finds in the source
 # (one call to the fast model per review round). False switches it off.

@@ -4,17 +4,48 @@ import html
 import json
 import re
 import sys
+import urllib.parse
 from datetime import timedelta
 
 from community import config
-from community.prompts import (DIGEST_PROMPT, DIGEST_SHORTLIST_PROMPT, EDIT_PROMPT, PICK_PROMPT, SHORTEN_TITLE,
+from community.prompts import (COVERAGE_SEARCH_PROMPT, MULTI_SOURCE_NOTE, DIGEST_PROMPT, DIGEST_SHORTLIST_PROMPT, EDIT_PROMPT, PICK_PROMPT, SHORTEN_TITLE,
                                TIPS_CHECK, TIPS_PICK_PROMPT, TIPS_WRITE_PROMPT, WRITE_PROMPT, REGION_FIELD)
 
 from .core import alert, ADMIN_IDS, LOCAL, load_state, now, save_state, visible_length
-from .sources import fetch_article, fetch_news, outlet, split_queries
-from .ai import TRACE, Blocked, take_trace, SCHEMA_DIGEST, SCHEMA_IDS, SCHEMA_TIPS, SOURCE_REF, _json, ask_claude, claude_fetch, edit_ok, parse_picks, parse_post, review_note, review_post, schema_post
+from .sources import fetch_article, fetch_news, outlet, outlet_name, page_title, split_queries
+from .ai import TRACE, claude_search, Blocked, take_trace, SCHEMA_DIGEST, SCHEMA_IDS, SCHEMA_TIPS, SOURCE_REF, _json, ask_claude, claude_fetch, edit_ok, parse_picks, parse_post, review_note, review_post, schema_post
 from .channels import format_post
 from .drafts import learn, matching_referral, send_draft
+
+
+def more_coverage(it, article):
+    """Other reports of the same event when one isn't enough: the story matters to the community, or the article
+    is thin. Claude searches the web for them; the pages are read and joined with the main article as one
+    numbered source text ([1] = the main one). Returns (source text, [(site, url), ...] of the extra pages)."""
+    rule = getattr(config, "MORE_COVERAGE", {})
+    if not rule or not (it.get("community") or len(article) < rule.get("min_chars", 3000)):
+        return article, []
+    from .research import _read_pages  # the explainers' page reader (bot's own reader, then Claude's web fetch)
+    n = rule.get("max_extra", 2)
+    text, results = claude_search(COVERAGE_SEARCH_PROMPT.format(
+        title=it["title"], source=it["source"], url=it["url"], summary=it["summary"], n=n + 2), max_uses=4)
+    skip = config.RESEARCH.get("skip_domains", ())
+    main = urllib.parse.urlparse(it["url"]).path.rstrip("/")
+    found = []
+    for u in dict.fromkeys(u.rstrip(".,;") for u in re.findall(r"https?://[^\s)\]>]+", text)):
+        parts = urllib.parse.urlparse(u)
+        if parts.path.rstrip("/") == main or any(d in parts.netloc for d in skip):
+            continue
+        found.append({"url": u, "title": "", "summary": "", "source": outlet_name(u)})
+    extra = [(site, url, txt) for site, url, txt in _read_pages(found, n) if len(txt) >= 600][:n]
+    if not extra:
+        print("More coverage: nothing usable found")
+        return article, []
+    print("More coverage: " + ", ".join(url for _, url, _ in extra))
+    TRACE["extra_sources"] = len(extra)
+    sources = [(it["source"], it["url"], article)] + extra
+    joined = "\n\n".join(f"[{i}] {name} — {url}\n{txt}" for i, (name, url, txt) in enumerate(sources, 1))
+    return joined, [(site, url) for site, url, _ in extra]
 
 
 def write_news(it, article, mode="news", idea=""):
@@ -27,8 +58,10 @@ def write_news(it, article, mode="news", idea=""):
     summary = it["summary"] + (f"\nEDITOR'S REQUEST (follow it): {idea}" if idea else "")
     places = [r for r in getattr(config, "REGIONS", {}) if r not in config.COMMUNITY_REGIONS]
     where = REGION_FIELD.format(regions=", ".join(f'"{r}"' for r in places)) if places else ""
+    reports = len(re.findall(r"(?m)^\[\d+\] \S", src_text)) if src_text.startswith("[1] ") else 1
+    many = MULTI_SOURCE_NOTE.format(n=reports) if reports > 1 else ""
     post = parse_post(ask_claude(write_prompt.format(
-        source=it["source"], title=it["title"], summary=summary, article=SOURCE_REF) + where, source=src_text,
+        source=it["source"], title=it["title"], summary=summary, article=SOURCE_REF) + many + where, source=src_text,
         schema=schema_post(("title", "body"), ("image_query", "emoji", "tips", "region"))))
     if not post:
         print(f"Could not write post for: {it['title']}")
@@ -65,11 +98,21 @@ def write_news(it, article, mode="news", idea=""):
 def read_article(url, min_chars=600):
     """The article's text: the bot's own reader first, then Claude's web fetch tool (for sites that refuse
     scripts or load slowly). "" if neither gets enough text to write a post from."""
-    text, how = fetch_article(url), "site"
+    text, how = fetch_article(url, 14000), "site"  # the whole article: a long story cut at 6000 loses its end
     if len(text) < min_chars:
-        text, how = claude_fetch([url]).get(url, "") or text, "claude_fetch"
+        text, how = claude_fetch([url], max_chars=14000).get(url, "") or text, "claude_fetch"
     TRACE.update(source=url, read=how, source_chars=len(text))
     return text if len(text) >= min_chars else ""
+
+
+def draft_from_link(s, url, mode="news", note=""):
+    """A draft from an article link (sent to the bot, or Actions → Draft posts → link). note: the editor's words."""
+    title = page_title(url)
+    it = {"url": url, "title": title or note or url, "summary": "", "source": outlet_name(url), "region": "Canada",
+          "published": now(),
+          "community": any(w.lower() in f"{note} {url} {title}".lower() for w in config.COMMUNITY_WORDS)}
+    s["seen"][url] = now().isoformat()
+    return _draft_item(s, it, now().isoformat(), mode, idea=note)
 
 
 def _draft_item(s, it, stamp, mode="news", idea=""):
@@ -79,6 +122,7 @@ def _draft_item(s, it, stamp, mode="news", idea=""):
     if not article:  # a post written from the headline alone misses the story and invites invented details
         print(f"Skipped (the article can't be read): {it['title']}")
         return False
+    article, extra = more_coverage(it, article)
     try:
         post = write_news(it, article, mode, idea)
     except Blocked as e:  # the reviewer still finds a blocker after fixing: don't send it, tell the owner
@@ -91,7 +135,8 @@ def _draft_item(s, it, stamp, mode="news", idea=""):
         return False
     emoji, photo_query, problems = post["emoji"], post["photo_query"], post["problems"]
     header = config.LABELS["tips_header"] if tips else ""
-    text = format_post(f"{emoji} {post['title']}".strip(), post["body"], it["source"], it["url"], header=header)
+    text = format_post(f"{emoji} {post['title']}".strip(), post["body"], it["source"], it["url"], header=header,
+                       also=extra)
     ref = matching_referral(s, post)
     if ref:
         text += f'\n\n<a href="{html.escape(ref[1], quote=True)}">{html.escape(ref[0], quote=False)}</a>'

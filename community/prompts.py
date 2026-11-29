@@ -634,3 +634,28 @@ People scroll fast and watch on mute: the text on screen is everything.
 Post:
 {post}
 """
+
+
+# More coverage of a news event when one article is thin, or the story matters to the community
+COVERAGE_SEARCH_PROMPT = """A Ukrainian channel for Ukrainians in Canada is writing about this news story and wants
+other reports of the SAME event, to tell it fully:
+
+Headline: {title}
+Reported by: {source} ({url})
+Summary: {summary}
+
+Search the web (short queries, English and Ukrainian) for other reports of exactly this event: other news outlets,
+the organizers' own pages (e.g. the Ukrainian Canadian Congress and its branches, churches, community
+organizations), Ukrainian-language media, official statements. Only pages about this event, not background.
+
+When done, list the {n} best pages, most informative first, one per line as: URL — what it adds (a few words).
+"""
+
+# Added to the news writer when the article text holds several reports of one event
+MULTI_SOURCE_NOTE = """
+
+The article text above holds {n} reports of the same event, numbered [1], [2]…; [1] is the main one (the link
+under the post). Tell the WHOLE story from all of them: who organized it, where and when, who spoke and what they
+said, how many came, what was remembered or decided, what happens next. Add a detail from another report only if
+it is clearly about this same event; where reports differ, follow [1]. This story deserves a fuller post: the
+"body" may be 3-5 paragraphs (about 1200-2200 characters)."""

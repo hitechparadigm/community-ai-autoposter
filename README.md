@@ -64,7 +64,10 @@ literally what the bot writes, with a translation. The post types are called her
   reviewer and fixer (prompt caching), and headline lists for story picking are trimmed. Each run's log ends with
   a "Claude usage" line (input, cache write, cache read, output tokens).
 - **Source-grounded content.** Posts use only facts from the fetched article (read in full; a story whose
-  article can't be read is skipped rather than written from its headline); history prefers Canadian
+  article can't be read is skipped rather than written from its headline). When the story is about the Ukrainian
+  community or the article is short, Claude searches the web for other reports of the same event (organizers'
+  pages, other outlets, Ukrainian media) and the post tells the whole story from all of them, each linked under
+  the post (`MORE_COVERAGE`); history prefers Canadian
   institutions (Dictionary of Canadian Biography, Library and Archives Canada, CBC Archives, provincial
   societies), with Wikipedia only as a fallback. Images are checked to be real photos (not logos or banners),
   with freely licensed Wikimedia Commons photos as a fallback.
