@@ -8,6 +8,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import urllib.parse
 
 from community import config
 from community.prompts import REEL_PROMPT
@@ -83,16 +84,24 @@ def find_photos(script, fallback_queries):
     def pool(q):
         if q not in pools:
             found = [commons_image(q)] + commons_files(q) if q else []
-            pools[q] = list(dict.fromkeys(u for u in map(card_photo, found) if u))
+            seen, out = set(), []
+            for u in filter(None, map(card_photo, found)):  # the same file can come back as a thumb and an original
+                name = re.sub(r"^\d+px-", "", urllib.parse.unquote(u.split("?")[0]).rsplit("/", 1)[-1])
+                if name not in seen:
+                    seen.add(name)
+                    out.append(u)
+            pools[q] = out
         return pools[q]
 
-    spare = [u for q in [queries[0], *fallback_queries] for u in pool(q)]
+    # photos of the story's own subjects first; Canadian landmarks only if the story has none at all
+    spare = [u for q in queries for u in pool(q)] or [u for q in fallback_queries for u in pool(q)][:3]
     photos, used = [], set()
     for q in queries:
         options = pool(q) + spare
-        pick = next((u for u in options if u not in used), options[0] if options else "")
+        key = lambda u: re.sub(r"^\d+px-", "", urllib.parse.unquote(u.split("?")[0]).rsplit("/", 1)[-1])
+        pick = next((u for u in options if key(u) not in used), options[0] if options else "")
         photos.append(pick)
-        used.add(pick)
+        used.add(key(pick) if pick else "")
     first = next((p for p in photos if p), "")
     return [p or first for p in photos]
 
@@ -198,9 +207,13 @@ def make_reel(post_text, tag="", fallback_queries=(), out="reel.mp4", photo_file
         starts = [sum(lengths[:i]) - FADE * i + lengths[i] * 0.6 for i in range(len(lengths))]
         sel = "+".join(f"between(t\\,{s:.2f}\\,{s + 0.04:.2f})" for s in starts)
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", out, "-vf",
-                        f"select='{sel}',scale=240:-1,tile={len(starts)}x1", "-frames:v", "1", "-q:v", "5", sheet])
-        if os.path.exists(sheet):
-            print("REEL_SHEET " + base64.b64encode(open(sheet, "rb").read()).decode())
+                        f"select='{sel}',scale=200:-1,tile={len(starts)}x1", "-frames:v", "1", "-q:v", "5", sheet])
+        if os.path.exists(sheet):  # in short lines: very long log lines get dropped
+            data = base64.b64encode(open(sheet, "rb").read()).decode()
+            for i in range(0, len(data), 3000):
+                print(f"REEL_SHEET {data[i:i + 3000]}")
+        else:
+            print("Reel: the contact sheet could not be made")
     return out, script
 
 

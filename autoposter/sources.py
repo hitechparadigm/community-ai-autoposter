@@ -224,7 +224,8 @@ def commons_files(query, n=6):
         name = set(re.findall(r"\w+", f.get("title", "").lower()))
         info = (f.get("imageinfo") or [{}])[0]
         src = info.get("url", "")
-        if (len(key & name) >= min(2, len(key)) and re.search(r"\.jpe?g$", src, re.I) and not BAD_IMG.search(src)
+        # Commons ranks by file name and description: one key word in the name is enough here
+        if (key & name and re.search(r"\.jpe?g$", src, re.I) and not BAD_IMG.search(src)
                 and (info.get("width") or 0) >= 800):
             out.append(src)
         if len(out) >= n:
