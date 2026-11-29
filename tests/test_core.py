@@ -446,22 +446,34 @@ def test_reel_lines_keep_only_bold_and_stay_readable():
     assert reels.scene_seconds("дуже " * 40) == 7.0
 
 
-def test_reel_photos_stay_with_their_own_beats():
+def test_reel_photos_are_chosen_by_looking_and_never_repeat():
     from unittest import mock
     from autoposter import reels
-    found = {"Camp": ["https://upload.wikimedia.org/a/Camp1.jpg", "https://upload.wikimedia.org/a/Camp2.jpg"],
-             "Kenney": ["https://upload.wikimedia.org/a/Kenney.jpg"]}
-    script = {"hook": "h", "hook_image": "Camp",
-              "beats": [{"text": "a", "image": ""}, {"text": "b", "image": "Kenney"}]}
+    found = {"Winnipeg City Hall": ["https://upload.wikimedia.org/a/St_Boniface_City_Hall.jpg",
+                                    "https://upload.wikimedia.org/a/Winnipeg_City_Hall.jpg"],
+             "Holodomor memorial Winnipeg": ["https://upload.wikimedia.org/a/Holodomor_memorial_Winnipeg.jpg"]}
+    script = {"hook": "h", "hook_show": "the Holodomor memorial at Winnipeg City Hall",
+              "hook_images": ["Holodomor memorial Winnipeg"],
+              "beats": [{"text": "a", "show": "Winnipeg City Hall", "images": ["Winnipeg City Hall"]},
+                        {"text": "b", "show": "", "images": []}]}
+    seen = {}
+
+    def eyes(scenes, cands):  # what Claude would answer: St. Boniface rejected, nothing for the last scene
+        seen.update(cands)
+        by_name = {u.rsplit("/", 1)[-1]: cid for cid, u in cands.items()}
+        return {0: cands[by_name["Holodomor_memorial_Winnipeg.jpg"]], 1: cands[by_name["Winnipeg_City_Hall.jpg"]]}
     with mock.patch.object(reels, "commons_image", lambda q: ""), \
             mock.patch.object(reels, "commons_files", lambda q, n=6: found.get(q, [])), \
-            mock.patch.object(reels, "card_photo", lambda u: u):
+            mock.patch.object(reels, "card_photo", lambda u: u), \
+            mock.patch.object(reels, "pick_with_eyes", eyes):
         photos = reels.find_photos(script, [])
-        assert photos == [found["Camp"][0], found["Camp"][1], found["Kenney"][0]]  # the subject-less beat doesn't take Kenney
-        # nothing new left: a plain background, never a repeat; photos of earlier Reels are never used again
-        more = {**script, "beats": script["beats"] + [{"text": "c", "image": ""}]}
-        assert reels.find_photos(more, [])[-1] == ""
-        assert reels.find_photos(script, [], avoid={"camp1.jpg"})[0] == found["Camp"][1]
+        assert [p.rsplit("/", 1)[-1] for p in photos] == ["Holodomor_memorial_Winnipeg.jpg", "Winnipeg_City_Hall.jpg", ""]
+        assert len(seen) == 3                     # every candidate was shown, St. Boniface included
+        # photos of earlier Reels are never offered again
+        seen.clear()
+        with mock.patch.object(reels, "pick_with_eyes", lambda s, c: seen.update(c) or {}):
+            reels.find_photos(script, [], avoid={"winnipeg_city_hall.jpg"})
+        assert not any(u.endswith("/Winnipeg_City_Hall.jpg") for u in seen.values())
 
 
 def test_commons_files_accept_links_with_tracking():

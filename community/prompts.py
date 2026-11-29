@@ -625,14 +625,18 @@ People scroll fast and watch on mute: the text on screen is everything.
 
 - "hook": the opening line on screen, at most 9 words: the most striking, human part of the story (what
   happened to people, what changes for them), not an administrative detail. A statement, not a question; no
-  clickbait, nothing the post doesn't say. "hook_image": the English Wikipedia title whose photo shows that.
+  clickbait, nothing the post doesn't say.
 - "beats": 4 or 5 short scenes that tell the story in order. Each "text" is one fact, at most 16 words, a complete
   sentence in natural Ukrainian (names of places and people in Ukrainian, never in Latin letters). Put the key
   number, date or name of each beat in <b>...</b> (one per beat).
   The last beat says what it means for readers or what to do, if the post says so.
-- For each beat, "image": the exact English Wikipedia article title of the main person, place, building or
-  institution in that beat (its lead photo is used), or "" if there is none. Never a generic word ("money",
-  "family"): the photo must show what the beat is about.
+- Pictures (freely licensed photos from Wikimedia Commons; each scene needs its own). For the hook and for each
+  beat give "show": exactly what the photo must show, as specific as the story allows, with the city (e.g.
+  "the Holodomor memorial at Winnipeg City Hall", "Winnipeg City Hall (the current one downtown, not St.
+  Boniface's old city hall)", "a 1930s photo of the famine in Ukraine"); and "images" (for the hook:
+  "hook_images"): 2-3 searches to find such photos, most specific first: English Wikipedia article titles or
+  Commons search words (e.g. "Holodomor memorial Winnipeg", "Winnipeg City Hall", "Holodomor"). Never a generic
+  word ("money", "family", "Canada"). A beat with nothing specific to show: "show": "" and "images": [].
 - Use only facts from the post. No hashtags, no emoji.
 - The same video is also made in English for English-speaking Canadians: give "hook_en", "text_en" for each beat
   and "tag_en" (the English of this label: «{tag}») as natural Canadian English, the same facts and the same

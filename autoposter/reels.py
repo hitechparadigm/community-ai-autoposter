@@ -22,11 +22,12 @@ W, H, FPS = 1080, 1920, 30
 FADE = 0.5  # seconds of cross-fade between scenes
 
 SCHEMA_REEL = {"type": "object", "properties": {
-    "hook": {"type": "string"}, "hook_image": {"type": "string"}, "hook_en": {"type": "string"},
-    "tag_en": {"type": "string"},
+    "hook": {"type": "string"}, "hook_en": {"type": "string"}, "tag_en": {"type": "string"},
+    "hook_show": {"type": "string"}, "hook_images": {"type": "array", "items": {"type": "string"}},
     "beats": {"type": "array", "items": {"type": "object", "properties": {
-        "text": {"type": "string"}, "text_en": {"type": "string"}, "image": {"type": "string"}},
-        "required": ["text", "text_en", "image"]}}},
+        "text": {"type": "string"}, "text_en": {"type": "string"}, "show": {"type": "string"},
+        "images": {"type": "array", "items": {"type": "string"}}},
+        "required": ["text", "text_en", "show", "images"]}}},
     "required": ["hook", "hook_en", "beats"]}
 
 
@@ -46,7 +47,8 @@ def reel_script(post_text, tag=""):
     if not (r.get("hook") and r.get("hook_en") and beats):
         return None
     return {"hook": str(r["hook"]).strip(), "hook_en": str(r["hook_en"]).strip(),
-            "tag_en": str(r.get("tag_en", "")).strip(), "hook_image": str(r.get("hook_image", "")), "beats": beats}
+            "tag_en": str(r.get("tag_en", "")).strip(), "hook_show": str(r.get("hook_show", "")),
+            "hook_images": [str(q) for q in r.get("hook_images") or []][:3], "beats": beats}
 
 
 def scene_seconds(text):
@@ -85,40 +87,107 @@ def photo_key(url):
     return re.sub(r"^\d+px-", "", urllib.parse.unquote(url.split("?")[0]).rsplit("/", 1)[-1]).lower()
 
 
+SCHEMA_PICKS = {"type": "object", "properties": {"picks": {"type": "array", "items": {"type": "object", "properties": {
+    "scene": {"type": "integer"}, "photo": {"type": "string"}, "why": {"type": "string"}},
+    "required": ["scene", "photo"]}}}, "required": ["picks"]}
+
+PICK_PHOTOS = """You choose photos for a short news video. Below are the scenes, each with what its photo must show,
+then candidate photos (each with its id and its file name on Wikimedia Commons, which often says what and where it
+is). For each scene pick the ONE candidate that clearly shows what the scene needs, or "" if none does.
+
+Be strict: the right place in the right city (St. Boniface's old city hall is not Winnipeg City Hall; the Château
+Frontenac is not Winnipeg), the right monument, the right person. A photo of something merely related, a generic
+landmark, a map, a logo, a document or a poster: "". Historical photos are right only for historical scenes. Each
+photo can be used for one scene only. Use the file name and what you see together.
+
+Scenes:
+{scenes}
+
+Reply with JSON: {{"picks": [{{"scene": 0, "photo": "p3", "why": "a few words"}}, ...]}}, one entry per scene."""
+
+
+def _candidates(queries, avoid, per_scene=6):
+    """Commons photos for a scene's searches: each search's lead photo, then file-search results; no photo used
+    in a recent Reel."""
+    out = {}
+    for q in queries:
+        for u in filter(None, map(card_photo, ([commons_image(q)] + commons_files(q, 6)) if q else [])):
+            if photo_key(u) not in avoid and photo_key(u) not in out:
+                out[photo_key(u)] = u
+        if len(out) >= per_scene:
+            break
+    return list(out.values())[:per_scene]
+
+
+def pick_with_eyes(scenes, cands):
+    """Claude looks at the candidate photos (small copies) and picks one per scene, or none.
+    scenes: ["what it must show", ...]; cands: {id: url}. Returns {scene: url}; {} if the check can't run."""
+    import base64
+    from .ai import _count, claude_api, ANTHROPIC_KEY
+    if not cands or not ANTHROPIC_KEY:
+        return {}
+    content = [{"type": "text", "text": PICK_PHOTOS.format(
+        scenes="\n".join(f"[{i}] {s or '(nothing specific)'}" for i, s in enumerate(scenes)))}]
+    shown = 0
+    for cid, url in cands.items():
+        try:
+            data = http(wiki_thumb(url, 400), timeout=30)
+        except Exception:
+            continue
+        mime = "image/png" if data[:4] == b"\x89PNG" else "image/jpeg"
+        content += [{"type": "text", "text": f"{cid}: {urllib.parse.unquote(url.split('?')[0].rsplit('/', 1)[-1])}"},
+                    {"type": "image", "source": {"type": "base64", "media_type": mime,
+                                                 "data": base64.b64encode(data).decode()}}]
+        shown += 1
+    if not shown:
+        return {}
+    body = {"model": config.MODEL, "max_tokens": 1500, "messages": [{"role": "user", "content": content}],
+            "tools": [{"name": "answer", "description": "Return the picks.", "input_schema": SCHEMA_PICKS}],
+            "tool_choice": {"type": "auto"}}
+    try:
+        resp = claude_api(body, timeout=180)
+    except Exception as e:
+        print(f"Reel photo check failed: {str(e)[:150]}")
+        return {}
+    _count(resp.get("usage", {}), config.MODEL)
+    data = next((b.get("input") for b in resp.get("content", []) if b.get("type") == "tool_use"), None) \
+        or _json("".join(b.get("text", "") for b in resp.get("content", []) if b.get("type") == "text"), "{", "}") or {}
+    picks, used = {}, set()
+    for p in data.get("picks") or []:
+        url = cands.get(str(p.get("photo", "")))
+        if url and isinstance(p.get("scene"), int) and p["scene"] not in picks and url not in used:
+            picks[p["scene"]] = url
+            used.add(url)
+        print(f"Reel photo for scene {p.get('scene')}: {p.get('photo') or 'none'} ({p.get('why', '')})")
+    return picks
+
+
 def find_photos(script, fallback_queries, avoid=()):
-    """A different photo for every scene (hook first), never one shown in another scene or in a recent Reel
-    (`avoid`: photo keys). Each beat's own subject first (its lead photo, then other Commons photos of it); a beat
-    without one takes another photo of the story's subjects. When nothing new is left, the scene gets "" (a plain
-    brand background): repeating a picture looks cheap. Landmarks only if the story has no photo at all, for the
-    opening. Only freely licensed photos (card_photo)."""
-    queries = [script.get("hook_image") or script["beats"][0].get("image", "")] + [b.get("image", "")
-                                                                                     for b in script["beats"]]
-    pools = {}
-
-    def pool(q):
-        if q not in pools:
-            found = [commons_image(q)] + commons_files(q, 8) if q else []
-            pools[q] = list({photo_key(u): u for u in filter(None, map(card_photo, found))}.values())
-            print(f"Reel photos of '{q}': {len(pools[q])}")
-        return pools[q]
-
-    used = set(avoid)
-    photos = [""] * len(queries)
-    for i, q in enumerate(queries):  # 1) each scene's own subject
-        pick = next((u for u in pool(q) if photo_key(u) not in used), "")
-        if pick:
-            photos[i] = pick
-            used.add(photo_key(pick))
-    spare = [u for q in queries for u in pool(q)]
-    for i in range(len(photos)):  # 2) scenes without one: another unused photo of the story
-        if not photos[i]:
-            pick = next((u for u in spare if photo_key(u) not in used), "")
-            photos[i] = pick
-            if pick:
-                used.add(photo_key(pick))
-    if not photos[0]:  # 3) an opening with no photo of the story: a landmark not used before
-        photos[0] = next((u for q in fallback_queries for u in pool(q) if photo_key(u) not in used), "")
-    return photos
+    """A photo for every scene (hook first) that really shows what the scene is about, never repeated in the Reel
+    or from a recent one (`avoid`: photo keys). Candidates come from Wikimedia Commons searches the script gives
+    per scene; Claude then looks at them and picks (pick_with_eyes): file names alone mislead (a search for
+    "Winnipeg City Hall" also finds St. Boniface's old city hall). A scene with no fitting photo gets "" (a plain
+    brand background). Only freely licensed photos (card_photo)."""
+    avoid = set(avoid)
+    scenes = [(script.get("hook_show", ""), script.get("hook_images") or [])] + [
+        (b.get("show", ""), b.get("images") or ([b["image"]] if b.get("image") else [])) for b in script["beats"]]
+    cands, n = {}, 0
+    for show, queries in scenes:
+        for u in _candidates(queries, avoid):
+            if u not in cands.values():
+                cands[f"p{n}"] = u
+                n += 1
+        print(f"Reel candidates for '{show}': {n} so far")
+    picks = pick_with_eyes([s for s, _ in scenes], cands)
+    if not picks and cands:  # the check couldn't run: the first unused candidate of each scene's own searches
+        print("Reel: photo check unavailable; using search order")
+        used = set()
+        for i, (_, queries) in enumerate(scenes):
+            u = next((u for u in _candidates(queries, avoid) if photo_key(u) not in used), "")
+            if u:
+                picks[i] = u
+                used.add(photo_key(u))
+    return [picks.get(i, "") for i in range(len(scenes))]
 
 
 def _download(url):
