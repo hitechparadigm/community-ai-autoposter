@@ -133,13 +133,10 @@ def pick_with_eyes(scenes, cands):
     shown = 0
     for cid, url in cands.items():
         try:
-            data = http(wiki_thumb(url, 400), timeout=30)
+            data = _get(wiki_thumb(url, 500))
         except Exception as e:
-            try:
-                data = http(url, timeout=60)
-            except Exception:
-                print(f"Reel candidate {cid} can't be loaded ({str(e)[:80]})")
-                continue
+            print(f"Reel candidate {cid} can't be loaded ({str(e)[:80]})")
+            continue
         if len(data) > 4_000_000:  # the API refuses images over about 5 MB
             print(f"Reel candidate {cid} too large to show")
             continue
@@ -201,14 +198,26 @@ def find_photos(script, fallback_queries, avoid=()):
     return [picks.get(i, "") for i in range(len(scenes))]
 
 
-def _download(url):
-    """A photo, as large as Wikimedia offers up to 1600 px wide (a thumbnail wider than the original is refused)."""
-    for width in (1600, 1280, 960):
+def _get(url, tries=3):
+    """Download with a pause and another try when Wikimedia says "too many requests" (HTTP 429)."""
+    import time
+    for attempt in range(tries):
         try:
-            return http(wiki_thumb(url, width), timeout=60)
+            return http(url, timeout=60)
+        except Exception as e:
+            if "429" not in str(e)[:12] or attempt == tries - 1:
+                raise
+            time.sleep(4 * (attempt + 1))
+
+
+def _download(url):
+    """A photo for the video: a 1280 px copy (960 px if that fails), the original as a last resort."""
+    for width in (1280, 960):
+        try:
+            return _get(wiki_thumb(url, width))
         except Exception:
             continue
-    return http(url, timeout=90)
+    return _get(url.split("?")[0])
 
 
 def ffmpeg_scene(bg, ov, seconds, out, motion):

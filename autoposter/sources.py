@@ -262,9 +262,17 @@ def fetch_article(url, limit=6000):
     return fetch_page(url, limit)[0]
 
 
+THUMB_WIDTHS = (250, 330, 500, 960, 1280, 1920)  # Wikimedia now serves thumbnails only in standard widths
+
+
 def wiki_thumb(url, width=1280):
-    """A smaller copy of a Wikimedia image (originals can be tens of megabytes)."""
-    url = url.split("?")[0]
+    """A smaller copy of a Wikimedia image (originals can be tens of megabytes), in the nearest standard width
+    (other widths are refused with HTTP 400). Accepts originals, thumbnails and thumb.wikimedia.org links."""
+    url = url.split("?")[0].replace("://thumb.wikimedia.org/", "://upload.wikimedia.org/")
+    t = re.match(r"(https://upload\.wikimedia\.org/wikipedia/(?:commons|en))/thumb/(\w/\w\w)/([^/]+)/[^/]+$", url)
+    if t:  # a thumbnail link: back to the original's address
+        url = f"{t.group(1)}/{t.group(2)}/{t.group(3)}"
+    width = min(THUMB_WIDTHS, key=lambda w: abs(w - width))
     m = re.match(r"(https://upload\.wikimedia\.org/wikipedia/(?:commons|en))/(\w/\w\w)/([^/?#]+)$", url)
     if not m or url.lower().endswith(".svg"):
         return url
