@@ -7,7 +7,7 @@ from datetime import timedelta
 from community import config
 from community.prompts import REFERRAL_MATCH_PROMPT
 
-from .core import ADMIN_IDS, LOCAL, admin_key, now, tg
+from .core import ADMIN_IDS, LOCAL, admin_key, alert, now, tg
 from .ai import SCHEMA_REFERRAL, _json, ask_claude
 from .cards import make_card
 from .channels import buttons, post_to_facebook, preview
@@ -105,6 +105,7 @@ def publish_draft(d, s):
                   link_preview_options=d.get("lp") or preview(d["url"]))
     except Exception as e:
         print(f"PUBLISH ERROR: {e}")
+        alert(f"Не вдалося опублікувати в Telegram ({d['url'][:100]}): {str(e)[:300]}")
         return None
     fb, fb_id = "", None
     try:
@@ -113,6 +114,7 @@ def publish_draft(d, s):
             fb = " + Facebook"
     except Exception as e:
         print(f"FACEBOOK ERROR: {e}")
+        alert(f"Facebook не прийняв публікацію: {str(e)[:300]}", key="facebook")
         fb = " (Facebook failed: check the token)"
     if d.get("referral"):
         today = now().astimezone(LOCAL).strftime("%Y-%m-%d")

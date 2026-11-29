@@ -66,6 +66,13 @@ def now():
     return datetime.now(timezone.utc)
 
 
+class HTTPStatusError(RuntimeError):
+    """An HTTP error reply: .code is the status, .retry_after the seconds the server asked to wait (or None)."""
+    def __init__(self, message, code, retry_after=None):
+        super().__init__(message)
+        self.code, self.retry_after = code, retry_after
+
+
 def http(url, data=None, headers=None, timeout=30):
     """GET (or POST JSON when data is given) a URL and return the raw bytes; raises RuntimeError on HTTP errors."""
     h = {"User-Agent": WIKI_UA if re.search(r"wiki[mp]edia\.org", url) else UA}
@@ -80,7 +87,9 @@ def http(url, data=None, headers=None, timeout=30):
             return r.read()
     except urllib.error.HTTPError as e:
         detail = e.read().decode(errors="replace")[:500]
-        raise RuntimeError(f"HTTP {e.code} from {url.split('?')[0]}: {detail}") from None
+        wait = e.headers.get("retry-after") if e.headers else None
+        raise HTTPStatusError(f"HTTP {e.code} from {url.split('?')[0]}: {detail}", e.code,
+                              float(wait) if wait and wait.replace(".", "").isdigit() else None) from None
 
 
 def load_state():
@@ -202,3 +211,21 @@ def answer(cq, text, alert=False):
         tg("answerCallbackQuery", callback_query_id=cq["id"], text=text, show_alert=alert)
     except Exception as e:
         print(f"(could not answer tap: {e})")
+
+
+_alerted = set()
+
+
+def alert(text, key=None):
+    """Tell the bot's owner (the first TELEGRAM_ADMIN_ID) that something went wrong: a job failed, a draft was
+    held back, publishing failed. Without this, failures only show in the Actions log nobody reads.
+    key: send each alert once per run. Never raises: an alert must not cause a second failure."""
+    key = key or text
+    if key in _alerted or not ADMIN_IDS or not TG_TOKEN:
+        return
+    _alerted.add(key)
+    print(f"ALERT: {text}")
+    try:
+        tg("sendMessage", chat_id=ADMIN_IDS[0], text="🛠 " + text[:3500], disable_notification=False)
+    except Exception as e:
+        print(f"(could not send the alert: {e})")

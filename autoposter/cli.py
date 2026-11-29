@@ -10,7 +10,7 @@ from datetime import datetime, timedelta, timezone
 
 from community import config
 
-from .core import FB_PAGE_ID, FB_TOKEN, LOCAL, http, load_state, merge_state, now, save_state, tg
+from .core import alert, FB_PAGE_ID, FB_TOKEN, LOCAL, http, load_state, merge_state, now, save_state, tg
 from .ai import _print_usage, ask_claude
 from .sources import commons_image, fetch_page, outlet_name, parse_feed, split_queries
 from .cards import card_photo, make_card, render_card, send_card
@@ -50,6 +50,16 @@ def cmd_tick():
                 jobs[job]()
             except (Exception, SystemExit) as e:  # one job failing must not stop the others or publishing
                 print(f"JOB ERROR {key}: {e}")
+                s = load_state()
+                failed = s.setdefault("schedule_failed", {})
+                failed[key] = failed.get(key, 0) + 1
+                s["schedule_failed"] = {k: v for k, v in failed.items() if k.split(" ", 1)[1] >= f"{now() - timedelta(days=7):%Y-%m-%d}"}
+                retry = failed[key] <= config.JOB_RETRIES
+                if retry:  # let the next tick (5 minutes later) run it again
+                    s.get("schedule_done", {}).pop(key, None)
+                save_state(s)
+                alert(f"{key}: {str(e)[:300]}" + (" — повторю за 5 хв." if retry else " — більше не повторюю."),
+                      key=f"job {key} {failed[key]}")
     cmd_approve()
 
 

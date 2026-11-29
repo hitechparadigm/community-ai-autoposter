@@ -4,18 +4,47 @@ import html
 import json
 import os
 import re
+import socket
 import sys
+import time
+import urllib.error
 
 from community import config
 from community.prompts import AUDIENCE, FIX_PROMPT, REVIEW_PROMPT, STYLE
 
-from .core import ANTHROPIC_KEY, HERE, STATE_FILE, http
+from .core import ANTHROPIC_KEY, HERE, STATE_FILE, HTTPStatusError, http
 
 
 SOURCE_REF = "(the source text is at the beginning of this message)"
 
 
 _usage = {"calls": 0, "input": 0, "cache_read": 0, "cache_write": 0, "output": 0, "cost": 0.0}
+
+
+RETRY_STATUS = {408, 429, 500, 502, 503, 504, 529}  # overloaded, rate-limited or a passing server error
+
+
+def claude_api(body, beta=None, timeout=180, tries=4):
+    """POST one request to the Claude Messages API and return the parsed reply. Overloaded (529), rate-limited
+    (429), server errors and dropped connections are retried with growing waits (5, 20, 60 s, or what the API's
+    Retry-After asks); a bad request fails at once. Without this, one busy minute loses a scheduled draft."""
+    headers = {"x-api-key": ANTHROPIC_KEY, "anthropic-version": "2023-06-01"}
+    if beta:
+        headers["anthropic-beta"] = beta
+    for attempt in range(tries):
+        try:
+            return json.loads(http("https://api.anthropic.com/v1/messages", body, headers, timeout=timeout))
+        except HTTPStatusError as e:
+            if e.code not in RETRY_STATUS or attempt == tries - 1:
+                raise
+            wait = min(e.retry_after or (5, 20, 60)[min(attempt, 2)], 90)
+            print(f"Claude API busy (HTTP {e.code}); retrying in {wait:.0f} s")
+        except (urllib.error.URLError, ConnectionError, TimeoutError, socket.timeout) as e:
+            if attempt == tries - 1:
+                raise
+            wait = (5, 20, 60)[min(attempt, 2)]
+            print(f"Claude API unreachable ({str(e)[:80]}); retrying in {wait} s")
+        time.sleep(wait)
 
 
 def _count(usage, model):
@@ -145,13 +174,7 @@ def ask_claude(prompt, source=None, schema=None, fast=False):
             content_last[-1]["text"] += note
         else:
             body["messages"][0]["content"] = content_last + note
-    raw = http(
-        "https://api.anthropic.com/v1/messages",
-        body,
-        {"x-api-key": ANTHROPIC_KEY, "anthropic-version": "2023-06-01"},
-        timeout=180,
-    )
-    resp = json.loads(raw)
+    resp = claude_api(body)
     _count(resp.get("usage", {}), model)
     if schema:
         for b in resp.get("content", []):
@@ -198,9 +221,8 @@ def claude_search(prompt, max_uses=6):
     results, text = [], ""
     for _ in range(4):  # a long search may pause ("pause_turn"): send the answer back to let it continue
         try:
-            resp = json.loads(http("https://api.anthropic.com/v1/messages",
-                                   {"model": config.MODEL, "max_tokens": 4000, "messages": messages, "tools": tools},
-                                   {"x-api-key": ANTHROPIC_KEY, "anthropic-version": "2023-06-01"}, timeout=300))
+            resp = claude_api({"model": config.MODEL, "max_tokens": 4000, "messages": messages, "tools": tools},
+                              timeout=300)
         except Exception as e:
             print(f"Claude web search failed: {str(e)[:200]}")
             return "", []
@@ -229,9 +251,7 @@ def claude_fetch(urls, max_chars=7000):
             "tools": [{"type": "web_fetch_20250910", "name": "web_fetch", "max_uses": len(urls),
                        "max_content_tokens": max_chars // 2}]}
     try:
-        resp = json.loads(http("https://api.anthropic.com/v1/messages", body,
-                               {"x-api-key": ANTHROPIC_KEY, "anthropic-version": "2023-06-01",
-                                "anthropic-beta": "web-fetch-2025-09-10"}, timeout=300))
+        resp = claude_api(body, beta="web-fetch-2025-09-10", timeout=300)
     except Exception as e:
         print(f"Claude web fetch failed: {str(e)[:200]}")
         return {}

@@ -8,7 +8,7 @@ from datetime import timedelta
 from community import config
 from community.prompts import DATE_WORDS, REVISE_PROMPT
 
-from .core import ADMIN_IDS, admin_key, answer, load_state, now, save_state, tg, visible_length
+from .core import alert, ADMIN_IDS, admin_key, answer, load_state, now, save_state, tg, visible_length
 from .sources import fetch_page, outlet_name, page_title, wiki_text
 from .ai import SCHEMA_REVISED, SOURCE_REF, _json, ask_claude, fix_homoglyphs
 from .channels import retire_telegraph
@@ -34,17 +34,30 @@ def decide(s, did, d, action, who):
     """Publish or skip a waiting draft (from a tap, a reply or a reaction). Returns the publish result text,
     "" for a skip, or None if publishing failed (the draft then stays waiting)."""
     if action == "pub":
-        result = publish_draft(d, s)
-        if result is None:
-            return None
-        close_draft(d, f"✅ Published by {who}{result}")
+        if d.get("publishing"):  # an earlier run crashed in the middle of publishing this one: don't post twice
+            alert(f"Чернетка {did} могла вже вийти (попередній запуск перервався під час публікації). "
+                  "Перевірте канал; чернетку закрито.")
+            result = " (?)"
+        else:
+            d["publishing"] = now().isoformat()
+            save_state(s)
+            result = publish_draft(d, s)
+            if result is None:
+                d.pop("publishing", None)
+                save_state(s)
+                return None
+        note = f"✅ Published by {who}{result}"
     else:
-        result = ""
-        close_draft(d, f"❌ Skipped by {who}")
+        result, note = "", f"❌ Skipped by {who}"
         learn(s, "skipped", d)
-        retire_telegraph(d, s)
     del s["pending"][did]
-    save_state(s)  # save after every decision so a later error can never cause a double post
+    save_state(s)  # saved right after the decision, before anything that can fail, so it can't happen twice
+    try:  # cosmetic: update the draft message, remove the Telegraph page of a skipped long-read
+        close_draft(d, note)
+        if action != "pub":
+            retire_telegraph(d, s)
+    except Exception as e:
+        print(f"(could not close the draft message: {e})")
     return result
 
 
@@ -92,6 +105,7 @@ def handle_feedback(msg, s):
                reply_parameters={"message_id": msg["message_id"]})
         return
     if not d:
+        print(f"Reply to message {(msg.get('reply_to_message') or {}).get('message_id')} matches no waiting draft")
         tg("sendMessage", chat_id=sender, text=config.LABELS["feedback_gone"],
            reply_parameters={"message_id": msg["message_id"]})
         return
@@ -255,52 +269,68 @@ def cmd_approve():
     if updates:
         print(f"{len(updates)} update(s) from {s['tg_offset']}: " + ", ".join(
             f"{u['update_id']} " + "/".join(k for k in u if k != "update_id") for u in updates))
-        # Tell Telegram right away that these taps are handled. Otherwise a run that started from an older copy
-        # of state.json (another tick, or a manual run) would get the same taps again and post twice.
-        try:
-            tg("getUpdates", offset=updates[-1]["update_id"] + 1, timeout=0, limit=1, allowed_updates=ALLOWED_UPDATES)
-        except Exception as e:
-            print(f"(could not confirm the taps: {e})")
+    # Each update is handled, then the read position is saved, then the next one. If the run crashes halfway,
+    # the saved position (pushed by save_state.sh, which always runs) makes the next run continue from the first
+    # update not yet handled: nothing is lost, nothing is done twice. Telegram is told only at the end.
     for u in updates:
+        try:
+            _handle_update(u, s)
+        except Exception as e:  # one bad update must not block the ones after it forever
+            print(f"UPDATE ERROR {u['update_id']}: {e}")
+            alert(f"Не вдалося обробити повідомлення/натискання {u['update_id']}: {str(e)[:300]}")
         s["tg_offset"] = u["update_id"] + 1
-        if u.get("message_reaction_count"):  # readers' reactions to a channel post (anonymous counts)
-            r = u["message_reaction_count"]
-            s.setdefault("tg_reactions", {})[str(r["message_id"])] = {
-                (x["type"].get("emoji") or x["type"].get("type", "?")): x["total_count"] for x in r.get("reactions", [])}
-            continue
-        if u.get("message_reaction"):  # an approver's reaction on a draft (👍 = publish)
-            handle_reaction(u["message_reaction"], s)
-            continue
-        if u.get("message"):
-            m = u["message"]
-            if m.get("chat", {}).get("type") in ("group", "supergroup"):  # a reader's comment under a post
-                record_comment(m, s)
-            else:  # an approver's message: a reply to a draft = feedback; anything else = an idea for a post
-                handle_feedback(m, s)
-                save_state(s)
-            continue
-        cq = u.get("callback_query")
-        if not cq:
-            continue
-        if (cq.get("data") or "").startswith("lessons:"):
-            if str(cq["from"]["id"]) in ADMIN_IDS:
-                handle_lessons(cq, s)
-            continue
-        if str(cq["from"]["id"]) not in ADMIN_IDS:
-            answer(cq, "Not allowed")
-            continue
-        who = html.escape(str(cq["from"].get("first_name") or cq["from"]["id"]))
-        action, _, did = (cq.get("data") or "").partition(":")
-        d = s["pending"].get(did)
-        if not d:
-            answer(cq, "Already handled or expired")
-            continue
-        result = decide(s, did, d, "pub" if action == "pub" else "skip", who)
-        if result is None:
-            answer(cq, "Publishing failed, check the bot is a channel admin", alert=True)
-        else:
-            answer(cq, "Published" + result if action == "pub" else "Skipped")
+        save_state(s)
+    if updates:
+        try:  # confirm to Telegram, so a run from an older state.json can't get these again
+            tg("getUpdates", offset=s["tg_offset"], timeout=0, limit=1, allowed_updates=ALLOWED_UPDATES)
+        except Exception as e:
+            print(f"(could not confirm the updates: {e})")
+    _auto_publish_and_expire(s)
 
+
+def _handle_update(u, s):
+    """One Telegram update: a reaction count, an approver's reaction, a message, or a button tap."""
+    if u.get("message_reaction_count"):  # readers' reactions to a channel post (anonymous counts)
+        r = u["message_reaction_count"]
+        s.setdefault("tg_reactions", {})[str(r["message_id"])] = {
+            (x["type"].get("emoji") or x["type"].get("type", "?")): x["total_count"] for x in r.get("reactions", [])}
+        return
+    if u.get("message_reaction"):  # an approver's reaction on a draft (👍 = publish)
+        handle_reaction(u["message_reaction"], s)
+        return
+    if u.get("message"):
+        m = u["message"]
+        if m.get("chat", {}).get("type") in ("group", "supergroup"):  # a reader's comment under a post
+            record_comment(m, s)
+        else:  # an approver's message: a reply to a draft = feedback; anything else = an idea for a post
+            handle_feedback(m, s)
+            save_state(s)
+        return
+    cq = u.get("callback_query")
+    if not cq:
+        return
+    if (cq.get("data") or "").startswith("lessons:"):
+        if str(cq["from"]["id"]) in ADMIN_IDS:
+            handle_lessons(cq, s)
+        return
+    if str(cq["from"]["id"]) not in ADMIN_IDS:
+        answer(cq, "Not allowed")
+        return
+    who = html.escape(str(cq["from"].get("first_name") or cq["from"]["id"]))
+    action, _, did = (cq.get("data") or "").partition(":")
+    d = s["pending"].get(did)
+    if not d:
+        answer(cq, "Already handled or expired")
+        return
+    result = decide(s, did, d, "pub" if action == "pub" else "skip", who)
+    if result is None:
+        answer(cq, "Publishing failed, check the bot is a channel admin", alert=True)
+    else:
+        answer(cq, "Published" + result if action == "pub" else "Skipped")
+
+
+def _auto_publish_and_expire(s):
+    """Publish drafts due for auto-publishing (config.AUTO_PUBLISH), expire drafts older than DRAFT_EXPIRY_HOURS."""
     # Auto-publish: drafts of the kinds switched on in config.AUTO_PUBLISH go out after the waiting time
     due = (now() - timedelta(minutes=getattr(config, "AUTO_PUBLISH_AFTER_MINUTES", 60))).isoformat()
     for did, d in list(s["pending"].items()):

@@ -92,6 +92,50 @@ class Flow(unittest.TestCase):
             self.assertEqual(s["learn"][-1]["event"], "published")
             self.assertEqual(s["tg_offset"], 11)
 
+    def _env(self, net, tmp):
+        """The same fakes as above, as one context manager stack."""
+        import contextlib
+        st = contextlib.ExitStack()
+        for cm in (mock.patch("urllib.request.urlopen", net),
+                   mock.patch.object(core, "STATE_FILE", os.path.join(tmp, "state.json")),
+                   mock.patch.object(core, "TG_TOKEN", "t"), mock.patch.object(news, "ADMIN_IDS", ["1"]),
+                   mock.patch.object(drafts, "ADMIN_IDS", ["1"]), mock.patch.object(approval, "ADMIN_IDS", ["1"]),
+                   mock.patch.object(core, "ADMIN_IDS", ["1"]), mock.patch("autoposter.ai.ANTHROPIC_KEY", "k"),
+                   mock.patch.object(config, "FEEDS", [("Global News", "https://globalnews.ca/canada/feed/", "Canada")])):
+            st.enter_context(cm)
+        return st
+
+    def test_a_failing_update_doesnt_block_the_rest(self):
+        net = FakeNet()
+        with tempfile.TemporaryDirectory() as tmp, self._env(net, tmp):
+            news.cmd_draft()
+            did = next(iter(core.load_state()["pending"]))
+            net.updates = [{"update_id": 20, "message": {"chat": {"type": "private"}, "from": {"id": 1}}},
+                           {"update_id": 21, "callback_query": {"id": "q", "from": {"id": 1, "first_name": "D"},
+                                                                "data": f"pub:{did}"}}]
+            with mock.patch.object(approval, "handle_feedback", side_effect=RuntimeError("boom")):
+                approval.cmd_approve()
+            s = core.load_state()
+            self.assertEqual(s["pending"], {})          # the tap after the failing message still published
+            self.assertEqual(s["tg_offset"], 22)
+            alerts = [b for m, b in net.telegram if m == "sendMessage" and "🛠" in b.get("text", "")]
+            self.assertTrue(alerts)                     # and the owner heard about the failure
+
+    def test_no_double_post_after_a_crash_while_publishing(self):
+        net = FakeNet()
+        with tempfile.TemporaryDirectory() as tmp, self._env(net, tmp):
+            news.cmd_draft()
+            s = core.load_state()
+            did = next(iter(s["pending"]))
+            s["pending"][did]["publishing"] = "2026-01-01T00:00:00"  # an earlier run died mid-publish
+            core.save_state(s)
+            net.updates = [{"update_id": 30, "callback_query": {"id": "q", "from": {"id": 1, "first_name": "D"},
+                                                                "data": f"pub:{did}"}}]
+            approval.cmd_approve()
+            posts = [b for m, b in net.telegram if m == "sendMessage" and b.get("chat_id") == config.CHANNEL]
+            self.assertEqual(posts, [])
+            self.assertEqual(core.load_state()["pending"], {})
+
 
 if __name__ == "__main__":
     unittest.main()

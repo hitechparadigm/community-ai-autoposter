@@ -23,6 +23,8 @@ SCHEDULE = {
 REVIEW_DAY = 1                  # day of the month for the review of feedback and reader reactions
 MAX_EDITORIAL_NOTES = 30        # accepted rules kept for future posts (oldest dropped)
 CATCH_UP_HOURS = 2
+# A scheduled job that fails (Claude overloaded, a site down) runs again on the next tick, this many times
+JOB_RETRIES = 1
 
 # Fixed words in posts, in the channel's language
 MONTHS = ["січня", "лютого", "березня", "квітня", "травня", "червня", "липня", "серпня",
