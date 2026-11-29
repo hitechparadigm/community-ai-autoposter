@@ -234,6 +234,7 @@ sequenceDiagram
 | Edit a published post | `edit.yml` | Replace the text of a channel post (link, new text, optional source link) |
 | Monthly review | `review.yml` | Report on the last month and proposed rules (runs by itself on the 1st) |
 | Tests | `tests.yml` | Runs by itself on every code change: unit tests and an end-to-end test |
+| Reel (prototype) | `reel.yml` | A vertical video from a waiting draft or an article link, sent to the owner (not published) |
 | Evaluation | `eval.yml` | Write and score posts from the test stories in `evals/` (runs by itself when the prompts or glossary change) |
 | Results | `stats.yml` | Production numbers for the last 30 days into `docs/RESULTS.md` (monthly) |
 | Check connections | `check.yml` | Test the Telegram and Facebook tokens and every news feed without posting; optionally try new feeds |
@@ -335,6 +336,18 @@ headlines and summaries only).
 calques, Canadian terms, original English names in brackets on first mention, Ukrainian typography) and goes
 through the copy-edit pass and the reviewer. Look-alike Latin letters inside Ukrainian words (a common AI slip)
 are corrected automatically. Still read drafts before approving; add recurring mistakes to the style guide.
+
+## Reels (prototype)
+
+Actions → **Reel (prototype)** turns a waiting draft (its id or part of its link) or a news article link into a
+30-45 second vertical video (1080×1920) and sends it to the owner in Telegram; nothing is published yet.
+`autoposter/reels.py`: Claude turns the checked post into a script (`REEL_PROMPT`: a hook of at most 9 words, 4-5
+one-fact lines with the key number in yellow, the English Wikipedia subject of each line); each scene gets its
+own freely licensed photo from Wikimedia Commons (the subject's lead photo, then other Commons files of it; a
+line without a subject takes another photo of the story, never a news outlet's); the text layer is drawn from
+`community/reel.html` with headless Chrome and laid over the photo moving slowly (pan and zoom) with ffmpeg,
+with cross-fades and a closing card with the Telegram link. Text stays clear of the bottom of the screen, where
+Facebook shows the caption and buttons. Cost: one Claude call (about 1-2 cents) and about a minute of Actions time.
 
 ## Referral links
 
