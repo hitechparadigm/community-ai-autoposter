@@ -9,11 +9,11 @@ from community import config
 from community.prompts import DATE_WORDS, REVISE_PROMPT
 
 from .core import ADMIN_IDS, admin_key, answer, load_state, now, save_state, tg, visible_length
-from .sources import fetch_article, fetch_page, outlet_name, page_title, wiki_text
+from .sources import fetch_page, outlet_name, page_title, wiki_text
 from .ai import SCHEMA_REVISED, SOURCE_REF, _json, ask_claude, fix_homoglyphs
 from .channels import retire_telegraph
 from .drafts import auto_publish_on, close_draft, learn, publish_draft, send_draft
-from .news import _draft_item
+from .news import _draft_item, read_article
 from .history import _history_from, _write_history
 from .research import NotCovered, research_topic
 from .learning import handle_lessons, record_comment
@@ -180,16 +180,21 @@ def _revise_post(did, d, feedback, s):
     m = re.match(r'(<a href="[^"]*">&#8203;</a>)', d["text"])
     invisible = m.group(1) if m else ""
     text = d["text"][len(invisible):]
-    source = fetch_article(d["url"]) if d["url"].startswith("http") else ""
+    # read_article also tries Claude's own fetch: sites like CTV block the bot's plain request, and without the
+    # article "more details" has nothing to come from
+    source = read_article(d["url"]) if d["url"].startswith("http") else ""
     r = _json(ask_claude(REVISE_PROMPT.format(feedback=feedback, post=text,
                                               article=SOURCE_REF if source else "(not available)"),
                          source=source or None, schema=SCHEMA_REVISED), "{", "}") or {}
     new = fix_homoglyphs(str(r.get("text", "")).replace("\\n", "\n")).strip()
     links_before = set(re.findall(r'href="([^"]+)"', text))
     bad_tag = re.search(r"<(?!/?(b|i|u|s|a|code|blockquote)\b)[^>]*>", new)
-    if (not new or bad_tag or visible_length(new) > 4000 or len(new) < 0.3 * len(text)
-            or not set(re.findall(r'href="([^"]+)"', new)) <= links_before | set(re.findall(r'https?://\S+', feedback))):
-        print("Revision rejected (empty, broken HTML, too long or new links)")
+    new_links = set(re.findall(r'href="([^"]+)"', new)) - links_before - set(re.findall(r'https?://\S+', feedback))
+    problem = ("empty" if not new else f"tag {bad_tag.group(0)}" if bad_tag
+               else f"too long ({visible_length(new)} characters)" if visible_length(new) > 4000
+               else "too short" if len(new) < 0.3 * len(text) else f"new links {new_links}" if new_links else "")
+    if problem:
+        print(f"Revision rejected: {problem} (article {'read' if source else 'not available'})")
         return False
     old = dict(d)
     card = dict(d.get("card_spec") or {})
