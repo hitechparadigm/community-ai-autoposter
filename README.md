@@ -377,7 +377,10 @@ amounts in `REFERRALS` when an offer changes.
   be published automatically when auto-publish is on.
 - If taps seem to do nothing (buttons stay, nothing is published), another program may be using the bot's
   token: replace it in @BotFather (/mybots → API Token → Revoke) and update the `TELEGRAM_BOT_TOKEN` secret.
-- To publish an approved post right away: Actions → "Publish approved posts" → Run workflow.
+- To publish an approved post right away: Actions → "Publish approved posts" → Run workflow. If taps don't
+  arrive, put the draft's id or part of its link in the "draft" box: it is published from GitHub directly.
+- If the bot reports missing updates (🛠 "…прочитала інша програма…"), something else is reading the bot's
+  updates with its token and taking the taps: revoke the token in @BotFather and update the secret.
 - **Messages to the owner (🛠).** The first ID in `TELEGRAM_ADMIN_ID` is told when a scheduled job fails (and
   whether it will run again), when publishing to Telegram or Facebook fails, when a draft was held back by the
   checks (with the reason and the source link), and when an update couldn't be handled. Nothing to do unless the

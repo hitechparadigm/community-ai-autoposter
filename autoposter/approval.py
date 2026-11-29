@@ -270,6 +270,14 @@ def cmd_approve():
                 time.sleep(5)
     if updates is None:
         return
+    if updates and s["tg_offset"] and updates[0]["update_id"] > s["tg_offset"]:
+        # Telegram numbers updates one by one: a gap means something else read them (another program using the
+        # bot's token). Those taps never reach this bot, so approvals seem to do nothing.
+        missing = updates[0]["update_id"] - s["tg_offset"]
+        print(f"MISSING UPDATES: {missing} read by something else")
+        alert(f"{missing} оновлень Telegram (натискання, 👍, відповіді) прочитала інша програма з токеном цього бота, "
+              "тому вони не дійшли. Відкличте токен у @BotFather (/mybots → API Token → Revoke) і оновіть секрет "
+              "TELEGRAM_BOT_TOKEN на GitHub.", key="missing updates")
     if updates:
         print(f"{len(updates)} update(s) from {s['tg_offset']}: " + ", ".join(
             f"{u['update_id']} " + "/".join(k for k in u if k != "update_id") for u in updates))
@@ -366,3 +374,15 @@ def _auto_publish_and_expire(s):
             retire_telegraph(d, s)
             del s["pending"][did]
     save_state(s)
+
+
+def cmd_publish(match):
+    """Publish a waiting draft from GitHub (Actions → Publish approved posts → draft): for when taps don't arrive."""
+    s = load_state()
+    found = [(did, d) for did, d in s["pending"].items() if match and (match == did or match in d["url"])]
+    if len(found) != 1:
+        raise SystemExit(f"{len(found)} waiting drafts match '{match}': " + "; ".join(
+            f"{did} {d['url'][:80]}" for did, d in s["pending"].items()))
+    did, d = found[0]
+    result = decide(s, did, d, "pub", "GitHub")
+    print(f"Published from GitHub: {d['url']}" if result is not None else "Publishing failed")

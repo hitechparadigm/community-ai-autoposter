@@ -223,6 +223,10 @@ def main(argv=None):
     if cmd == "draft":
         cmd_draft(argv[2] if len(argv) > 2 else "news")  # draft [tips]
     elif cmd == "approve":
+        match = os.environ.get("PUBLISH_DRAFT", "").strip()
+        if match:  # publish this waiting draft (id or part of its link), then read taps as usual
+            from .approval import cmd_publish
+            cmd_publish(match)
         cmd_approve()
     elif cmd == "history":
         cmd_history(community=len(argv) > 2 and argv[2] == "community")

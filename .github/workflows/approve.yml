@@ -2,6 +2,10 @@ name: Publish approved posts
 
 on:
   workflow_dispatch:
+    inputs:
+      draft:
+        description: "Optional: publish this waiting draft now (its id or part of its link), e.g. when taps don't arrive"
+        required: false
 
 permissions:
   contents: write
@@ -34,6 +38,7 @@ jobs:
           TELEGRAPH_TOKEN: ${{ secrets.TELEGRAPH_TOKEN }}
           FACEBOOK_PAGE_ID: ${{ secrets.FACEBOOK_PAGE_ID }}
           FACEBOOK_PAGE_TOKEN: ${{ secrets.FACEBOOK_PAGE_TOKEN }}
+          PUBLISH_DRAFT: ${{ inputs.draft }}
       - name: Save state
         if: always()
         run: bash save_state.sh
