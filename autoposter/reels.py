@@ -91,6 +91,7 @@ def find_photos(script, fallback_queries):
                     seen.add(name)
                     out.append(u)
             pools[q] = out
+            print(f"Reel photos of '{q}': {len(out)}")
         return pools[q]
 
     key = lambda u: re.sub(r"^\d+px-", "", urllib.parse.unquote(u.split("?")[0]).rsplit("/", 1)[-1])
@@ -105,7 +106,9 @@ def find_photos(script, fallback_queries):
     spare = [u for q in queries for u in pool(q)] or [u for q in fallback_queries for u in pool(q)][:3]
     for i in range(len(photos)):
         if not photos[i]:
-            pick = next((u for u in spare if key(u) not in used), "") or (photos[i - 1] if i else "")
+            have = [p for p in photos if p]  # nothing new: the story photo shown least so far
+            pick = next((u for u in spare if key(u) not in used), "") or (
+                min(have, key=lambda u: (photos.count(u), have.index(u))) if have else "")
             photos[i] = pick
             if pick:
                 used.add(key(pick))
