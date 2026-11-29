@@ -98,7 +98,9 @@ is). For each scene pick the ONE candidate that clearly shows what the scene nee
 Be strict: the right place in the right city (St. Boniface's old city hall is not Winnipeg City Hall; the Château
 Frontenac is not Winnipeg), the right monument, the right person. A photo of something merely related, a generic
 landmark, a map, a logo, a document or a poster: "". Historical photos are right only for historical scenes. Each
-photo can be used for one scene only. Use the file name and what you see together.
+photo can be used for one scene only. A photo from another city or country is wrong unless the scene is about
+that place (a Holodomor commemoration in Lisbon is not the one in Winnipeg). Use the file name and what you see
+together.
 
 Scenes:
 {scenes}
