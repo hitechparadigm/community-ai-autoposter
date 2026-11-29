@@ -221,15 +221,13 @@ def commons_files(query, n=6):
         print(f"Commons file search failed: {e}")
         return []
     out = []
-    if os.environ.get("REEL_SHEET"):
-        print(f"(commons_files '{query}': {len(files)} found: "
-              + "; ".join(f"{f.get('title')} {(f.get('imageinfo') or [{}])[0].get('width')}" for f in list(files.values())[:5]) + ")")
     for f in sorted(files.values(), key=lambda p: p.get("index", 99)):
         name = set(re.findall(r"\w+", f.get("title", "").lower()))
         info = (f.get("imageinfo") or [{}])[0]
         src = info.get("url", "")
         # Commons ranks by file name and description: one key word in the name is enough here
-        if (key & name and re.search(r"\.jpe?g$", src, re.I) and not BAD_IMG.search(src)
+        # (Commons adds ?utm_… tracking to image links: check the file name without it)
+        if (key & name and re.search(r"\.jpe?g$", src.split("?")[0], re.I) and not BAD_IMG.search(src)
                 and (info.get("width") or 0) >= 800):
             out.append(src)
         if len(out) >= n:

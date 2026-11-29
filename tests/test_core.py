@@ -456,3 +456,14 @@ def test_reel_photos_stay_with_their_own_beats():
             mock.patch.object(reels, "card_photo", lambda u: u):
         photos = reels.find_photos(script, [])
     assert photos == [found["Camp"][0], found["Camp"][1], found["Kenney"][0]]  # the subject-less beat doesn't take Kenney
+
+
+def test_commons_files_accept_links_with_tracking():
+    import json as _json
+    from unittest import mock
+    from autoposter import sources
+    url = "https://upload.wikimedia.org/wikipedia/commons/2/29/Castle_mountain_internment_camp.jpg?utm_source=x"
+    reply = {"query": {"pages": {"1": {"title": "File:Castle mountain internment camp.jpg", "index": 1,
+                                       "imageinfo": [{"url": url, "width": 1200}]}}}}
+    with mock.patch.object(sources, "http", lambda *a, **k: _json.dumps(reply).encode()):
+        assert sources.commons_files("Ukrainian Canadian internment") == [url]
