@@ -84,6 +84,16 @@ def find_photos(script, fallback_queries):
     return [p or first for p in photos]
 
 
+def _download(url):
+    """A photo, as large as Wikimedia offers up to 1600 px wide (a thumbnail wider than the original is refused)."""
+    for width in (1600, 1280, 960):
+        try:
+            return http(wiki_thumb(url, width), timeout=60)
+        except Exception:
+            continue
+    return http(url, timeout=90)
+
+
 def ffmpeg_scene(bg, ov, seconds, out, motion):
     """One scene: the photo slowly zooming or panning (Ken Burns) under the text layer, which fades in."""
     frames = int(seconds * FPS)
@@ -138,7 +148,7 @@ def make_reel(post_text, tag="", fallback_queries=(), out="reel.mp4", photo_file
             for i, u in enumerate(urls):
                 if u not in cache:
                     path = os.path.join(tmp, f"p{i}.jpg")
-                    open(path, "wb").write(http(wiki_thumb(u, 1600), timeout=60))
+                    open(path, "wb").write(_download(u))
                     cache[u] = path
                 files.append(cache[u])
             print("Reel photos:", urls)
