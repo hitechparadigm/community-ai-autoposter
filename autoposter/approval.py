@@ -269,10 +269,17 @@ def cmd_approve():
     if updates is None:
         return
     if updates and s["tg_offset"] and updates[0]["update_id"] > s["tg_offset"]:
-        # Telegram numbers updates one by one: a gap means something else read them (another program using the
-        # bot's token). Those taps never reach this bot, so approvals seem to do nothing.
+        # Telegram numbers updates one by one: a gap can mean something else read them (another program using
+        # the bot's token), which takes the taps. A gap of one now and then is normal (Telegram skips numbers for
+        # update types the bot doesn't ask for, e.g. a reader editing a comment), so only several missing at once,
+        # or many single gaps in a day, are reported.
         missing = updates[0]["update_id"] - s["tg_offset"]
-        print(f"MISSING UPDATES: {missing} read by something else")
+        print(f"MISSING UPDATES: {missing} (skipped by Telegram or read by something else)")
+        day = now().strftime("%Y-%m-%d")
+        gaps = s.setdefault("update_gaps", {})
+        gaps.update({day: gaps.get(day, 0) + missing})
+        s["update_gaps"] = {d: n for d, n in gaps.items() if d >= (now() - timedelta(days=3)).strftime("%Y-%m-%d")}
+    if updates and s["tg_offset"] and updates[0]["update_id"] > s["tg_offset"] and (missing >= 3 or gaps[day] >= 8):
         alert(f"{missing} оновлень Telegram (натискання, 👍, відповіді) прочитала інша програма з токеном цього бота, "
               "тому вони не дійшли. Відкличте токен у @BotFather (/mybots → API Token → Revoke) і оновіть секрет "
               "TELEGRAM_BOT_TOKEN на GitHub.", key="missing updates")

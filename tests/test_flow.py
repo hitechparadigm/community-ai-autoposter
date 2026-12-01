@@ -142,11 +142,11 @@ class Flow(unittest.TestCase):
             s = core.load_state()
             s["tg_offset"] = 40
             core.save_state(s)
-            net.updates = [{"update_id": 43, "message_reaction_count": {"message_id": 1, "reactions": []}}]
+            net.updates = [{"update_id": 44, "message_reaction_count": {"message_id": 1, "reactions": []}}]
             approval.cmd_approve()
             alerts = [b["text"] for m, b in net.telegram if m == "sendMessage" and "🛠" in b.get("text", "")]
             self.assertTrue(any("@BotFather" in a for a in alerts))
-            self.assertEqual(core.load_state()["tg_offset"], 44)
+            self.assertEqual(core.load_state()["tg_offset"], 45)
 
 
 if __name__ == "__main__":
