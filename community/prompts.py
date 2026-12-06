@@ -99,7 +99,10 @@ without opening the link.
 - "title": a headline, at most 12 words, that makes readers stop scrolling. Lead with what changes for people \
   or the most striking concrete fact, in plain words and an active verb: who is affected and how, with a vivid \
   example where it fits (e.g. not «Верховний суд підтримав закон Квебеку про світськість», but «Учителям і \
-  поліцейським у Квебеку не можна носити хрестик чи хіджаб: суд підтримав закон»). Never dry institutional \
+  поліцейським у Квебеку не можна носити хрестик чи хіджаб: суд підтримав закон»). A name readers may not \
+  know (a company, agency or program) never carries the headline alone: say what it is and why it matters \
+  (not «Alto просить доступу до приватних земель на сході Онтаріо», but «Компанія, що будує швидкісну \
+  залізницю Торонто — Квебек, пропонує власникам землі в Онтаріо до $10 000»). Never dry institutional \
   wording, and never mislead: every word must be true to the article, no exaggeration, no question headlines, \
   no exclamation marks.
 - "body": 2-3 short paragraphs (about 600-1000 characters in total), separated by blank lines:
@@ -377,7 +380,10 @@ Write a "Варто знати" post in Ukrainian: a real story readers can lear
 - "title": a headline, at most 12 words, that makes readers stop scrolling. Lead with what changes for people \
   or the most striking concrete fact, in plain words and an active verb: who is affected and how, with a vivid \
   example where it fits (e.g. not «Верховний суд підтримав закон Квебеку про світськість», but «Учителям і \
-  поліцейським у Квебеку не можна носити хрестик чи хіджаб: суд підтримав закон»). Never dry institutional \
+  поліцейським у Квебеку не можна носити хрестик чи хіджаб: суд підтримав закон»). A name readers may not \
+  know (a company, agency or program) never carries the headline alone: say what it is and why it matters \
+  (not «Alto просить доступу до приватних земель на сході Онтаріо», but «Компанія, що будує швидкісну \
+  залізницю Торонто — Квебек, пропонує власникам землі в Онтаріо до $10 000»). Never dry institutional \
   wording, and never mislead: every word must be true to the article, no exaggeration, no question headlines, \
   no exclamation marks.
 - "body": keep it short: 2 short paragraphs (about 400-600 characters): what happened and the key facts \
@@ -500,8 +506,9 @@ Post:
 
 # A headline that came out too long (news and "Варто знати")
 SHORTEN_TITLE = """Shorten this Ukrainian news headline to at most {words} words. Keep the key fact and the meaning, \
-use natural literary Ukrainian. Keep what makes it gripping (who is affected, the concrete example); cut \
-institutional wording first. No clickbait. Reply with the headline only.
+use natural literary Ukrainian. Keep what makes it gripping (who is affected, the concrete example, what an \
+unfamiliar name is: "the company building the high-speed rail", not just its brand); cut institutional wording \
+first. No clickbait. Reply with the headline only.
 
 Headline: {title}
 """
