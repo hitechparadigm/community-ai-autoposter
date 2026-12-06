@@ -96,7 +96,11 @@ WRITE_PROMPT = AUDIENCE + "\n\n" + STYLE + """
 Write a Telegram post in Ukrainian about the news article below. Readers should understand the story \
 without opening the link.
 
-- "title": a headline, at most 12 words, that makes readers stop scrolling. Lead with what changes for people \
+- "title": first find the article's KEY IDEA: the tension, the stakes or the human reaction that made it news \
+  (the original headline often shows it, e.g. a quoted refusal). The headline states that idea, not a neutral \
+  summary of the procedure (for CTV's «'I don't need your $1,500': landowners receive new access requests from \
+  Alto» the idea is landowners turning down the rail builder's money, not «Alto asks for access»). \
+  At most 12 words, it makes readers stop scrolling. Lead with what changes for people \
   or the most striking concrete fact, in plain words and an active verb: who is affected and how, with a vivid \
   example where it fits (e.g. not «Верховний суд підтримав закон Квебеку про світськість», but «Учителям і \
   поліцейським у Квебеку не можна носити хрестик чи хіджаб: суд підтримав закон»). A name readers may not \
@@ -295,7 +299,9 @@ Check:
    no forced moral at the end.
 5. Complete: nothing cut off mid-sentence; the title and teaser match the body; the title has at most 12 words.
 6. Language: natural literary Ukrainian, no russianisms, calques, wrong word choice or broken words.
-7. Headline (for news and "Варто знати"): a reader who never heard of the story understands it at a glance. A
+7. Headline (for news and "Варто знати"): it states the article's key idea (the tension, the stakes, the human
+   reaction that made it news), not a neutral summary of the procedure; a reader who never heard of the story
+   understands it at a glance. A
    company, agency or program name readers may not know (e.g. Alto) is said for what it is ("the company building
    the high-speed rail"); the headline says plainly who does what, without a confusing lead-in ("Противники
    залізниці: Alto пропонує…" reads as if the opponents made the offer). A headline that fails this is "major".
@@ -381,7 +387,11 @@ TIPS_WRITE_PROMPT = AUDIENCE + "\n\n" + STYLE + """
 
 Write a "Варто знати" post in Ukrainian: a real story readers can learn from, then what they can do.
 
-- "title": a headline, at most 12 words, that makes readers stop scrolling. Lead with what changes for people \
+- "title": first find the article's KEY IDEA: the tension, the stakes or the human reaction that made it news \
+  (the original headline often shows it, e.g. a quoted refusal). The headline states that idea, not a neutral \
+  summary of the procedure (for CTV's «'I don't need your $1,500': landowners receive new access requests from \
+  Alto» the idea is landowners turning down the rail builder's money, not «Alto asks for access»). \
+  At most 12 words, it makes readers stop scrolling. Lead with what changes for people \
   or the most striking concrete fact, in plain words and an active verb: who is affected and how, with a vivid \
   example where it fits (e.g. not «Верховний суд підтримав закон Квебеку про світськість», but «Учителям і \
   поліцейським у Квебеку не можна носити хрестик чи хіджаб: суд підтримав закон»). A name readers may not \
