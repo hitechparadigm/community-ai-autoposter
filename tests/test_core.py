@@ -592,3 +592,9 @@ def test_the_writer_works_from_the_editors_brief():
         with mock.patch.dict("os.environ", {"NO_BRIEF": "1"}):
             news.write_news(it, "article text " * 100)
         assert not any("Ruth refuses $2,000" in p for p in prompts)
+
+
+def test_hashtags_close_the_post():
+    from autoposter.channels import format_post
+    text = format_post("Заголовок", "Текст.", "CTV News", "https://x.ca/a", hashtags="#Канада #Онтаріо")
+    assert text.endswith("#Канада #Онтаріо")

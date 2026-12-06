@@ -98,8 +98,13 @@ HEADLINE_RULES = """A headline states the story's KEY IDEA: the tension, the sta
 news, not a neutral summary of a procedure. One sentence of at most 12 words, natural literary Ukrainian, an active \
 verb, concrete: who, how much, what changes for people. An unfamiliar company, agency or program name is described, \
 never left bare. A short quote is fine when it carries the story. Every word true to the source: no exaggeration, no \
-claim the source doesn't make (if only some people refuse, "дехто", not everyone), no question, no exclamation mark, \
-no lead-in before a colon that blurs who does what.
+claim the source doesn't make (if only some people refuse, "дехто", not everyone), no exclamation mark, no lead-in \
+before a colon that blurs who does what. A question is fine when it is the real question the story raises (not a \
+teaser whose answer the post doesn't give).
+The editor's models (their spirit, in Ukrainian): «"I Don't Need Your $1,500": Ontario Landowners Push Back Against \
+Alto»; «Canada Wants Faster Trains. Ontario Landowners Want Answers.»; «Canada's high-speed rail project: what about \
+the people whose land stands in its path?»; «Your Land, Their Railway». They name the people, the stakes and the \
+conflict; never «X announced Y».
 Examples: not «Верховний суд підтримав закон Квебеку про світськість» but «Учителям і поліцейським у Квебеку не \
 можна носити хрестик чи хіджаб: суд підтримав закон»; for CTV's «'I don't need your $1,500': landowners receive new \
 access requests from Alto», not «Alto просить доступу до земель» but «„Мені не потрібні ваші $1 500“: власники \
@@ -119,6 +124,12 @@ without opening the link.
   3. The details in the brief's order, with the quote it picked (in Ukrainian, attributed) if there is one.
   4. What happens next or the context readers need, if the brief has it. No moral, no summary at the end.
   Length as the brief says: "short" about 600-1000 characters, "full" about 1200-2000.
+  When the brief's format is "feature" (the editor's model): open with the big question or the people at its
+  centre; then the facts; the human quote on a line of its own; the context («Тим часом…»); what the other side
+  says; then «Відкриті питання:» with the brief's questions, one per line starting with "▪️"; end with what happens
+  next. Balanced: both sides are heard and the post gives no verdict or opinion of its own (no "should", no moral).
+- "hashtags": 3-5 hashtags for the post, in Ukrainian where natural plus names as they are (e.g. "#Канада
+  #Онтаріо #Alto #швидкісназалізниця #праваВласників"), separated by spaces; no emoji hashtags.
 - Write in your own words; never copy sentences from the article.
 - Use only facts stated in the article; do not invent or guess details. If the article text is missing, \
 keep the post shorter and stick to the headline and summary.
@@ -132,7 +143,7 @@ keep the post shorter and stick to the headline and summary.
   💰 money and taxes, 🏥 health, 🎓 education, ⚖️ courts, 🏛 politics, 🚆 transport, ❄️ weather, 🇺🇦 Ukrainian
   community). Never alarm or hype emojis (🔥 ⚡ ‼️ 😱).
 
-Reply with JSON only: {{"title": "...", "body": "...", "image_query": "...", "emoji": "..."}}
+Reply with JSON only: {{"title": "...", "body": "...", "image_query": "...", "emoji": "...", "hashtags": "..."}}
 
 Source: {source}
 Headline: {title}
@@ -404,8 +415,9 @@ Write a "Варто знати" post in Ukrainian: a real story readers can lear
   deadlines, phone numbers, what is required first) in the tips. Each tip says something the body doesn't. No menu paths, website \
   sections or lists, phone numbers, amounts or deadlines unless the article gives them. No moralizing.
 - "image_query" and "emoji" as for news: a place or object for the photo (never a person), one topic emoji.
+- "hashtags": 3-5 hashtags, in Ukrainian where natural plus names as they are, separated by spaces.
 
-Reply with JSON only: {{"title": "...", "body": "...", "tips": "...", "image_query": "...", "emoji": "..."}}
+Reply with JSON only: {{"title": "...", "body": "...", "tips": "...", "image_query": "...", "emoji": "...", "hashtags": "..."}}
 
 Source: {source}
 Headline: {title}
@@ -737,6 +749,11 @@ You are the desk editor. Before the writer starts, decide what this story is and
 - "leave_out": details that would distract (background, side issues), briefly.
 - "length": "full" if the story is important to our readers and the article has the material for it (a community
   event, a decision that affects many of them, a story with people and stakes), else "short".
+- "format": "feature" for an important story with a real public question in it (people's rights, homes, money,
+  services, a conflict between a project or a decision and the people it affects), else "report".
+  For a feature also give "other_side": what the other party (the company, the government) says, and
+  "open_questions": 2-4 questions the story leaves open for the people affected, that follow directly from the
+  article (no invented facts inside them).
 
 Use only what the article says. {mode_note}
 

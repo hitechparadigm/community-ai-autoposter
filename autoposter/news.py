@@ -62,7 +62,9 @@ def more_coverage(it, article):
 SCHEMA_BRIEF = {"type": "object", "properties": {
     "key_idea": {"type": "string"}, "angle": {"type": "string"}, "lede": {"type": "string"},
     "outline": {"type": "array", "items": {"type": "string"}}, "quote": {"type": "string"},
-    "next": {"type": "string"}, "leave_out": {"type": "string"}, "length": {"type": "string", "enum": ["short", "full"]}},
+    "next": {"type": "string"}, "leave_out": {"type": "string"}, "length": {"type": "string", "enum": ["short", "full"]},
+    "format": {"type": "string", "enum": ["report", "feature"]}, "other_side": {"type": "string"},
+    "open_questions": {"type": "array", "items": {"type": "string"}}},
     "required": ["key_idea", "lede", "outline", "length"]}
 
 
@@ -95,6 +97,10 @@ def brief_text(b):
         if b.get(k):
             lines.append(f"{label}: {b[k]}")
     lines.append(f"Length: {b.get('length', 'short')}")
+    lines.append(f"Format: {b.get('format', 'report')}")
+    if b.get("format") == "feature":
+        lines.append(f"Other side: {b.get('other_side') or '(what the article gives)'}")
+        lines += ["Open questions:"] + [f"  - {q}" for q in b.get("open_questions") or []]
     return "\n\nEDITOR'S BRIEF (write to it):\n" + "\n".join(lines)
 
 
@@ -133,7 +139,7 @@ def write_news(it, article, mode="news", idea=""):
     post = parse_post(ask_claude(write_prompt.format(
         source=it["source"], title=it["title"], summary=summary, article=SOURCE_REF) + many + where + brief_text(brief),
         source=src_text,
-        schema=schema_post(("title", "body"), ("image_query", "emoji", "tips", "region"))))
+        schema=schema_post(("title", "body"), ("image_query", "emoji", "tips", "region", "hashtags"))))
     if not post:
         print(f"Could not write post for: {it['title']}")
         return None
@@ -142,6 +148,8 @@ def write_news(it, article, mode="news", idea=""):
     if region not in places:
         region = it["region"]
     emoji = (post.pop("emoji", "") or "").strip()[:4]  # shown before the headline
+    tags = " ".join(w for w in str(post.pop("hashtags", "") or "").replace(",", " ").split()
+                    if re.fullmatch(r"#\w{2,40}", w))[:200]  # at the end of the post, Telegram and Facebook
     advice = (post.pop("tips", "") or "").strip() if tips else ""  # general advice, checked on its own
     edited = parse_post(ask_claude(EDIT_PROMPT.format(
         draft=json.dumps(post, ensure_ascii=False), title=it["title"],
@@ -160,6 +168,9 @@ def write_news(it, article, mode="news", idea=""):
             post["title"] = short
     note = (f"\n\nThe desk editor's key idea for this story: {brief['key_idea']}. Check the headline and the "
             "opening tell it; a post that buries it is \"major\".") if brief else ""
+    if brief.get("format") == "feature":
+        note += ("\nThis is a feature: the open questions («Відкриті питання») are allowed when they follow from the "
+                 "article, as long as they contain no invented facts; it must give no verdict or opinion of its own.")
     post, problems = review_post(post, ("title", "body"), article or it["summary"], it["title"], note=note)
     if limit and len(post["title"].split()) > limit:  # a fix can lengthen the headline again
         short = ask_claude(SHORTEN_TITLE.format(words=limit, title=post["title"])).strip().strip("«»\"")
@@ -172,7 +183,7 @@ def write_news(it, article, mode="news", idea=""):
             advice = checked["tips"].strip()
         post["body"] += f"\n\n{config.LABELS['tips_what_to_do']}\n{advice}"
     return {"title": post["title"], "body": post["body"], "emoji": emoji, "photo_query": photo_query,
-            "region": region, "problems": problems}
+            "region": region, "problems": problems, "hashtags": tags}
 
 
 def read_article(url, min_chars=600):
@@ -216,7 +227,7 @@ def _draft_item(s, it, stamp, mode="news", idea=""):
     emoji, photo_query, problems = post["emoji"], post["photo_query"], post["problems"]
     header = config.LABELS["tips_header"] if tips else ""
     text = format_post(f"{emoji} {post['title']}".strip(), post["body"], it["source"], it["url"], header=header,
-                       also=extra)
+                       also=extra, hashtags=post.get("hashtags", ""))
     ref = matching_referral(s, post)
     if ref:
         text += f'\n\n<a href="{html.escape(ref[1], quote=True)}">{html.escape(ref[0], quote=False)}</a>'
@@ -268,9 +279,11 @@ def _send_long_news(s, it, post, extra, card, stamp, mode, problems, header=""):
     headline = f"{post['emoji']} {post['title']}".strip()
     text = (f"{top}<b>{e(headline, quote=False)}</b>\n\n"
             f"{e(teaser, quote=False)}\n\n📖 <b><a href=\"{e(page['url'], quote=True)}\">{e(config.LABELS['read_more'])} →</a></b>"
-            f"\n\n🔗 {e(config.LABELS['source'])}: {links}")
+            f"\n\n🔗 {e(config.LABELS['source'])}: {links}"
+            + (f"\n\n{e(post['hashtags'], quote=False)}" if post.get("hashtags") else ""))
     fb = fb_footer(f"{post['emoji']} {post['title']}".strip() + f"\n\n{post['body']}\n\n"
-                   f"{config.LABELS['source']}: " + ", ".join(n for n, _ in sources))
+                   f"{config.LABELS['source']}: " + ", ".join(n for n, _ in sources)
+                   + (f"\n\n{post['hashtags']}" if post.get("hashtags") else ""))
     print(f"Telegraph page: {page['url']}")
     ok = send_draft(s, it["url"], text, stamp, preview_url=page["url"], note=review_note(problems), card=card,
                     kind=mode, fb=fb)
