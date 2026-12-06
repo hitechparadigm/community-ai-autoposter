@@ -59,7 +59,7 @@ def send_draft(s, url, text, stamp, image="", preview_url="", kind="news", note=
             print(f"Could not send a draft to approver #{ADMIN_IDS.index(admin) + 1}: {e}")
     if msgs:
         s["pending"][did] = {"url": url, "text": text, "created": now().isoformat(), "msgs": msgs, "lp": lp,
-                             "kind": kind, "trace": take_trace()}
+                             "kind": kind, "trace": take_trace(), "note": note}
         if fb:
             s["pending"][did]["fb"] = fb
         card_msgs = []
@@ -156,3 +156,28 @@ def learn(s, event, d=None, text="", **extra):
         entry["trace"] = d["trace"]
     cutoff = (now() - timedelta(days=120)).isoformat()
     s["learn"] = [e for e in s.get("learn", []) if e["t"] > cutoff][-1500:] + [entry]
+
+
+def resend_drafts(s, match=""):
+    """Send waiting drafts again to approvers who never got them (a dropped connection, the bot not started yet).
+    match: a draft id or part of its link; empty = every waiting draft. Returns how many messages were sent."""
+    sent = 0
+    for did, d in s["pending"].items():
+        if match and match != did and match not in d["url"]:
+            continue
+        have = {k for k, _ in d.get("msgs", [])}
+        if not match and d.get("resent", 0) >= 3:  # an approver who can't get messages (never started the bot)
+            continue
+        missing = [a for a in ADMIN_IDS if admin_key(a) not in have]
+        if missing and not match:
+            d["resent"] = d.get("resent", 0) + 1
+        for admin in missing:
+            try:
+                msg = tg("sendMessage", chat_id=admin, text=d["text"] + d.get("note", ""), parse_mode="HTML",
+                         link_preview_options=d.get("lp") or preview(d["url"]), reply_markup=buttons(did))
+                d.setdefault("msgs", []).append([admin_key(admin), msg["message_id"]])
+                sent += 1
+                print(f"Resent draft {did} to approver #{ADMIN_IDS.index(admin) + 1}")
+            except Exception as e:
+                print(f"Could not resend draft {did} to approver #{ADMIN_IDS.index(admin) + 1}: {e}")
+    return sent

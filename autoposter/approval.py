@@ -12,7 +12,7 @@ from .core import alert, ADMIN_IDS, admin_key, answer, load_state, now, save_sta
 from .sources import fetch_page, outlet_name, page_title, wiki_text
 from .ai import SCHEMA_REVISED, SOURCE_REF, _json, ask_claude, fix_homoglyphs
 from .channels import retire_telegraph
-from .drafts import auto_publish_on, close_draft, learn, publish_draft, send_draft
+from .drafts import resend_drafts, auto_publish_on, close_draft, learn, publish_draft, send_draft
 from .news import _draft_item, draft_from_link, read_article
 from .history import _history_from, _write_history
 from .research import NotCovered, research_topic
@@ -303,6 +303,8 @@ def cmd_approve():
         except Exception as e:
             print(f"(could not confirm the updates: {e})")
     _auto_publish_and_expire(s)
+    if resend_drafts(s):  # an approver who missed a draft (a dropped connection) gets it now
+        save_state(s)
 
 
 def _describe(u):

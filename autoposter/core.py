@@ -2,6 +2,7 @@
 import hashlib
 import html
 import json
+import time
 import os
 import re
 import sys
@@ -162,7 +163,17 @@ def tg(method, **params):
     """Call a Telegram Bot API method and return its result; raises RuntimeError if Telegram says no."""
     if not TG_TOKEN:
         sys.exit("TELEGRAM_BOT_TOKEN is not set")
-    raw = http(f"https://api.telegram.org/bot{TG_TOKEN}/{method}", params)
+    for attempt in range(3):  # a dropped connection (reset, timeout) is tried again; Telegram's "no" is not
+        try:
+            raw = http(f"https://api.telegram.org/bot{TG_TOKEN}/{method}", params)
+            break
+        except HTTPStatusError:
+            raise
+        except (urllib.error.URLError, ConnectionError, TimeoutError, OSError) as e:
+            if attempt == 2:
+                raise
+            print(f"Telegram {method}: connection problem ({str(e)[:80]}); trying again")
+            time.sleep(3 * (attempt + 1))
     resp = json.loads(raw)
     if not resp.get("ok"):
         raise RuntimeError(f"Telegram {method} failed: {resp}")

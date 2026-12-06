@@ -148,6 +148,20 @@ class Flow(unittest.TestCase):
             self.assertTrue(any("@BotFather" in a for a in alerts))
             self.assertEqual(core.load_state()["tg_offset"], 45)
 
+    def test_an_approver_who_missed_a_draft_gets_it(self):
+        net = FakeNet()
+        with tempfile.TemporaryDirectory() as tmp, self._env(net, tmp):
+            news.cmd_draft()
+            s = core.load_state()
+            did = next(iter(s["pending"]))
+            s["pending"][did]["msgs"] = []          # the connection dropped when it was sent
+            core.save_state(s)
+            net.telegram.clear()
+            approval.cmd_approve()
+            sent = [b for m, b in net.telegram if m == "sendMessage" and b.get("chat_id") == "1"]
+            self.assertTrue(any("reply_markup" in b for b in sent))
+            self.assertEqual(len(core.load_state()["pending"][did]["msgs"]), 1)
+
 
 if __name__ == "__main__":
     unittest.main()
