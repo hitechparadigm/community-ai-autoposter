@@ -57,10 +57,17 @@ Every function has a short docstring saying what it does; start from the main fu
    (`state["seen"]`), Ukrainian-community stories first.
 3. **Pick** (`ask_claude` with `PICK_PROMPT`): Claude returns the id of the best story.
 4. **Write** (`news.write_news`, called by `news._draft_item`): read the whole article (`news.read_article`: the
-   bot's own reader, then Claude's web fetch; under 600 characters, the story is skipped, never written from its
-   headline); Claude writes title, body, a topic emoji and photo searches
-   (`WRITE_PROMPT`). The article is sent once as a cached block and reused by the next steps.
-5. **Copy-edit** (`EDIT_PROMPT`), then `ai.edit_ok` rejects a version that came back cut short or garbled.
+   bot's own reader, which also takes the text sites embed for their scripts (`sources._embedded_text`:
+   schema.org `articleBody`, CTV's page data), then Claude's web fetch; under 600 characters, the story is
+   skipped, never written from its headline). For community or short stories, `news.more_coverage` adds other
+   reports of the same event. Then the **editor's brief** (`news.editor_brief`, `EDITOR_BRIEF_PROMPT`): key idea,
+   angle (or none), lede, outline, quote, what's next, length, and "report" or "feature" (important stories:
+   framing, both sides, open questions, no verdict). Claude writes body, a working title, emoji, photo searches
+   and hashtags to the brief (`WRITE_PROMPT`). The article is sent once as a cached block and reused by the next
+   steps. Switch the brief off with `EDITOR_BRIEF = False` (or `NO_BRIEF=1` to compare).
+5. **Copy-edit** (`EDIT_PROMPT`), then `ai.edit_ok` rejects a version that came back cut short or garbled. Then the
+   **headline** (`news.headline`, `HEADLINE_PROMPT`): three headlines from the brief's key idea, the best kept.
+   All headline rules live in `HEADLINE_RULES` (used by the headline editor, the shortener and the reviewer).
 6. **Review** (`ai.review_post`): each round runs the reviewer (`REVIEW_PROMPT`, problems graded blocker / major /
    minor) and the quote check (`ai.unsupported_claims`: the fast model lists the story's facts with a source quote
    each, `ai.quote_found` looks the quote up in the source; unbacked facts count as major, a majority unbacked as a
@@ -140,7 +147,11 @@ When two runs save at the same time, `save_state.sh` calls `core.merge_state`, a
 runs' changes. Telegram updates are handled one at a time (`approval._handle_update`), with `tg_offset` saved
 after each: if a run crashes halfway, `save_state.sh` (which always runs) pushes the position, and the next run
 continues from the first update not handled. One update that raises is logged and reported to the owner, and the
-rest still run. Telegram is told the updates are read at the end of the run.
+rest still run. Telegram is told the updates are read at the end of the run. The tick reads taps before its
+scheduled jobs (which can take minutes) and again after them. Every Telegram call retries a dropped connection;
+a draft an approver didn't get is sent to them again on the next tick (`drafts.resend_drafts`, three tries).
+Error messages pass through `core.redact`, so a secret (the bot token is part of every Telegram API address)
+never reaches an alert or a log.
 
 ## Common changes
 

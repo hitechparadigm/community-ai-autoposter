@@ -106,8 +106,9 @@ mention Canada (`REGIONS_NEED_CANADA`), and the story picker is told the same.
 ## Results
 
 **Evaluation** ([full scorecard](evals/results/latest.md), [history of runs](evals/results/history.csv)).
-Twelve fictional test stories (`evals/cases.json`: news, community and 💡 Good to Know, each built around the
-rules that are easy to break, plus regression cases rewritten from real incidents) go through the same write → copy-edit → review pipeline as real drafts. Each post is then
+Fourteen fictional test stories (`evals/cases.json`: news, community and 💡 Good to Know, each built around the
+rules that are easy to break, plus regression cases rewritten from real incidents) go through the same editor's
+brief → write → copy-edit → headline → review pipeline as real drafts. Each post is then
 checked automatically and graded by a separate Claude call acting as a judge:
 
 | Automatic check | What it verifies |
@@ -126,7 +127,10 @@ follow the story), a long article whose key facts come at the end (the post must
 **guard case** whose article doesn't tell the story in its headline (like the Fort Cumberland post written from a
 general war overview): the only correct result is that no draft is sent.
 
-The judge scores accuracy, language and usefulness from 1 to 5 (5 = would publish unchanged).
+The judge scores accuracy, language, usefulness, headline (does it state the story's key idea) and story (told
+like a good newsroom would) from 1 to 5 (5 = would publish unchanged). A regression case from 5 December (a
+company offering landowners money, modelled on the Alto story) checks the headline carries the conflict and an
+unfamiliar company name is described.
 
 What the evaluation changed. The first runs passed 4-5 of 9 posts on every check. The judge's notes showed that
 the 💡 Good to Know "what to do" lists repeated the story and added specifics not in the source, that some
@@ -137,7 +141,9 @@ institution's first mention, and a clear rule for public institutions. Latest ru
 grounded, the guard case held back, 6 of 12 passing everything (the others only scored 3 from the judge,
 mostly for usefulness), judge average 3.8 accuracy, 3.9 language, 3.7 usefulness, about **$0.07 per post** for
 the whole pipeline. Every run is in [history.csv](evals/results/history.csv); with twelve cases, one post moves a
-rate by 8 points, so compare trends rather than single runs. Run it yourself: `python3 bot.py eval`, or Actions → Evaluation.
+rate by about 7 points, so compare trends rather than single runs. Latest comparison (6 December, same code,
+with and without the editor's brief): headline 3.08 → 3.25, story 3.25 → 3.42, 2 → 3 of 13 posts passing
+everything. Run it yourself: `python3 bot.py eval`, or Actions → Evaluation.
 
 **In production** ([monthly numbers](docs/RESULTS.md)). Posts published per type, the share of drafts editors
 approve, how often they ask for a rewrite, and reader reactions per post on Telegram and Facebook, refreshed
@@ -185,7 +191,7 @@ flowchart LR
         P["approvals: taps, feedback,<br/>ideas → publish"]
         S[("state.json in a private<br/>-state repo: seen stories,<br/>drafts, learning log")]
     end
-    C["Claude API<br/>pick → write → copy-edit<br/>→ review (fix or flag)<br/>+ glossary, editorial notes"]
+    C["Claude API<br/>pick → editor's brief → write → copy-edit<br/>→ headline → review (fix, flag or hold)<br/>+ glossary, editorial notes"]
     TG["Telegraph<br/>long-read articles"]
     A["Approvers in Telegram<br/>✅ Publish / ❌ Skip"]
     CH["Telegram channel<br/>@UkrainianCanada"]
@@ -569,7 +575,7 @@ Each run's log ends with a "Claude usage" line; `PRICES` in `community/config.py
 | 🔎 Explainer (on request) | $1.00-1.50 | — | Web search and reading 6-9 whole pages |
 | Rewrite after feedback | a few cents | — | One call (long-reads and 🔎: as much as a new one) |
 | Monthly review | a few cents | — | One call a month |
-| Evaluation run (12 test posts) | ~$0.80 | — | Only when prompts or the glossary change |
+| Evaluation run (14 test posts) | ~$1.80 | — | Only when prompts or the glossary change |
 
 The daily schedule came to about **$1.20 a day, $35-40 a month**. Facebook cards, Telegram, Telegraph,
 GitHub Actions and cron-job.org cost nothing.

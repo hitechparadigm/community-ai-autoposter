@@ -67,6 +67,16 @@ def now():
     return datetime.now(timezone.utc)
 
 
+def redact(text):
+    """Text with every secret this run knows replaced by ***: error messages end up in alerts sent through
+    Telegram and in public Actions logs, and a Telegram API address contains the bot token."""
+    for name in ("TELEGRAM_BOT_TOKEN", "ANTHROPIC_API_KEY", "FACEBOOK_PAGE_TOKEN", "TELEGRAPH_TOKEN", "STATE_TOKEN"):
+        value = os.environ.get(name, "")
+        if len(value) >= 8:
+            text = text.replace(value, "***")
+    return text
+
+
 class HTTPStatusError(RuntimeError):
     """An HTTP error reply: .code is the status, .retry_after the seconds the server asked to wait (or None)."""
     def __init__(self, message, code, retry_after=None):
@@ -89,7 +99,7 @@ def http(url, data=None, headers=None, timeout=30):
     except urllib.error.HTTPError as e:
         detail = e.read().decode(errors="replace")[:500]
         wait = e.headers.get("retry-after") if e.headers else None
-        raise HTTPStatusError(f"HTTP {e.code} from {url.split('?')[0]}: {detail}", e.code,
+        raise HTTPStatusError(redact(f"HTTP {e.code} from {url.split('?')[0]}: {detail}"), e.code,
                               float(wait) if wait and wait.replace(".", "").isdigit() else None) from None
 
 
@@ -155,6 +165,12 @@ def merge_state(base, ours, theirs):
             log.setdefault(day, {})[kind] = max(log.get(day, {}).get(kind, 0), n)
     if len(ours.get("editorial_notes", [])) >= len(out.get("editorial_notes", [])):
         out["editorial_notes"] = ours.get("editorial_notes", [])
+    handled = {"seen", "pending", "reel_photos", "history_done", "tg_offset", "digest_regions", "ref_index",
+               "schedule_done", "ref_news", "thisday_last", "learn", "tg_comments", "tg_reactions",
+               "lessons_pending", "tg_comment_count", "published_log", "editorial_notes", "telegraph_token"}
+    for k, v in ours.items():  # anything else this run changed (schedule_failed, update_gaps, new keys): ours wins
+        if k not in handled and v != base.get(k):
+            out[k] = v
     out.pop("telegraph_token", None)
     return out
 
@@ -239,6 +255,7 @@ def alert(text, key=None):
     if key in _alerted or not ADMIN_IDS or not TG_TOKEN:
         return
     _alerted.add(key)
+    text = redact(text)
     print(f"ALERT: {text}")
     try:
         tg("sendMessage", chat_id=ADMIN_IDS[0], text="🛠 " + text[:3500], disable_notification=False)

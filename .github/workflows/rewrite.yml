@@ -13,12 +13,18 @@ on:
         required: false
         default: ""
 
+permissions:
+  contents: read
+
+concurrency:
+  group: rewrite-${{ inputs.page }}
+
 jobs:
   rewrite:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Rewrite
         run: if [ -z "$SOURCE" ]; then python3 bot.py move-photo "$PAGE"; else python3 bot.py rewrite "$PAGE" "$SOURCE"; fi
         env:

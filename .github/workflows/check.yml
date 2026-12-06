@@ -17,10 +17,10 @@ jobs:
     env:
       STATE_TOKEN: ${{ secrets.STATE_TOKEN }}   # read-only use: the bot's recent posts, to check them on Facebook
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Get the bot's memory from the private state repository
         if: env.STATE_TOKEN != ''
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           repository: ${{ github.repository }}-state
           token: ${{ env.STATE_TOKEN }}

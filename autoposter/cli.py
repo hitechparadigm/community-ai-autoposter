@@ -29,6 +29,7 @@ def cmd_tick():
     late runs), then publishes approved posts."""
     jobs = {"digest": cmd_digest, "thisday": cmd_thisday, "news": cmd_draft, "history": cmd_history,
             "tips": lambda: cmd_draft("tips"), "review": cmd_review}
+    cmd_approve()  # taps first: a scheduled job can take minutes, approvers shouldn't wait for it
     local = now().astimezone(LOCAL)
     for job, slots in config.SCHEDULE.items():
         for slot in slots:

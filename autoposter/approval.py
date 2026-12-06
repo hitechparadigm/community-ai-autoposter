@@ -9,11 +9,11 @@ from community import config
 from community.prompts import DATE_WORDS, REVISE_PROMPT
 
 from .core import alert, ADMIN_IDS, admin_key, answer, load_state, now, save_state, tg, visible_length
-from .sources import fetch_page, outlet_name, page_title, wiki_text
+from .sources import fetch_page, wiki_text
 from .ai import SCHEMA_REVISED, SOURCE_REF, _json, ask_claude, fix_homoglyphs
 from .channels import retire_telegraph
 from .drafts import resend_drafts, auto_publish_on, close_draft, learn, publish_draft, send_draft
-from .news import _draft_item, draft_from_link, read_article
+from .news import draft_from_link, read_article
 from .history import _history_from, _write_history
 from .research import NotCovered, research_topic
 from .learning import handle_lessons, record_comment

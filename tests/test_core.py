@@ -123,7 +123,6 @@ class Approvals(unittest.TestCase):
         patches = [
             mock.patch.object(approval, "ADMIN_IDS", ["1"]),
             mock.patch.object(approval, "tg", lambda m, **k: self.said.append(k.get("text", "")) or {"message_id": 1}),
-            mock.patch.object(approval, "page_title", lambda u: "A title"),
             mock.patch("autoposter.news.page_title", lambda u: "A title"),
             mock.patch("autoposter.news._draft_item",
                        lambda s, it, stamp, mode, idea="": self.calls.append((it["url"], mode, idea)) or True),
@@ -605,3 +604,20 @@ def test_articles_drawn_by_scripts_are_read():
     page = ('<script type="application/ld+json">{"@type":"NewsArticle","articleBody":"One homeowner was offered '
             '$1,500. \\"I don\'t need your $1,500,\\" she said."}</script>')
     assert "$1,500" in _embedded_text(page) and '"I don' in _embedded_text(page)
+
+
+def test_secrets_never_reach_error_messages():
+    from unittest import mock
+    from autoposter import core
+    with mock.patch.dict("os.environ", {"TELEGRAM_BOT_TOKEN": "123456:SECRETSECRET"}):
+        assert core.redact("HTTP 400 from https://api.telegram.org/bot123456:SECRETSECRET/sendMessage") == \
+            "HTTP 400 from https://api.telegram.org/bot***/sendMessage"
+
+
+def test_merge_keeps_what_this_run_changed_in_other_keys():
+    from autoposter.core import merge_state
+    base = {"pending": {}, "seen": {}, "update_gaps": {}}
+    ours = {"pending": {}, "seen": {}, "update_gaps": {"2026-12-06": 2}, "schedule_failed": {"news x": 1}}
+    theirs = {"pending": {}, "seen": {}, "update_gaps": {}}
+    out = merge_state(base, ours, theirs)
+    assert out["update_gaps"] == {"2026-12-06": 2} and out["schedule_failed"] == {"news x": 1}
