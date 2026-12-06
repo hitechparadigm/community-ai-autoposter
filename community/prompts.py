@@ -21,6 +21,8 @@ names, numbers or quotes."""
 
 STYLE = """Language standard: literary Ukrainian at the level of a professional news editor \
 (Суспільне, Українська правда, Радіо Свобода).
+- A company, organization or brand name in Latin letters takes the gender of the word for what it is: «компанія \
+Alto пропонує… вона», «мережа Pizza Pizza попередила», never «Alto, яке…» or a neuter guess.
 - Write natural Ukrainian, not a translation from English. Rebuild English sentence structure; avoid calques \
 and bureaucratic wording.
 - No russianisms or surzhyk. Examples of errors: "приймати участь" (correct: брати участь), "на протязі" \
