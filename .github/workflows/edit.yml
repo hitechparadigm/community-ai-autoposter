@@ -1,5 +1,7 @@
 name: Edit a published post
 
+# Replaces a published post's text in the channel and (for posts the bot published) on Facebook.
+# Give the new text, or leave it empty and give the article link: the post is written again from the article.
 on:
   workflow_dispatch:
     inputs:
@@ -7,11 +9,15 @@ on:
         description: "Link to the channel post (t.me/YourChannel/123)"
         required: true
       text:
-        description: "New text: first line is the headline, then the body"
-        required: true
-      source:
-        description: "Source article link (optional; added as the source line)"
+        description: "New text (first line the headline, then the body). Empty: write it again from the source"
         required: false
+      source:
+        description: "Source article link (the source line; with no text, the post is rewritten from it)"
+        required: false
+      tips:
+        description: "Rewrite as a 💡 Варто знати post"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -19,13 +25,26 @@ permissions:
 jobs:
   edit:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
+    env:
+      STATE_TOKEN: ${{ secrets.STATE_TOKEN }}   # read only: to find the post's Facebook id
     steps:
       - uses: actions/checkout@v4
-      - name: Replace the post text in the channel
+      - name: Get the bot's memory from the private state repository
+        if: env.STATE_TOKEN != ''
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository }}-state
+          token: ${{ env.STATE_TOKEN }}
+          path: .state
+      - name: Replace the post text in the channel and on Facebook
         run: python3 bot.py edit "$POST"
         env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          FACEBOOK_PAGE_ID: ${{ secrets.FACEBOOK_PAGE_ID }}
+          FACEBOOK_PAGE_TOKEN: ${{ secrets.FACEBOOK_PAGE_TOKEN }}
           POST: ${{ inputs.post }}
           EDIT_TEXT: ${{ inputs.text }}
           EDIT_SOURCE: ${{ inputs.source }}
+          EDIT_MODE: ${{ inputs.tips && 'tips' || 'news' }}

@@ -12,7 +12,7 @@ from community import config
 
 from .core import alert, FB_PAGE_ID, FB_TOKEN, LOCAL, http, load_state, merge_state, now, save_state, tg
 from .ai import _print_usage, ask_claude
-from .sources import commons_image, fetch_page, outlet_name, parse_feed, split_queries
+from .sources import commons_image, fetch_page, outlet_name, page_title, parse_feed, split_queries
 from .cards import card_photo, make_card, render_card, send_card
 from .channels import format_post, move_photo_down, preview
 from .drafts import send_draft
@@ -158,21 +158,50 @@ def cmd_cards(path="community/samples/cards.json"):
 
 
 def cmd_edit(link):
-    """Replace the text of a published channel post (Telegram only). Text from EDIT_TEXT: the first line is the
-    headline, the rest the body. EDIT_SOURCE (optional): the source article link, added as the source line."""
+    """Replace the text of a published post, in the channel and on Facebook.
+    EDIT_TEXT: the new text (first line the headline, then the body), with EDIT_SOURCE (optional) as the source.
+    No EDIT_TEXT but EDIT_SOURCE: the post is written again from that article, with today's rules (EDIT_MODE
+    "tips" for a 💡 Варто знати post). Facebook is updated when the bot published the post (its id is in the
+    learning log); the Facebook card picture can't be changed, only the text."""
     m = re.search(r"(\d+)\s*$", link.strip().rstrip("/"))
     text = os.environ.get("EDIT_TEXT", "").strip()
-    if not m or not text:
-        sys.exit("Usage: edit POST_LINK, with the new text in EDIT_TEXT")
-    title, _, body = text.partition("\n")
     source = os.environ.get("EDIT_SOURCE", "").strip()
-    if source:
-        post = format_post(title.strip(), body.strip(), outlet_name(source), source)
-    else:
-        post = f"<b>{html.escape(title.strip(), quote=False)}</b>\n\n{html.escape(body.strip(), quote=False)}"
-    tg("editMessageText", chat_id=config.CHANNEL, message_id=int(m.group(1)), text=post, parse_mode="HTML",
+    if not m or not (text or source):
+        sys.exit("Usage: edit POST_LINK, with the new text in EDIT_TEXT or the article link in EDIT_SOURCE")
+    msg_id = int(m.group(1))
+    if text:
+        title, _, body = text.partition("\n")
+        if source:
+            post = format_post(title.strip(), body.strip(), outlet_name(source), source)
+        else:
+            post = f"<b>{html.escape(title.strip(), quote=False)}</b>\n\n{html.escape(body.strip(), quote=False)}"
+    else:  # write it again from the article
+        from .news import more_coverage, read_article, write_news
+        mode = os.environ.get("EDIT_MODE", "news").strip() or "news"
+        article = read_article(source)
+        if not article:
+            sys.exit("Can't read the article")
+        it = {"url": source, "title": page_title(source), "summary": "", "source": outlet_name(source),
+              "region": "Canada", "community": False}
+        article, extra = more_coverage(it, article)
+        new = write_news(it, article, mode)
+        if not new:
+            sys.exit("Could not write the post")
+        header = config.LABELS["tips_header"] if mode == "tips" else ""
+        post = format_post(f"{new['emoji']} {new['title']}".strip(), new["body"], it["source"], source,
+                           header=header, also=extra)
+        if new["problems"]:
+            print("Review notes: " + "; ".join(new["problems"]))
+        print(f"New headline: {new['title']}")
+    tg("editMessageText", chat_id=config.CHANNEL, message_id=msg_id, text=post, parse_mode="HTML",
        link_preview_options=preview(source) if source else {"is_disabled": True})
-    print(f"Edited post {m.group(1)}")
+    print(f"Edited post {msg_id}")
+    fb = next((e.get("fb") for e in reversed(load_state().get("learn", [])) if e.get("tg") == msg_id), "")
+    if fb and FB_TOKEN:
+        from .channels import fb_text, no_domains
+        http(f"https://graph.facebook.com/v21.0/{fb}", {"message": no_domains(fb_text(post)),
+                                                        "access_token": FB_TOKEN})
+        print("Edited the Facebook post too")
 
 
 def cmd_post():
