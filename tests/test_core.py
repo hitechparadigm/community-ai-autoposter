@@ -563,3 +563,32 @@ def test_merge_keeps_a_draft_this_run_rewrote():
     theirs = {"pending": {"a": {"text": "old"}}, "seen": {}}   # the other run published b
     out = merge_state(base, ours, theirs)
     assert out["pending"] == {"a": {"text": "new"}}
+
+
+def test_the_writer_works_from_the_editors_brief():
+    import json as _json
+    from unittest import mock
+    from autoposter import news
+    brief = {"key_idea": "Landowners turn down the rail builder's money", "angle": "", "lede": "Ruth refuses $2,000",
+             "outline": ["the letters", "the offers", "the refusal"], "quote": "'I don't want your $2,000' - Ruth",
+             "next": "", "leave_out": "route history", "length": "short"}
+    prompts = []
+
+    def fake(prompt, source=None, schema=None, fast=False):
+        prompts.append(prompt)
+        if schema is news.SCHEMA_BRIEF:
+            return _json.dumps(brief)
+        if schema is news.SCHEMA_HEADLINE:
+            return _json.dumps({"key_idea": brief["key_idea"], "candidates": ["a"], "best": "Фермерка відмовилась"})
+        return _json.dumps({"title": "Робочий заголовок", "body": "Перший абзац, повний.\n\nДругий абзац, повний.",
+                            "emoji": "🚄", "image_query": "", "region": "Ontario"})
+    it = {"url": "u", "title": "T", "summary": "", "source": "S", "region": "Ontario"}
+    with mock.patch.object(news, "ask_claude", fake), \
+            mock.patch.object(news, "review_post", lambda p, k, a, t, note="": (p, [])):
+        post = news.write_news(it, "article text " * 100)
+        assert post["title"] == "Фермерка відмовилась"
+        assert any("EDITOR'S BRIEF" in p and "Ruth refuses $2,000" in p for p in prompts)  # the writer saw the brief
+        prompts.clear()
+        with mock.patch.dict("os.environ", {"NO_BRIEF": "1"}):
+            news.write_news(it, "article text " * 100)
+        assert not any("Ruth refuses $2,000" in p for p in prompts)

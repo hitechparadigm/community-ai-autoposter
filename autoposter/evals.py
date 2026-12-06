@@ -23,10 +23,10 @@ from .ai import TRACE, Blocked, take_trace
 EVAL_DIR = os.path.join(HERE, "evals")
 SCHEMA_JUDGE = {"type": "object", "properties": {
     "accuracy": {"type": "integer"}, "language": {"type": "integer"}, "usefulness": {"type": "integer"},
-    "headline": {"type": "integer"}, "notes": {"type": "string"}},
-    "required": ["accuracy", "language", "usefulness", "headline"]}
+    "headline": {"type": "integer"}, "story": {"type": "integer"}, "notes": {"type": "string"}},
+    "required": ["accuracy", "language", "usefulness", "headline", "story"]}
 CHECKS = ("facts", "glossary", "people", "names_kept", "language", "form", "reviewer", "grounded")
-JUDGED = ("accuracy", "language", "usefulness", "headline")
+JUDGED = ("accuracy", "language", "usefulness", "headline", "story")
 
 
 def normalize(text):
@@ -195,7 +195,7 @@ def cmd_eval(ids=()):
               + f" judge {verdict['accuracy']}/{verdict['language']}/{verdict['usefulness']}")
     summary = summarize(results)
     spent = cost(_usage)
-    meta = {"date": now().strftime("%Y-%m-%d"), "model": config.MODEL, "prompts": fingerprint(),
+    meta = {"date": now().strftime("%Y-%m-%d"), "model": config.MODEL + (" (no brief)" if os.environ.get("NO_BRIEF") == "1" else ""), "prompts": fingerprint(),
             "calls": _usage["calls"], "cost": spent, "cost_per_post": spent / max(1, summary["written"])}
     out = os.path.join(EVAL_DIR, "results")
     os.makedirs(out, exist_ok=True)

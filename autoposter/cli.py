@@ -204,6 +204,37 @@ def cmd_edit(link):
         print("Edited the Facebook post too")
 
 
+def cmd_compare(urls, mode="news"):
+    """Write the same articles with and without the editor's brief and print both, side by side (nothing is sent).
+    For judging a change in how posts are written on real stories."""
+    from .news import more_coverage, read_article, write_news
+    out = []
+    for url in urls:
+        article = read_article(url)
+        if not article:
+            print(f"Can't read {url}")
+            continue
+        it = {"url": url, "title": page_title(url), "summary": "", "source": outlet_name(url), "region": "Canada",
+              "community": any(w.lower() in f"{url} {page_title(url)}".lower() for w in config.COMMUNITY_WORDS)}
+        article, _ = more_coverage(it, article)
+        for label, off in (("BEFORE (no brief)", "1"), ("AFTER (editor's brief)", "")):
+            os.environ["NO_BRIEF"] = off
+            try:
+                p = write_news(it, article, mode)
+            except Exception as e:  # a held draft is a result too
+                p = {"title": f"(not written: {e})", "body": "", "problems": []}
+            block = f"### {label}: {it['title']}\n\n**{p['title']}**\n\n{p['body']}\n"
+            if p.get("problems"):
+                block += "\n⚠️ " + "; ".join(p["problems"]) + "\n"
+            print(block)
+            out.append(block)
+    os.environ.pop("NO_BRIEF", None)
+    summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary:
+        with open(summary, "a", encoding="utf-8") as f:
+            f.write("\n---\n".join(out))
+
+
 def cmd_post():
     """A draft from your own text (POST_TEXT: headline on the first line, then the body; POST_SOURCE: optional
     source link; POST_PHOTO: optional picture searches 'A | B'). It goes to the approvers like any draft,
@@ -293,6 +324,9 @@ def main(argv=None):
         cmd_rewrite(argv[2], argv[3])
     elif cmd == "cards":  # sample Facebook cards: cards [FILE]
         cmd_cards(*argv[2:3])
+    elif cmd == "compare":  # compare URL... : the same articles written with and without the editor's brief
+        urls = os.environ.get("COMPARE_URLS", "").split() or argv[2:]
+        cmd_compare(urls, os.environ.get("COMPARE_MODE", "news") or "news")
     elif cmd == "edit":  # edit POST_LINK (text in EDIT_TEXT, source link in EDIT_SOURCE)
         cmd_edit(argv[2] if len(argv) > 2 else "")
     elif cmd == "post":  # a draft from your own text (POST_TEXT, POST_SOURCE, POST_PHOTO)

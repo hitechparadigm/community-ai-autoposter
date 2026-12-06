@@ -2,13 +2,14 @@
 import hashlib
 import html
 import json
+import os
 import re
 import sys
 import urllib.parse
 from datetime import timedelta
 
 from community import config
-from community.prompts import (COVERAGE_SEARCH_PROMPT, HEADLINE_PROMPT, MULTI_SOURCE_NOTE, DIGEST_PROMPT, DIGEST_SHORTLIST_PROMPT, EDIT_PROMPT, PICK_PROMPT, SHORTEN_TITLE,
+from community.prompts import (COVERAGE_SEARCH_PROMPT, EDITOR_BRIEF_PROMPT, HEADLINE_PROMPT, MULTI_SOURCE_NOTE, DIGEST_PROMPT, DIGEST_SHORTLIST_PROMPT, EDIT_PROMPT, PICK_PROMPT, SHORTEN_TITLE,
                                TIPS_CHECK, TIPS_PICK_PROMPT, TIPS_WRITE_PROMPT, WRITE_PROMPT, REGION_FIELD)
 
 from .core import alert, ADMIN_IDS, LOCAL, http, load_state, now, save_state, visible_length
@@ -58,16 +59,56 @@ def more_coverage(it, article):
     return joined, [(site, url) for site, url, _ in extra]
 
 
+SCHEMA_BRIEF = {"type": "object", "properties": {
+    "key_idea": {"type": "string"}, "angle": {"type": "string"}, "lede": {"type": "string"},
+    "outline": {"type": "array", "items": {"type": "string"}}, "quote": {"type": "string"},
+    "next": {"type": "string"}, "leave_out": {"type": "string"}, "length": {"type": "string", "enum": ["short", "full"]}},
+    "required": ["key_idea", "lede", "outline", "length"]}
+
+
+def editor_brief(it, source, mode="news", idea=""):
+    """The desk editor's decision before anyone writes: what the story is (key idea), why it matters to our readers
+    (or that it doesn't, honestly), the opening, the order, the quote, what's next, what to leave out, how long.
+    The writer, the headline editor and the reviewer all work from it, so the post tells one clear story instead
+    of a careful retelling of the article. {} if Claude's answer is unusable (the writer then works as before)."""
+    note = ("This is a 'Варто знати' post: a real story readers learn from, then practical steps (the steps are "
+            "written separately; the outline is the story).") if mode == "tips" else ""
+    if idea:
+        note += f" The approver asked: {idea}"
+    b = _json(ask_claude(EDITOR_BRIEF_PROMPT.format(title=it["title"], mode_note=note), source=source,
+                         schema=SCHEMA_BRIEF), "{", "}") or {}
+    if not (b.get("key_idea") and b.get("outline")):
+        print("Editor's brief: unusable; writing without it")
+        return {}
+    TRACE["key_idea"] = b["key_idea"][:200]
+    print(f"Editor's brief: {b['key_idea']} | angle: {b.get('angle') or '-'} | {b.get('length')}")
+    return b
+
+
+def brief_text(b):
+    """The brief as the writer and the reviewer read it."""
+    if not b:
+        return ""
+    lines = [f"Key idea: {b['key_idea']}", f"Angle for our readers: {b.get('angle') or '(none: just tell the story)'}",
+             f"Lede: {b.get('lede', '')}", "Outline:"] + [f"  {i}. {x}" for i, x in enumerate(b["outline"], 1)]
+    for k, label in (("quote", "Quote"), ("next", "What's next"), ("leave_out", "Leave out")):
+        if b.get(k):
+            lines.append(f"{label}: {b[k]}")
+    lines.append(f"Length: {b.get('length', 'short')}")
+    return "\n\nEDITOR'S BRIEF (write to it):\n" + "\n".join(lines)
+
+
 SCHEMA_HEADLINE = {"type": "object", "properties": {
     "key_idea": {"type": "string"}, "candidates": {"type": "array", "items": {"type": "string"}},
     "best": {"type": "string"}}, "required": ["key_idea", "candidates", "best"]}
 
 
-def headline(post, original, source):
+def headline(post, original, source, key_idea=""):
     """The headline, written once the post is final: Claude first names the article's key idea (the tension, the
     stakes, the reaction that made it news), writes three headlines that state it, and picks the best. Headlines
     written together with the body tend to be flat summaries. Returns "" if the answer is unusable."""
-    r = _json(ask_claude(HEADLINE_PROMPT.format(original=original, post=f"{post['title']}\n\n{post['body']}"),
+    r = _json(ask_claude(HEADLINE_PROMPT.format(original=original, key_idea=key_idea or "(find it yourself)",
+                                                post=f"{post['title']}\n\n{post['body']}"),
                          source=source, schema=SCHEMA_HEADLINE), "{", "}") or {}
     best = str(r.get("best", "")).strip().strip('"').strip()  # «quotes» may be part of the headline
     print(f"Headline: key idea: {str(r.get('key_idea', ''))[:160]} -> {best}")
@@ -87,8 +128,11 @@ def write_news(it, article, mode="news", idea=""):
     where = REGION_FIELD.format(regions=", ".join(f'"{r}"' for r in places)) if places else ""
     reports = len(re.findall(r"(?m)^\[\d+\] \S", src_text)) if src_text.startswith("[1] ") else 1
     many = MULTI_SOURCE_NOTE.format(n=reports) if reports > 1 else ""
+    use_brief = getattr(config, "EDITOR_BRIEF", True) and os.environ.get("NO_BRIEF") != "1"  # off: for comparisons
+    brief = editor_brief(it, src_text, mode, idea) if article and use_brief else {}
     post = parse_post(ask_claude(write_prompt.format(
-        source=it["source"], title=it["title"], summary=summary, article=SOURCE_REF) + many + where, source=src_text,
+        source=it["source"], title=it["title"], summary=summary, article=SOURCE_REF) + many + where + brief_text(brief),
+        source=src_text,
         schema=schema_post(("title", "body"), ("image_query", "emoji", "tips", "region"))))
     if not post:
         print(f"Could not write post for: {it['title']}")
@@ -106,7 +150,7 @@ def write_news(it, article, mode="news", idea=""):
         post = edited
     else:
         print("Copy edit failed; using the first draft")
-    better = headline(post, it["title"], src_text)  # the headline, written last: the key idea, a few tries, the best
+    better = headline(post, it["title"], src_text, brief.get("key_idea", ""))  # the headline, written last: the key idea, a few tries, the best
     if better:
         post["title"] = better
     limit = getattr(config, "TITLE_MAX_WORDS", 0)
@@ -114,7 +158,9 @@ def write_news(it, article, mode="news", idea=""):
         short = ask_claude(SHORTEN_TITLE.format(words=limit, title=post["title"])).strip().strip("«»\"")
         if short and len(short.split()) <= limit:
             post["title"] = short
-    post, problems = review_post(post, ("title", "body"), article or it["summary"], it["title"])
+    note = (f"\n\nThe desk editor's key idea for this story: {brief['key_idea']}. Check the headline and the "
+            "opening tell it; a post that buries it is \"major\".") if brief else ""
+    post, problems = review_post(post, ("title", "body"), article or it["summary"], it["title"], note=note)
     if limit and len(post["title"].split()) > limit:  # a fix can lengthen the headline again
         short = ask_claude(SHORTEN_TITLE.format(words=limit, title=post["title"])).strip().strip("«»\"")
         if short and len(short.split()) <= limit:

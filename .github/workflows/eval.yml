@@ -9,6 +9,10 @@ on:
         description: "Case ids to run, separated by spaces (empty = all)"
         required: false
         default: ""
+      no_brief:
+        description: "Write without the editor's brief (to compare)"
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths: ["community/prompts.py", "community/glossary.json", "evals/cases.json"]
@@ -38,6 +42,7 @@ jobs:
         run: python3 bot.py eval ${{ github.event.inputs.cases }}
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          NO_BRIEF: ${{ github.event.inputs.no_brief == 'true' && '1' || '' }}
       - name: Save the scorecard
         run: |
           git config user.name "github-actions[bot]"

@@ -445,6 +445,8 @@ REVIEW_FIX_ROUNDS = 2   # reviewer finds problems → fixer corrects them → re
 # Quote check: every fact about the story must come with a source sentence that the code finds in the source
 # (one call to the fast model per review round). False switches it off.
 CLAIM_CHECK = True
+# The desk editor's brief before writing news and Варто знати (key idea, angle, lede, order, quote, length)
+EDITOR_BRIEF = True
 TITLE_MAX_WORDS = 12   # a longer news headline is shortened by one extra Claude call
 
 # ── Articles on a topic an approver sends (no link): the bot searches the web, reads the best pages, writes ──
