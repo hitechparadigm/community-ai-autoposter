@@ -415,7 +415,15 @@ def review_post(post, keys, article, topic, note=""):
         had_blocker = any(sev == "blocker" for sev, _ in found)
         found = check(post)
         print(f"Review after fix {round_ + 1}:", "ok" if not found else show(found))
-        if not any(sev != "minor" for sev, _ in found):  # minors alone aren't worth another round
+        if not any(sev != "minor" for sev, _ in found):  # minors alone: fix them once more, without another
+            if found:                                     # check (they're wording, not facts)
+                last = parse_post(ask_claude(FIX_PROMPT.format(
+                    problems="\n".join(f"- {text}" for _, text in found),
+                    draft=json.dumps({k: post[k] for k in keys}, ensure_ascii=False), article=SOURCE_REF),
+                    source=article, schema=schema_post(keys)), keys)
+                if last and edit_ok({k: post[k] for k in keys}, last, min_ratio=0.5):
+                    post = {**post, **{k: last[k] for k in keys}}
+                    found = []
             break
         if had_blocker and any(sev == "blocker" for sev, _ in found):  # a rewrite didn't cure it: the source
             break                                                       # can't tell this story; stop paying

@@ -95,6 +95,10 @@ def write_news(it, article, mode="news", idea=""):
         if short and len(short.split()) <= limit:
             post["title"] = short
     post, problems = review_post(post, ("title", "body"), article or it["summary"], it["title"])
+    if limit and len(post["title"].split()) > limit:  # a fix can lengthen the headline again
+        short = ask_claude(SHORTEN_TITLE.format(words=limit, title=post["title"])).strip().strip("«»\"")
+        if short and len(short.split()) <= limit:
+            post["title"] = short
     if advice:  # general advice, not from the article: checked separately for accuracy and invented details
         checked = _json(ask_claude(TIPS_CHECK.format(story=post["body"], tips=advice), source=src_text,
                                    schema=SCHEMA_TIPS), "{", "}") or {}  # with the article: its own specifics stay

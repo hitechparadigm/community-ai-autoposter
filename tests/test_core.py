@@ -322,8 +322,10 @@ class Reviewer(unittest.TestCase):
         post, left, calls = self.run_review(
             [{"verdict": "fix", "problems": [{"severity": "minor", "text": "кальки"}]},
              {"verdict": "fix", "problems": [{"severity": "minor", "text": "ще одна калька"}]}],
-            [{"title": "Заголовок один", "body": "Текст перший, повний."}])
+            [{"title": "Заголовок один", "body": "Текст перший, повний."},
+             {"title": "Заголовок два", "body": "Текст другий, повний."}])
         self.assertEqual(left, [])                       # minors never reach the approvers
+        self.assertEqual(post["title"], "Заголовок два")  # and the ones left are still fixed, once
         self.assertEqual(calls.count(ai.SCHEMA_REVIEW), 2)  # and don't buy another round
 
     def test_a_blocker_that_survives_holds_the_draft(self):
