@@ -8,7 +8,7 @@ import urllib.parse
 from datetime import timedelta
 
 from community import config
-from community.prompts import (COVERAGE_SEARCH_PROMPT, MULTI_SOURCE_NOTE, DIGEST_PROMPT, DIGEST_SHORTLIST_PROMPT, EDIT_PROMPT, PICK_PROMPT, SHORTEN_TITLE,
+from community.prompts import (COVERAGE_SEARCH_PROMPT, HEADLINE_PROMPT, MULTI_SOURCE_NOTE, DIGEST_PROMPT, DIGEST_SHORTLIST_PROMPT, EDIT_PROMPT, PICK_PROMPT, SHORTEN_TITLE,
                                TIPS_CHECK, TIPS_PICK_PROMPT, TIPS_WRITE_PROMPT, WRITE_PROMPT, REGION_FIELD)
 
 from .core import alert, ADMIN_IDS, LOCAL, http, load_state, now, save_state, visible_length
@@ -58,6 +58,23 @@ def more_coverage(it, article):
     return joined, [(site, url) for site, url, _ in extra]
 
 
+SCHEMA_HEADLINE = {"type": "object", "properties": {
+    "key_idea": {"type": "string"}, "candidates": {"type": "array", "items": {"type": "string"}},
+    "best": {"type": "string"}}, "required": ["key_idea", "candidates", "best"]}
+
+
+def headline(post, original, source):
+    """The headline, written once the post is final: Claude first names the article's key idea (the tension, the
+    stakes, the reaction that made it news), writes three headlines that state it, and picks the best. Headlines
+    written together with the body tend to be flat summaries. Returns "" if the answer is unusable."""
+    r = _json(ask_claude(HEADLINE_PROMPT.format(original=original, post=f"{post['title']}\n\n{post['body']}"),
+                         source=source, schema=SCHEMA_HEADLINE), "{", "}") or {}
+    best = str(r.get("best", "")).strip().strip('"').strip()  # «quotes» may be part of the headline
+    print(f"Headline: key idea: {str(r.get('key_idea', ''))[:160]} -> {best}")
+    limit = getattr(config, "TITLE_MAX_WORDS", 12) or 12
+    return best if best and len(best.split()) <= limit + 3 and "\n" not in best else ""
+
+
 def write_news(it, article, mode="news", idea=""):
     """Write, copy-edit and review one news (or "Варто знати") post from a story and its article text.
     Returns {"title", "body", "emoji", "photo_query", "problems"} (problems: what the reviewer still found),
@@ -89,6 +106,9 @@ def write_news(it, article, mode="news", idea=""):
         post = edited
     else:
         print("Copy edit failed; using the first draft")
+    better = headline(post, it["title"], src_text)  # the headline, written last: the key idea, a few tries, the best
+    if better:
+        post["title"] = better
     limit = getattr(config, "TITLE_MAX_WORDS", 0)
     if limit and len(post["title"].split()) > limit:  # the writers sometimes run long: one short call to fix it
         short = ask_claude(SHORTEN_TITLE.format(words=limit, title=post["title"])).strip().strip("«»\"")

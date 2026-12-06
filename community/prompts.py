@@ -702,3 +702,21 @@ under the post). Tell the WHOLE story from all of them: who organized it, where 
 said, how many came, what was remembered or decided, what happens next. Add a detail from another report only if
 it is clearly about this same event; where reports differ, follow [1]. This story deserves a fuller post: the
 "body" may be 3-5 paragraphs (about 1200-2200 characters)."""
+
+
+# The headline, written last, once the story is clear: the key idea first, then a few tries, then the best
+HEADLINE_PROMPT = """You are the headline editor of a Ukrainian news channel for Ukrainians in Canada. The post below
+is final; write its headline.
+
+1. "key_idea": in one English sentence, the article's key idea: the tension, the stakes or the human reaction that
+   made it news (the original headline «{original}» often shows it). Not a neutral summary of a procedure.
+2. "candidates": three different Ukrainian headlines that state that key idea, each one sentence of at most 12
+   words, natural literary Ukrainian, an active verb, concrete (who, how much, what changes for people). An
+   unfamiliar company, agency or program name is described, not left bare. A short quote is fine when it carries
+   the story. Every word true to the source: no exaggeration, no claim the source doesn't make (if only some
+   people refuse, say "дехто", not "власники"), no question, no exclamation mark.
+3. "best": the candidate a busy reader would understand at a glance and want to open, copied exactly.
+
+Post:
+{post}
+"""
