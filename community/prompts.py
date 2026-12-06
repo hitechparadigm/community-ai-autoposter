@@ -295,6 +295,10 @@ Check:
    no forced moral at the end.
 5. Complete: nothing cut off mid-sentence; the title and teaser match the body; the title has at most 12 words.
 6. Language: natural literary Ukrainian, no russianisms, calques, wrong word choice or broken words.
+7. Headline (for news and "Варто знати"): a reader who never heard of the story understands it at a glance. A
+   company, agency or program name readers may not know (e.g. Alto) is said for what it is ("the company building
+   the high-speed rail"); the headline says plainly who does what, without a confusing lead-in ("Противники
+   залізниці: Alto пропонує…" reads as if the opponents made the offer). A headline that fails this is "major".
 
 Give each problem a severity:
 - "blocker": the draft is about something other than the topic, the source doesn't cover the topic, or the title,
