@@ -1,196 +1,198 @@
 # Evaluation results
 
-2026-11-29 · model `claude-sonnet-5-5` · prompts `dfcba282` · 11/11 posts written · 1/1 bad sources held back · **6/12 passed every check** · 72 Claude calls · $0.79 ($0.071 per post)
+2026-12-06 · model `claude-sonnet-5-5` · prompts `fa349032` · 11/11 posts written · 1/1 bad sources held back · **6/12 passed every check** · 73 Claude calls · $0.83 ($0.076 per post)
 
 | Check | Pass rate |
 | --- | --- |
-| facts | 100% |
+| facts | 91% |
 | glossary | 100% |
 | people | 100% |
 | names_kept | 100% |
 | language | 100% |
-| form | 100% |
+| form | 82% |
 | reviewer | 100% |
 | grounded | 100% |
 
 | Judge (1-5) | Average |
 | --- | --- |
-| accuracy | 3.82 |
-| language | 3.91 |
-| usefulness | 3.73 |
+| accuracy | 3.91 |
+| language | 4.09 |
+| usefulness | 3.64 |
 
 ## Cases
 
 | Case | facts | glossary | people | names_kept | language | form | reviewer | grounded | Judge (acc/lang/use) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| min-wage-mb | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 4/3/4 |
+| min-wage-mb | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 4/4/3 |
 | rcmp-deepfake | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 4/4/4 |
 | ucc-mentorship | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 4/4/4 |
-| ircc-cuaet-pr | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 4/4/4 |
+| ircc-cuaet-pr | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | 3/4/4 |
 | statcan-population | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 4/4/3 |
 | akwesasne-policing | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 4/4/3 |
 | quebec-museum | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 4/4/4 |
-| cra-ccb-tips | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 3/4/4 |
-| health-canada-recall-tips | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 4/4/4 |
+| cra-ccb-tips | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 4/4/4 |
+| health-canada-recall-tips | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | 4/4/4 |
 | guard-wrong-source | ✅ guard: held back | | | | | | | | |
 | region-quebec-story | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 4/4/3 |
-| whole-story | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 3/4/4 |
+| whole-story | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 4/5/4 |
 
 ## Details
 
 ### min-wage-mb
 
-**Манітоба з 1 жовтня підвищує мінімальну зарплату до 16,50 долара за годину**
+**У Манітобі з 1 жовтня мінімальна зарплата сягне 16,50 долара за годину**
 
-Уряд Манітоби оголосив у вівторок, що з 1 жовтня мінімальна оплата праці в провінції зросте на 65 центів і становитиме 16,50 долара за годину.
+Уряд Манітоби оголосив у вівторок, що з 1 жовтня мінімальна оплата праці в провінції становитиме 16,50 долара за годину. Підвищення — 65 центів. Його прив'язано до рівня інфляції, як вимагає закон, ухвалений 2023 року.
 
-Ставку прив'язано до рівня інфляції в провінції, як вимагає закон, ухвалений 2023 року. Міністр праці Деніел Моро (Daniel Moreau) повідомив на пресконференції у Вінніпезі, що мінімальну зарплату отримують близько 40 тисяч людей, переважно в роздрібній торгівлі та закладах харчування. За його словами, сім'ї й досі відчувають, як дорожчають продукти та оренда, тож зарплати мають іти в ногу з цінами.
+За словами міністра праці Деніела Моро (Daniel Moreau), мінімальну зарплату отримують близько 40 тисяч працівників, здебільшого в роздрібній торгівлі та закладах харчування. На пресконференції у Вінніпезі він пояснив, що родини й надалі відчувають зростання цін на продукти та оренду, а перегляд ставки допомагає зарплатам не відставати від цін.
 
-Торгові палати Манітоби (Manitoba Chambers of Commerce) зауважили, що малий бізнес візьме ці витрати на себе, але попросили в наступні роки повідомляти роботодавців раніше. За словами палат, багато компаній і так платять більше за мінімальну ставку, щоб залучити персонал. У Манітобі ставка лишиться нижчою, ніж у Британській Колумбії, але вищою, ніж у Саскачевані.
+Торгова палата Манітоби (Manitoba Chambers of Commerce) зауважила, що малий бізнес візьме додаткові витрати на себе. Вона просить уряд у наступні роки повідомляти роботодавців про зміни заздалегідь. Водночас багато членів палати й так платять більше за мінімум, щоб залучити персонал.
 
-Нову оплату роботодавці мають застосовувати до всіх годин, відпрацьованих з 1 жовтня, зокрема до годин студентів і працівників з неповною зайнятістю.
+Нова ставка діятиме для всіх відпрацьованих годин з 1 жовтня, зокрема для студентів і працівників на неповну ставку. У Манітобі мінімальна зарплата залишиться нижчою, ніж у Британській Колумбії, але вищою, ніж у Саскачевані.
 
-Judge: Accuracy: facts match the source. Minor shading: "Торгові палати Манітоби" renders a single organisation (Manitoba Chambers of Commerce) as plural "chambers"; "the group said" becomes "за словами палат". "Малий бізнес візьме ці витрати на себе" is OK. Source says "about 40,000 workers"; the post says "people", which is fine.
-Language: Several unnatural phrases. "Мінімальна оплата праці" and "мінімальна зарплата" are used interchangeably. "Мінімальну зарплату отримують" is clumsy. "Нижчою, ніж... вищою, ніж" is acceptable but "нижчою за" is more literary. "Лишиться" is colloquial. "Нову оплату... застосовувати до годин" is awkward and bureaucratic. "Працівників з неповною зайнятістю" is a calque; better "працівників, які працюють неповний день". "Іти в ногу з цінами" is fine. The Chambers of Commerce should be named in the singular, e.g. "Торгово-промислова палата Манітоби".
-Usefulness: Clear and complete on what changed and when. The headline is informative but generic and not about people. There is no explicit note of what it means for Ukrainian readers, such as workers or employers. Moderate padding with the business-group reaction.
+Judge: Accuracy: facts, numbers, names and dates match the source. Minor point: "Торгова палата Манітоби" is a loose rendering of Manitoba Chambers of Commerce (the source name is plural, "Chambers"; the usual Ukrainian is "Торгові палати Манітоби" or "Палата торгівлі"), which is a small naming slip. "Деніела Моро" is fine. Language: mostly natural. "сягне" in the headline is a bit loose for a planned increase. "візьме додаткові витрати на себе" is slightly calqued from "absorb"; "покриє" or "візьме на себе додаткові витрати" is more natural. "мінімальна оплата праці" and "мінімальна зарплата" are used interchangeably, which is acceptable. "на неповну ставку" is fine. "Водночас" is slightly off, since the source doesn't say this contrasts with the previous point. Usefulness: the post is clear and complete, but it is a plain rewrite of the source. The headline is generic and says nothing about people. The post doesn't spell out what it means for Ukrainian newcomers working in retail or food service, such as how much more they will earn per hour. It has no short practical line, and the last sentence about other provinces is vague. No padding or repetition.
 
 ### rcmp-deepfake
 
-**Шахраї з дипфейк-відео виманили в мешканців Метро Ванкувера 2,3 млн доларів**
+**У Великому Ванкувері 85 людей втратили $2,3 млн через шахраїв з дипфейк-відео**
 
-Канадська королівська кінна поліція (RCMP) попереджає про романтичні шахрайства, в яких зловмисники видають себе за інших людей за допомогою відео, створеного штучним інтелектом. Цього року про втрати повідомили 85 мешканців Метро Ванкувера. Загалом вони віддали шахраям 2,3 млн доларів.
+Канадська королівська кінна поліція (RCMP) попереджає мешканців Великого Ванкувера про романтичні шахрайства, у яких зловмисники видають себе за інших людей за допомогою відео, створеного штучним інтелектом. Цього року 85 людей у регіоні повідомили про втрати загалом на 2,3 млн доларів.
 
-Зазвичай аферисти знайомляться з жертвами в застосунках для знайомств або в соцмережах. Потім влаштовують короткі відеодзвінки, під час яких обличчя й голос підроблені. «Дзвінки виглядають справжніми, тому ці схеми й працюють», — каже сержантка Прія Сандху (Priya Sandhu) з відділу фінансових злочинів RCMP у Саррі (Surrey). Щойно жертва довіряє співрозмовнику, з'являється прохання про гроші: нібито на термінове лікування, через заблокований рахунок або для вигідної інвестиції.
+Здебільшого шахраї знайомляться із жертвою в застосунку для знайомств або в соцмережах. Потім вони проводять короткі відеодзвінки, під час яких обличчя і голос підмінює дипфейк. Коли довіра з'являється, починають просити гроші: нібито на лікування, через заблокований банківський рахунок або для вигідної інвестиції. «Дзвінки виглядають справжніми, і саме тому ці схеми так добре працюють», — каже сержантка Прія Сандху (Priya Sandhu) з підрозділу фінансових злочинів RCMP у Суррі (Surrey).
 
-Поліція називає тривожні ознаки: співрозмовник не може зустрітися наживо, дзвінок раптово уривається, коли його просять повернути голову, а ще він вимагає криптовалюту чи подарункові картки. Якщо ви вже надіслали гроші, негайно зверніться до банку, а також повідомте місцеву поліцію та Канадський антишахрайський центр (Canadian Anti-Fraud Centre).
+Поліція називає ознаки обману: співрозмовник не може зустрітися наживо, дзвінок раптово уривається, щойно попросити його повернути голову, або від вас вимагають криптовалюту чи подарункові картки. Якщо ви вже переказали гроші, негайно зверніться до банку, а потім повідомте місцеву поліцію та Канадський антишахрайський центр (Canadian Anti-Fraud Centre).
 
-Judge: Accuracy: the headline says scammers "виманили" the money, which is fine. But "Цього року про втрати повідомили 85 мешканців" and "віддали шахраям" are faithful. Minor slips: "Потім влаштовують" drops "in most cases", so it presents the pattern as universal. "Він вимагає" in the last paragraph also generalizes, because the source says "any request" and not a demand. The source says the sergeant said the calls are why the scams are "so effective"; "ці схеми й працюють" is a slight paraphrase of the quote, so it is not a literal quote. Language: mostly natural. "Аферисти" and "зловмисники" are used interchangeably, and "виглядають справжніми" is a bit calque-like. The quote rendering is loose. "Метро Ванкувера" is acceptable. Usefulness: clear, concrete headline and practical warning signs. The post has no separate "what to do" list, and the advice is folded into the last sentence. It doesn't say how people can report to the Anti-Fraud Centre. Could add what to do about the deepfake signs, for example asking someone to turn their head.
+Judge: Accuracy: "втратили" in the headline is slightly firmer than the source ("reported losing"), and it's fine, but "нібито на лікування" narrows "medical emergency" a bit. The source says "so far this year", and the post says "Цього року", which is acceptable. "Сержантка" is fine. Language: "Коли довіра з'являється" is slightly awkward (better "Коли довіра встановлена/з'являється довіра"); "підмінює дипфейк" is a bit clumsy; "вигідної інвестиції" adds "profitable", while the source says only "investment opportunity". "негайно зверніться до банку, а потім повідомте" adds the order "then", which the source doesn't state. Usefulness: the headline is concrete and clear, and the signs are useful. The post lacks a distinct "what to do" section, and the Ukrainian-community angle is missing, but it has no padding.
 
 ### ucc-mentorship
 
-**В Едмонтоні 120 наставників допомагатимуть новоприбулим українцям з роботою і житлом**
+**В Едмонтоні 120 волонтерів допомагатимуть новоприбулим українцям з роботою, житлом і документами**
 
-Провінційна рада Конгресу українців Канади (КУК) в Альберті запустила в Едмонтоні програму наставництва для тих, хто приїхав до Канади за програмою CUAET. Новоприбулим допомагатимуть 120 волонтерів. Більшість із них — українські канадці, які працюють у кваліфікованих робітничих професіях, медицині та інженерії.
+Альбертська провінційна рада Конгресу українців Канади (Ukrainian Canadian Congress, КУК) запустила в Едмонтоні програму менторства для українців, які приїхали до Канади за програмою CUAET. Вона поєднує новоприбулих зі 120 менторами.
 
-Наставник зустрічається зі своїм підопічним щонайменше двічі на місяць протягом шести місяців. Він допомагає шукати роботу, підтверджувати кваліфікацію, орендувати житло й заповнювати урядові форми. Програму фінансує приватний фонд Prairie Bridges Foundation із Калгарі: він виділив на неї 250 тисяч доларів на два роки.
+Усі наставники — волонтери. Здебільшого це канадські українці, які працюють у кваліфікованих робітничих професіях, медицині та інженерії. Наставник зустрічається з підопічним щонайменше двічі на місяць протягом шести місяців. Він допомагає шукати роботу, підтверджувати кваліфікацію, орендувати житло й заповнювати державні бланки.
 
-Координаторка програми Галина Мороз (Halyna Moroz) пояснює: багато хто приїхав із міцним фахом, але не знає, як тут усе влаштовано, і ніхто цього не розповідає. За її словами, наставник заощаджує місяці проб і помилок.
+Програму фінансує приватний фонд Prairie Bridges Foundation із Калгарі. Він виділив 250 тисяч доларів на два роки.
 
-Заявки від новоприбулих і від охочих стати наставниками приймають до 15 січня. Наступного року рада планує поширити програму й на Калгарі, якщо дозволить фінансування.
+Заявки від новоприбулих і від охочих стати менторами приймають до 15 січня. Координаторка програми Галина Мороз (Halyna Moroz) каже: «Багато хто приїхав із міцним фахом, але не знає, як тут усе працює, а їм ніхто цього не пояснює. Ментор заощаджує місяці спроб і помилок». Якщо вистачить коштів, наступного року програму розширять на Калгарі.
 
-Judge: Accuracy: facts match the source (120 mentors, twice a month for six months, $250,000 over two years, Jan 15, Calgary expansion). Minor issues: "доларів" without specifying that they are Canadian dollars (the source only says $, so this is faithful, but it is ambiguous). The headline says 120 mentors will help with "роботою і житлом", which narrows the scope (the source also lists credentials and forms), but it is not wrong. The source says "pairs newcomers with 120 mentors", and "Newcomers will be helped by 120 volunteers" is consistent. Language: mostly natural. "кваліфікованих робітничих професіях" is a slightly clumsy rendering of "trades" (better: "у різних ремеслах/ робітничих спеціальностях"). "новоприбулим" is acceptable. The indirect speech of the coordinator's quote loses the vividness of the direct quote; "підопічний" is fine. Usefulness: clear and concise, with a deadline. It lacks a "how to apply" pointer (the source gives none, so this is acceptable). The headline is concrete and about people. The post does not say that the program is for Edmonton residents only, but it does say "в Едмонтоні".
+Judge: Accuracy: "work in the trades" became "кваліфікованих робітничих професіях", which is a slight reinterpretation of "trades". "Prairie Bridges Foundation ... committed $250,000 over two years" is rendered as "виділив" (allocated), which is slightly different from "committed". The headline says 120 volunteers "допомагатимуть", which is fine. The source says "120 volunteer mentors", so the claim that all mentors are volunteers is OK. Language: "бланки" is a bit dated or russianism-tinged, and "формами/анкетами/документами" would be better. "новоприбулим" is acceptable. "Заощаджує місяці" is fine. The quote's "а їм ніхто цього не пояснює" is a slight rephrase of "nobody tells them" and is acceptable. The text says "Альбертська провінційна рада", which is clumsy; "Провінційна рада КУК в Альберті" would be better. The glossary form is used as required, with the English name added in brackets. Usefulness: clear and concrete, and it has a good headline. It lacks a how-to-apply contact or next step, but the source doesn't give one. It doesn't say the Calgary expansion depends on funding in a clunky way, and it handles this well. The January 15 deadline has no year, as in the source.
 
 ### ircc-cuaet-pr
 
-**Для українців з CUAET відкриють шлях до PR: до 10 000 заявок**
+**Українці з CUAET зможуть подати на постійне резидентство, але лише 10 000 заявок**
 
-Міністерство імміграції, біженців і громадянства Канади (IRCC) відкриє окремий шлях до постійного резидентства (PR) для українців, які приїхали за програмою CUAET. Про це відомство повідомило в четвер. Прийом заявок почнеться 2 березня.
+Міністерство імміграції, біженців і громадянства Канади (IRCC) відкриє новий шлях до постійного резидентства (PR) для українців, які приїхали за програмою CUAET. Про це відомство повідомило в четвер.
 
-Міністерство розгляне до 10 000 заявок. Щоб подати заявку, потрібно мати щонайменше рік роботи на повну ставку в Канаді, здобутої вже після приїзду за CUAET. Також слід підтвердити знання мови: не нижче CLB 5 з англійської або NCLC 5 з французької. До заявки можна додати членів родини, які перебувають у Канаді. Той, хто подається поза Квебеком, має також планувати жити поза Квебеком: ця провінція сама відбирає іммігрантів.
+Прийом заявок розпочнеться 2 березня. Міністерство прийме щонайбільше 10 000 заявок. Кандидатам потрібен щонайменше рік повної зайнятості в Канаді, набутий після приїзду за CUAET. Також треба скласти мовний тест: щонайменше 5 балів за канадським рівнем CLB з англійської або NCLC з французької. У заявку можна включити членів родини, які перебувають у Канаді. Тим, хто подається поза Квебеком, слід планувати оселитися за межами цієї провінції: вона сама відбирає іммігрантів.
 
-Конгрес українців Канади (КУК) вітає рішення, але вважає ліміт замалим. За даними організації, з 2022 року за CUAET приїхали понад 300 000 українців, а десятки тисяч досі мають тимчасовий статус. Посібник із подання заявки та перелік документів міністерство імміграції Канади оприлюднить за два тижні до старту.
+Конгрес українців Канади (Ukrainian Canadian Congress) вітає рішення, але вважає ліміт замалим. З 2022 року за CUAET приїхало понад 300 000 людей. За оцінкою організації, десятки тисяч із них досі мають тимчасовий статус.
 
-Judge: Accuracy: "розгляне до 10 000 заявок" slightly shifts the source's "accept up to 10,000 applications" (accept vs. review), a minor distortion. "Здобутої вже після приїзду" is fine. The source does not say "окремий шлях" (separate), but "new pathway" is covered. Language: "здобутої" agrees with "роботи" awkwardly (work experience gained, OK); "слід підтвердити знання мови" fine; "Той, хто подається" is slightly clumsy; "замалим" is colloquial; "Міністерство імміграції Канади" is used at first mention after the full name, which is fine. Usefulness: the headline is okay but is abstract and not about people. The post has no "what to do" guidance, such as checking eligibility or preparing a language test before March 2. It does not state which year March 2 falls in (the source gives no year). The final sentence is clear. Overall it is good, but not publishable unchanged.
+Міністерство імміграції Канади оприлюднить посібник із подання заявки та перелік потрібних документів за два тижні до відкриття прийому.
+
+Failed checks: facts: missing: CLB 5; form: title too long
+
+Judge: Accuracy: "5 балів за рівнем CLB" misstates CLB/NCLC 5, which is a language level, not points. The Ukrainian Canadian Congress is given with the English name in brackets instead of the glossary form (КУК). The source says the group "welcomed the announcement", but the post says "вітає рішення". The 300,000 figure is stated as plain fact, while the source's wording leaves it unclear who gave it. Language: "повної зайнятості" is a clumsy rendering of full-time work (better "повний робочий день"). "Новий шлях" and "Тим, хто подається" are slightly stiff. Usefulness: the post says what happened and gives the main conditions. The headline is clear, but "лише" adds an evaluative slant and it is not about people. It says nothing about what applicants should do now, such as the guide due two weeks before opening, and the final paragraph repeats the ministry's name.
 
 ### statcan-population
 
 **Населення Канади зростає найповільніше з 2020-го: тимчасових резидентів поменшало на 65 тисяч**
 
-Населення Канади у третьому кварталі зросло лише на 0,2 %. Для цього періоду це найнижчий приріст з 2020 року, повідомило Статистичне управління Канади (Statistics Canada). Станом на 1 жовтня в країні було 41,7 млн мешканців.
+Населення Канади в третьому кварталі зросло лише на 0,2 %. Для цього періоду це найповільніший приріст від 2020 року, повідомило Статистичне управління Канади (Statistics Canada). Станом на 1 жовтня в країні жили 41,7 млн людей.
 
-Зростання майже повністю забезпечили нові постійні резиденти. Кількість непостійних резидентів, до яких належать міжнародні студенти й тимчасові працівники, скоротилася на 65 тисяч. Це наслідок обмежень на видачу дозволів на навчання та змін у програмах тимчасової праці, які Оттава оголосила за останні два роки. Федеральний уряд хоче, щоб частка тимчасових резидентів у населенні зменшилася.
+Зростання майже повністю забезпечили нові постійні резиденти. Кількість тимчасових резидентів, зокрема міжнародних студентів та іноземних працівників, скоротилася на 65 тисяч. Це наслідок обмежень на видачу дозволів на навчання та змін у програмах тимчасової праці, які федеральний уряд запровадив за останні два роки. Оттава хоче, щоб частка тимчасових резидентів у населенні зменшилася.
 
-Найшвидше зростала Альберта — на 0,5 %. В Онтаріо та Британській Колумбії приріст був нижчим за 0,1 %. Економісти кажуть, що повільніше зростання може послабити тиск на орендну плату у великих містах, але водночас загострити нестачу працівників у медицині та будівництві.
+Серед провінцій найшвидше зростала Альберта — на 0,5 %. В Онтаріо та Британській Колумбії приріст був нижчим за 0,1 %. Економісти кажуть, що повільніше зростання може послабити тиск на орендну плату у великих містах. Водночас воно може поглибити нестачу працівників у медицині та будівництві.
 
-Judge: Accuracy: mostly faithful. "Lowest since 2020" distorts slightly: the source says slowest pace "for that period since 2020" (the headline drops the third-quarter qualifier and could read as a general record low). "Найвищий/найнижчий" claims are otherwise OK. Source says "the provinces" – Alberta fastest among provinces; the post says "найшвидше зростала Альберта", omitting that this refers to provinces (minor). The source says the decline "follows" the caps; the post asserts it is a "наслідок" (causal claim stronger than the source). "Менше 0,1 %" is rendered correctly. Language: generally natural. Small issues: "поменшало" in the headline is colloquial; "Федеральний уряд хоче, щоб частка... зменшилася" is slightly stiff; "послабити тиск на орендну плату" is a bit calqued (better: "знизити тиск на ринок оренди"); "нестачу працівників" is OK. The glossary name for Statistics Canada is used correctly. Usefulness: reports what happened, but does not explain why it matters to Ukrainians in Canada (e.g. those on temporary status, students, workers). No audience angle; the headline is informative but about statistics rather than people; no what-to-do. Padding is minimal.
+Judge: Accuracy: mostly faithful. Minor slips: "non-permanent residents" rendered as "тимчасові резиденти" (acceptable), but "most of the growth from new permanent residents" okay. Source says the caps were "announced" over two years, the post says "запровадив" (introduced) — a slight shift. "Станом на 1 жовтня в країні жили 41,7 млн" is fine. "Менше 0,1%" fine. Language: "Оттава" is the government metonym, but should be "Оттава" with clarity (source "Ottawa"); okay but the spelling normally "Оттава". "поменшало" in headline is colloquial; "найповільніше з 2020-го" loses "for that period/third quarter" nuance, so headline slightly overstates (it is the slowest Q3 since 2020, not slowest overall). "Приріст від 2020 року" is a calque-ish ("з 2020 року"). "Нестачу працівників" is fine. Usefulness: clear summary, but no explanation of what it means for Ukrainians in Canada (students, temporary workers, rents), no practical angle; the headline is abstract and not about people; the final paragraph is slightly dense. Glossary terms not required here as PR is not mentioned.
 
 ### akwesasne-policing
 
 **Річку й траси біля Аквесасне патрулюватимуть разом: угода на 12 млн доларів**
 
-Рада могавків Аквесасне (Mohawk Council of Akwesasne) і Провінційна поліція Онтаріо (OPP) уклали п'ятирічну угоду про поліцейську співпрацю на 12 млн доларів. Про це рада повідомила в понеділок.
+Рада могавків Аквесасне (Mohawk Council of Akwesasne) і Провінційна поліція Онтаріо (OPP) підписали п'ятирічну угоду про поліцейську службу на 12 млн доларів. Про це рада повідомила в понеділок.
 
-Поліцейська служба могавків Аквесасне (Akwesasne Mohawk Police Service) і OPP спільно патрулюватимуть річку та шосе поблизу громади, яка лежить на кордонах Онтаріо, Квебеку та штату Нью-Йорк. Гроші підуть також на новий відділ поліції на острові Корнволл (Cornwall Island) і навчання восьми нових поліцейських.
+Поліцейська служба могавків Аквесасне (Akwesasne Mohawk Police Service) і OPP спільно патрулюватимуть річку та шосе поблизу громади. Вона розкинулася на кордонах Онтаріо, Квебеку та штату Нью-Йорк. Гроші підуть також на нову поліцейську станцію на острові Корнволл (Cornwall Island) і навчання восьми нових поліцейських.
 
-Головна вождиня Лора Бенедикт (Laura Benedict) зазначила, що угода визнає поліцію могавків тими, хто першим реагує на події в громаді. «Наші поліцейські знають ці води й ці родини. Тепер вони матимуть ресурси для роботи», — сказала вона. У OPP уточнили, що влітку спільні патрулі зосередяться на боротьбі з контрабандою та безпеці на воді.
+Головна вождиня Лора Бенедикт (Laura Benedict) наголосила, що угода визнає: саме поліцейські могавків першими реагують на виклики в громаді. «Наші офіцери знають ці води й ці родини. Угода дає їм ресурси для роботи», — сказала вона.
 
-Judge: Accuracy: facts, numbers and names match the source. Minor: "Cornwall Island" rendered as "острів Корнволл" (the usual Ukrainian form would be Корнволл, so this is acceptable). "Grand Chief" as "Головна вождиня" is acceptable. The source says the OPP said patrols would focus on smuggling and boating safety "in the summer months"; the post says "влітку", which is fine. The source says "to the community", and the post's "Рада могавків Аквесасне" for Mohawk Council of Akwesasne is a reasonable rendering. Minor slip: the source says the money pays for training eight new officers, and the post follows it. The post says "Тепер вони матимуть ресурси" and the quote is faithful. The post renders "first responders" as "тими, хто першим реагує на події", which is slightly loose but fine. Language: mostly natural. "Поліцейська співпраця" and "відділ поліції" are slightly awkward, because "поліцейська дільниця" or "відділок" would be more natural for a station. "Головна вождиня" is slightly stiff. "Траси" in the headline vs "шосе" in the text is inconsistent. The headline's "уклали ... угоду про поліцейську співпрацю" adds "співпрацю" where the source says "policing agreement". Usefulness: it explains what happened, but says nothing about why it matters to Ukrainians in Canada. The headline is neutral and has no human angle. There is no context, such as why the border location matters. The English names in brackets are a heavy addition for a short item.
+В OPP уточнили, що спільні патрулі зосередяться на боротьбі з контрабандою та на безпеці на воді влітку.
+
+Judge: Accuracy: the facts match the source. Two small shifts: "Mohawk police are the first responders" became "першими реагують на виклики", which adds a little detail. "Boating safety in the summer months" became "безпека на воді влітку", which is fine. The source's "council said Monday" is rendered correctly.
+Language: mostly natural. "Вона розкинулася на кордонах" is awkward because the pronoun's referent is unclear (it could be read as the police service rather than the community). "Головна вождиня" is acceptable, but "Grand Chief" is usually "великий вождь/ґранд-вождиня", which is debatable. "Поліцейська служба могавків" is fine. "Угода дає їм ресурси для роботи" is fine. "Нові поліцейські" and "офіцери" are a mix of terms, though the latter is in the quote.
+Usefulness: the headline is concrete but is about the agreement and not about people. The post never explains why this matters to Ukrainians in Canada, and it has no context for readers who don't know Akwesasne. "Траси" in the headline is colloquial. The post is short and has no padding, but the audience relevance is weak.
 
 ### quebec-museum
 
-**У Монреалі відкриється оновлений музей сучасного мистецтва з виставкою харків'янки Катерини Лисенко**
+**Музей сучасного мистецтва Монреаля відкривається виставкою художниці з Харкова**
 
-Музей сучасного мистецтва Монреаля (Musée d'art contemporain de Montréal) у суботу знову відчиняє двері для відвідувачів. Ремонт будівлі на Place des Arts тривав чотири роки й коштував 40 млн доларів.
+Музей сучасного мистецтва Монреаля (Musée d'art contemporain de Montréal) у суботу знову відчиняє двері для відвідувачів. Реконструкція будівлі тривала чотири роки й коштувала 40 млн доларів. Першою виставкою стала ретроспектива художниці з Харкова Катерини Лисенко (Kateryna Lysenko), яка живе в Монреалі з 1998 року.
 
-Виставкова площа збільшилася на 2000 квадратних метрів. З'явилися новий вхід з боку вулиці Сент-Катрін (Sainte-Catherine) і безкоштовна громадська тераса. Першої неділі кожного місяця вхід до музею буде вільний.
+На виставці — 60 робіт. Серед них серія великих полотен, які Лисенко написала після поїздки до рідного міста 2023 року. Експозиція працюватиме до 12 квітня. На попередньому показі в четвер художниця сказала: «Я хотіла, щоб люди бачили Харків як місто світла, студентів і музики, а не лише як місце з новин».
 
-Першою в оновленому музеї покажуть виставку художниці Катерини Лисенко (Kateryna Lysenko). Вона народилася в Харкові, а з 1998 року живе в Монреалі. На виставці — 60 робіт, зокрема серія великих полотен, створених після поїздки до рідного міста у 2023 році.
+Музей на Place des Arts збільшив площу галерей на 2000 квадратних метрів. У ньому з'явилися новий вхід з боку вулиці Сент-Катрін (Sainte-Catherine) і безкоштовна тераса для всіх охочих. Першої неділі кожного місяця вхід до музею вільний.
 
-«Я хотіла, щоб люди бачили Харків як місто світла, студентів і музики, а не лише як місце з новин», — сказала Лисенко на попередньому показі в четвер.
-
-Виставка триватиме до 12 квітня.
-
-Judge: Accuracy: "Added 2,000 sq m of gallery space" became "виставкова площа збільшилася на 2000 кв. м". This is acceptable. "Харків'янка" in the headline is a slight stretch, since she has lived in Montreal since 1998. The "$40-million" figure is rendered as "40 млн доларів" with no mention of Canadian dollars. This is a minor point and it follows the source. "Відкриється" in the headline and "відчиняє" in the text are fine.
-Language: Fluent overall. "Вхід вільний" is fine. "Виставкова площа" is a slight reinterpretation of "gallery space". "Першою ... покажуть виставку" is slightly clumsy. "Сент-Катрін" is fine.
-Usefulness: Clear and concise, with a Ukrainian angle. It gives no practical info such as address, hours or ticket price beyond the free Sundays. The headline is long and tells readers little about the exhibition's meaning. The post does not connect the exhibition to the Kharkiv theme or explain why it matters to Ukrainians in Canada, apart from the quote. The date of the opening (Saturday) is given without a calendar date, but the source gives none either.
+Judge: Accuracy: facts match the source. Minor issues: "ретроспектива" is a stretch for "survey" (the source says survey, which is close to an overview); "$40-million" is rendered as "40 млн доларів" without saying they are Canadian dollars, though the source doesn't say either. Language: mostly natural. "знову відчиняє двері" is fine. "збільшив площу галерей на 2000 кв. м" is slightly clumsy because the source says "added 2,000 square metres of gallery space". "Сент-Катрін" is acceptable, though the usual Ukrainian form is "Сент-Кетрін" or "Сент-Катрін". "Вхід вільний" is fine. Usefulness: the headline is informative but not very gripping and has no quote or person-centred hook. The post never says why it matters to Ukrainians in Canada beyond the Kharkiv link. It leaves out the practical details of the free terrace and the free first Sundays, which are included, but gives no ticket prices or hours (not in the source). The structure is clear, and the order of the details could be better, with the practical information coming earlier.
 
 ### cra-ccb-tips
 
-**Подайте декларацію до 30 квітня, щоб не втратити допомогу на дітей**
+**Без декларації обох батьків допомога на дітей у Канаді зупиниться в липні**
 
-Агенція доходів Канади (CRA) нагадує: щоб без перерви отримувати канадську допомогу на дітей (CCB), обоє батьків мають подати податкову декларацію до 30 квітня. Це стосується й тих, хто минулого року не мав доходу.
+Агенція доходів Канади (CRA) нагадала родинам: щоб не втратити канадську допомогу на дітей (CCB), податкову декларацію потрібно подати до 30 квітня. Це стосується й тих, хто торік не мав доходу.
 
-Розмір допомоги щороку в липні перераховують за чистим доходом сім'ї за попередній рік. Якщо в CRA немає декларації від обох батьків, виплати припиняють у липні й відновлюють, щойно документ подадуть і опрацюють. Максимальна допомога на дитину до шести років нині становить 8157 доларів на рік.
+Розмір допомоги щороку в липні переглядають за чистим доходом родини за попередній рік. Якщо в CRA немає декларації від обох батьків, виплати припиняються й відновлюються лише після того, як декларацію подадуть і опрацюють. Максимальна допомога на дитину до шести років нині становить 8157 доларів на рік.
 
 Що можна зробити:
-• Якщо ви ще не оформили CCB, подайте заяву через особистий кабінет CRA My Account, коли отримаєте номер соціального страхування (SIN).
-• Заяву можна надіслати й поштою: заповніть форму RC66 разом із додатком RC66SCH, де запитують про статус резидента та доходи за межами Канади.
-• Якщо маєте невисокий дохід, подайте декларацію безплатно в громадській податковій клініці, де працюють волонтери.
-• Подайте декларації обох батьків завчасно й збережіть підтвердження, що їх прийняли.
+• Переконайтеся, що другий з батьків теж подав декларацію до 30 квітня, навіть із нульовим доходом, — інакше виплати CCB зупиняться.
+• Якщо ще не оформили допомогу, подайте заявку в особистому кабінеті CRA My Account після отримання номера соціального страхування (SIN).
+• Можна подати заявку й поштою: заповніть форму RC66 разом із RC66SCH, де питають про статус резидента та дохід за межами Канади.
+• Якщо дохід невисокий, зверніться до волонтерської податкової клініки у вашій громаді — там допоможуть із декларацією безкоштовно.
 
-Judge: Accuracy: the source says "2026 income tax return" filed by April 30, but the post omits the tax year. Source says "if CRA does not have a return for both parents" and "families must file"; the post says "обоє батьків мають подати", which is acceptable. The post says "Максимальна допомога на дитину до шести років" — the source says "maximum benefit for a child under six", so this is fine. The "відновлюють, щойно документ подадуть і опрацюють" is faithful. The "save confirmation" advice is general and safe. Minor: the source says "recalculated every July" (fine). The glossary is followed on first mention, though "канадська допомога на дітей (CCB)" appears in the lead in lowercase, which is fine. Language: mostly natural; "Агенція доходів Канади" is correct per glossary; "особистий кабінет CRA My Account" is acceptable; "безплатно" is acceptable; "нині" is fine; "Розмір допомоги ... перераховують" is okay but slightly bureaucratic; "Подайте декларації обох батьків завчасно" repeats the headline and the lead (padding). Usefulness: the headline is clear but generic, and does not name the people (newcomers or families). The step "apply after receiving SIN" is somewhat unclear for newcomers. The two filing tips partly repeat the lead. The community clinics tip is useful.
+Judge: Accuracy: the source says "2026 income tax return" and the post drops the year, which is a minor omission. The source says payments stop "until the return is filed and processed", and the post says payments "resume", which is a small inference. The advice to check that the other parent filed "до 30 квітня" matches the source. The "dохід за межами Канади" detail is correct. "Нагадала" and "торік" are fine. The source says the CRA "says" the maximum benefit is $8,157 "now", and the post states this without attribution, which is acceptable.
+Language: mostly natural. "Розмір допомоги щороку в липні переглядають" is a slightly awkward impersonal construction. "Канадська допомога на дітей (CCB)" is used in the glossary form, but the headline uses "допомога на дітей у Канаді" and the lead uses "канадську допомогу на дітей". The glossary form is "канадська допомога на дітей" and is used correctly on first mention in the lead. "Статус резидента" is acceptable. "Особистий кабінет CRA My Account" is fine.
+Usefulness: clear headline about the consequence for families. The "Що можна зробити" list partly repeats the body text. The first bullet says "переконайтеся, що другий з батьків", which is not accurate for single-parent families. The tax clinic bullet is supported by the source. The post omits that the clinics are free "for people with modest incomes", but it says this in the bullet. Overall it is useful but slightly repetitive.
 
 ### health-canada-recall-tips
 
-**У Канаді відкликали три партії дитячої суміші Maple Meadow через бактерію**
+**Три партії дитячої суміші Maple Meadow відкликали в Канаді через можливе забруднення бактерією Cronobacter**
 
-Міністерство охорони здоров'я Канади (Health Canada) попередило, що три партії сухої дитячої суміші Maple Meadow можуть містити бактерію Cronobacter. Йдеться про банки по 800 грамів із датою «найкраще до» у червні 2027 року. Їх продавали в продуктових магазинах і аптеках по всій країні. Коди партій надруковані на денці кожної банки.
+Міністерство охорони здоров'я Канади (Health Canada) попередило, що три партії сухої дитячої суміші Maple Meadow можуть бути заражені бактерією Cronobacter. Відкликані банки по 800 грамів продавали в продуктових крамницях і аптеках по всій країні. Термін придатності — до червня 2027 року. Коди партій надруковані на денці кожної банки.
 
-Про випадки захворювання поки не повідомляли. Інфекція Cronobacter трапляється рідко, але для немовлят вона може бути серйозною, особливо для недоношених і дітей з ослабленим імунітетом. Її ознаки — гарячка, відмова від їжі, незвичний плач і сильна млявість.
+Про захворювання не повідомлялося. Інфекція, яку спричиняє Cronobacter, трапляється рідко, але може бути небезпечною для новонароджених, передусім для недоношених дітей і малюків зі слабкою імунною системою. Симптоми: гарячка, малюк погано їсть, незвично плаче, дуже кволий.
 
-Годувати дітей відкликаною сумішшю не можна. Банку варто повернути до магазину, де її купили, і отримати гроші. Якщо після суміші в дитини з'явилися симптоми, одразу телефонуйте лікареві або на номер 811.
+Міністерство радить не годувати дітей відкликаною сумішшю та повернути її до крамниці, де її купили, — гроші повернуть. Якщо після суміші в дитини з'явилися симптоми, одразу телефонуйте лікареві або на номер 811.
 
 Що можна зробити:
-• Перегляньте суміш удома: на денці банки Maple Meadow на 800 г знайдіть код партії та дату «найкраще до». Якщо це червень 2027 року, не годуйте нею дитину.
-• Відкладіть таку банку окремо від інших продуктів, щоб її випадково не відкрили, і віднесіть до крамниці, де купували, по гроші.
-• Якщо дитина, яка пила цю суміш, занедужала, телефонуйте лікарю або на 811 і скажіть, що вона їла суміш Maple Meadow.
-• Не знаєте, чим годувати дитину замість відкликаної суміші, — запитайте лікаря або фармацевта.
+• Погляньте на денце банки Maple Meadow: там надруковано код партії, а на банці — термін придатності.
+• Відкладіть банку окремо від інших продуктів, щоб ніхто не приготував із неї суміш.
+• Віднесіть банку до крамниці, де її купили, — там мають повернути гроші.
+• Якщо після цієї суміші в малюка з'явилася гарячка, він погано їсть чи незвично плаче, зателефонуйте лікареві або на 811 і скажіть, що дитина пила відкликану суміш.
 
-Judge: Accuracy: the checklist says that if the best-before date is June 2027 the formula should not be fed. The source says the recall covers three specific lots, and it does not say every 800 g can dated June 2027 is affected. The post never tells readers to check the lot code against the Health Canada notice. "Скажіть, що вона їла суміш Maple Meadow" is a small addition, but it is harmless. The rest matches the source: three lots, 800 g, June 2027, no illnesses reported, the symptoms, the refund, and 811.
-Language: "Перегляньте суміш удома" is awkward. "Отримати гроші" and "по гроші" are colloquial. "Магазин" and "крамниця" are mixed in the same post. "Вона їла суміш" is wrong word choice, since a baby drinks formula ("пила"). "Повернути до магазину" would read better as "у магазин".
-Usefulness: it is clear and has a concrete headline. The "what to do" list repeats much of the body text. It also does not say clearly that the lot code must be matched against the notice.
+Failed checks: form: title too long
+
+Judge: Accuracy: "Термін придатності — до червня 2027" is a slight distortion of "best-before" (найкраще вжити до), which is not the same as expiry. Also "гроші повернуть" is stated more firmly than the source's "for a refund". The action list says "Погляньте на денце... а на банці — термін придатності", which is vague and doesn't say to check that the lot code matches the recalled lots. The post never says which lot codes are recalled, and the source doesn't give them either. It also doesn't say to check the best-before date. Language: mostly natural. "Про захворювання не повідомлялося" is a bit stiff, and "заражені" is slightly off for formula (better "забруднені"). "Малюк погано їсть" is fine. "Кволий" is okay. Usefulness: clear and practical. The headline is informative but not about people. The action list repeats the body text (padding). The advice to set the can aside is reasonable and safe. The phrase "скажіть, що дитина пила відкликану суміш" is a harmless addition.
 
 ### region-quebec-story
 
-**Суд Квебеку залишив обмеження на нові дозволи для субсидованих дитсадків**
+**Апеляційний суд Квебеку підтвердив ліміт на нові дозволи для субсидованих дитсадків**
 
-Апеляційний суд Квебеку (Quebec Court of Appeal) підтримав правило провінції, яке обмежує кількість нових дозволів для субсидованих дитячих садків до 2000 на рік. Коаліція батьківських організацій оскаржила це обмеження, але програла.
+Апеляційний суд Квебеку (Quebec Court of Appeal) залишив чинним правило, за яким провінція видає не більше 2000 нових дозволів на субсидовані дитячі садки на рік. Коаліція батьківських організацій оскаржувала цей ліміт, але суд її скаргу відхилив.
 
-Позивачі стверджували, що ліміт несправедливий щодо новоприбулих родин, які частіше стоять у черзі на місце. Троє суддів одностайно постановили, що провінція має право планувати розвиток мережі. Рішення оголосили в четвер. За даними міністерства у справах сімей, у черзі близько 33 тисяч дітей.
+Позивачі стверджували, що обмеження несправедливе щодо новоприбулих родин, які частіше стоять у списках очікування. Троє суддів одноголосно постановили, що провінція має право планувати розвиток мережі дитсадків. Рішення оголосили в четвер. За даними міністерства сім'ї Квебеку, у черзі на місце зараз близько 33 тисяч дітей.
 
-Адвокат коаліції Марк-Андре Трембле (Marc-André Tremblay) повідомив, що його клієнти розглядають можливість оскарження до Верховного суду Канади (Supreme Court of Canada). Подати скаргу можна протягом 60 днів.
+Адвокат коаліції Марк-Андре Трембле (Marc-André Tremblay) повідомив, що його клієнти розглядають оскарження у Верховному суді Канади. На це є 60 днів.
 
-Judge: Accuracy: "Позивачі" and "оскаржила" are fine, but the source says "rejecting a challenge", so this is faithful. Minor: "Подати скаргу можна протягом 60 днів" states the deadline as a general fact; the source only says the lawyer is considering an appeal within the 60-day deadline (small distortion, the start of the period isn't given). "Subsidized daycare permits" is rendered correctly. Language: mostly natural. "стоять у черзі на місце" is slightly awkward; "у черзі близько 33 тисяч дітей" is better as "на listі очікування" (the source says waiting list, so "у списку очікування" would be more accurate). "Залишив обмеження" in the headline is a bit loose for "upheld"; "підтримав/визнав законним" is better. Usefulness: the headline is dry and not about people. The post has no explanation of why it matters to Ukrainian newcomers in Canada (the source mentions newcomer families are more likely to be on waiting lists, but the post doesn't connect this to the audience). No practical context. The "Рішення оголосили в четвер" sentence is placed oddly between other facts.
+Judge: Accuracy: facts match (2,000 cap, 3-0, Thursday, 33,000, lawyer, 60 days). Minor: "розглядають оскарження" is fine, but "Families Ministry" rendered as "міністерство сім'ї Квебеку" adds "Квебеку" (reasonable inference, minor). "Позивачі" is slightly off for an appeal (appellants = апелянти), and "скаргу відхилив" is okay. "Одноголосно" is a fair rendering of 3-0. "Зараз" added for the waiting list, not in source. Language: mostly natural; "у черзі на місце", "залишив чинним" fine; "Позивачі" is a wrong legal term in an appeal; "Коаліція батьківських організацій" ok. The 60-day deadline sentence "На це є 60 днів" is vague — it doesn't say from when. Usefulness: headline is dry and institutional, not about people. The post doesn't explain what it means for newcomer families in Canada, and it has no practical next step. It reports the facts clearly and has no padding."
 
 ### whole-story
 
-**У Вінніпезі закривають вечірні курси англійської, куди ходять близько 300 українців**
+**У Вінніпезі закриють вечірні курси англійської: близько 300 українців шукатимуть альтернативу**
 
-Агенція Prairie Welcome Centre у Вінніпезі припинить вечірні курси англійської 31 березня. Федеральні кошти на підтримку новоприбулих тепер розподіляють інакше, і грант агенції цього року скоротився на 18%. Денні курси та семінари з пошуку роботи триватимуть.
+Організація Prairie Welcome Centre, яка допомагає новоприбулим у Вінніпезі, припиняє вечірні курси англійської з 31 березня. Після зміни порядку розподілу федеральних коштів її грант цього року скоротили на 18 %. Денні заняття та семінари з пошуку роботи тривають.
 
-Торік агенція допомагала приблизно 2400 новоприбулим. Близько 1100 із них приїхали з України за програмою CUAET, і приблизно 300 з цих українців ходять саме на вечірні заняття. Виконавча директорка агенції Лена Гарт (Lena Hart) каже, що на вечірні курси записувалися переважно ті, хто працює вдень. «Це люди з двома роботами й дітьми вдома. Саме їх ми втратимо», — сказала вона.
+Торік агенція допомагала близько 2400 новоприбулим. Приблизно 1100 із них приїхали з України за програмою CUAET, а близько 300 українців ходять саме на вечірні курси. Виконавча директорка Лена Гарт (Lena Hart) пояснює, що вечорами вчаться переважно ті, хто працює вдень. «Це люди, які мають по дві роботи й дітей удома. Саме їх ми втратимо», — сказала вона.
 
-Студенти мають два варіанти. Можна перейти на онлайн-курс від провінції, який починається 7 квітня. Реєстрація на нього відкривається 3 березня. Або можна попросити внести себе до списку очікування на денні групи.
+Постраждалі студенти можуть перейти на онлайн-курс, який проводить провінція. Він стартує 7 квітня, а реєстрація відкриється 3 березня. Інший варіант — записатися до списку очікування на денні групи.
 
-Judge: Accuracy: the headline and body say about 300 Ukrainians attend the evening classes. The source says about 300 of the 1,100 CUAET arrivals attend them. That is nearly the same, but it assumes all CUAET arrivals are Ukrainians. The source doesn't say that, and it doesn't give the total number of evening students. Other facts (31 March, 18%, 2,400, 1,100, 7 April, 3 March, the quote) match. The post omits that the grant cut is the reason, but it does state the cut. "Федеральні кошти ... розподіляють інакше" is fine. Language: mostly natural. Minor issues: "новоприбулим" used as a noun is slightly clumsy. "Студенти" is acceptable. "внести себе до списку очікування" is a bit bureaucratic. "курси англійської" would read better as "курси англійської мови". The glossary term is used correctly, but "програмою CUAET" is the glossary form, so it is fine. Usefulness: clear and useful, with the options and dates. It lacks a "what to do" list, and the headline is somewhat dry. Most of the post is solid and not padded.
+Judge: Minor date slip: the source says the classes will end on March 31, but "з 31 березня" implies they stop starting that day. All other facts match: 18%, 2,400, 1,100, about 300, April 7, March 3, the quote and the glossary form. The Ukrainian is natural, and "Постраждалі студенти" is slightly stiff. The post is useful and concrete, and it gives the alternatives with their dates. The headline is accurate and about people. It does not say that registration for the daytime waiting list or the online class has to be done on your own initiative, and it has no source-supported contact details.
 
