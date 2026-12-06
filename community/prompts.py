@@ -512,7 +512,10 @@ Post:
 SHORTEN_TITLE = """Shorten this Ukrainian news headline to at most {words} words. Keep the key fact and the meaning, \
 use natural literary Ukrainian. Keep what makes it gripping (who is affected, the concrete example, what an \
 unfamiliar name is: "the company building the high-speed rail", not just its brand); cut institutional wording \
-first. No clickbait. Reply with the headline only.
+first. An unfamiliar brand may go, its description must stay (e.g. «Компанія Alto, що будує швидкісну залізницю \
+Торонто — Квебек, просить доступу до приватних земель на сході Онтаріо» → «Компанія, що будує швидкісну \
+залізницю, просить доступу до приватних земель в Онтаріо»). One sentence, no lead-in before a colon. No clickbait. \
+Reply with the headline only.
 
 Headline: {title}
 """
