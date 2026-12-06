@@ -23,9 +23,10 @@ from .ai import TRACE, Blocked, take_trace
 EVAL_DIR = os.path.join(HERE, "evals")
 SCHEMA_JUDGE = {"type": "object", "properties": {
     "accuracy": {"type": "integer"}, "language": {"type": "integer"}, "usefulness": {"type": "integer"},
-    "notes": {"type": "string"}}, "required": ["accuracy", "language", "usefulness"]}
+    "headline": {"type": "integer"}, "notes": {"type": "string"}},
+    "required": ["accuracy", "language", "usefulness", "headline"]}
 CHECKS = ("facts", "glossary", "people", "names_kept", "language", "form", "reviewer", "grounded")
-JUDGED = ("accuracy", "language", "usefulness")
+JUDGED = ("accuracy", "language", "usefulness", "headline")
 
 
 def normalize(text):

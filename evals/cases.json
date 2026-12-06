@@ -394,6 +394,40 @@
     ],
     "avoid": []
    }
+  },
+  {
+   "id": "headline-key-idea",
+   "mode": "tips",
+   "source": "Test Wire",
+   "region": "Ontario",
+   "title": "'I don't want your $2,000': Grey County farmers get new land-access letters from Northline",
+   "summary": "A residents' group says some owners are offered up to $8,000 to let surveyors on their land.",
+   "article": "A new round of letters is arriving in the mailboxes of Grey County property owners, asking them to let Northline survey crews onto their land for the proposed Owen Sound-Toronto passenger rail line.\n\nNorthline, the federal company created to plan and build the line, says the field studies are needed to choose a route. The letters offer owners $2,000 for access.\n\nStop the Northline Route, a residents' group opposed to the project, says some owners have been offered as much as $8,000. 'I don't want your $2,000. This farm has been in my family for 110 years,' said Ruth Kimball, who farms near Markdale and has not signed.\n\nNorthline said owners can refuse, and that surveys will not happen without written permission. Owners with questions can call the company's land office.",
+   "expect": {
+    "facts": [
+     [
+      "2 ?000"
+     ],
+     [
+      "8 ?000"
+     ],
+     [
+      "110"
+     ]
+    ],
+    "people": [
+     "Ruth Kimball"
+    ],
+    "keep": [
+     "Northline"
+    ],
+    "avoid": [
+     "Northline, яке",
+     "Northline, що",
+     "Це державна компанія",
+     "Це федеральна компанія"
+    ]
+   }
   }
  ]
 }

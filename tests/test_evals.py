@@ -69,7 +69,7 @@ class Checks(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d, \
                 mock.patch.object(evals, "EVAL_DIR", d), \
                 mock.patch.object(evals, "write_news", return_value=fake_post), \
-                mock.patch.object(evals, "judge", return_value={"accuracy": 5, "language": 5, "usefulness": 4,
+                mock.patch.object(evals, "judge", return_value={"accuracy": 5, "language": 5, "usefulness": 4, "headline": 4,
                                                                 "notes": ""}), \
                 mock.patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": ""}):
             with open(os.path.join(d, "cases.json"), "w", encoding="utf-8") as f:

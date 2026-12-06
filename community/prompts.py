@@ -300,7 +300,8 @@ Check:
 4. No remarks about the writing or the sources ("розповідаємо", "не вдалося з'ясувати", "джерело не уточнює"),
    no forced moral at the end.
 5. Complete: nothing cut off mid-sentence; the title and teaser match the body; the title has at most 12 words.
-6. Language: natural literary Ukrainian, no russianisms, calques, wrong word choice or broken words.
+6. Language: natural literary Ukrainian, no russianisms, calques, wrong word choice or broken words; a brand
+   name agrees with what it is («компанія Alto — вона», never «Alto, яке»); no name introduced twice.
 7. Headline (for news and "Варто знати"): it states the article's key idea (the tension, the stakes, the human
    reaction that made it news), not a neutral summary of the procedure; a reader who never heard of the story
    understands it at a glance. A
@@ -508,6 +509,10 @@ automated evaluation. Read the source text (given above) and the post, then scor
   surzhyk, wrong word choice or English sentence structure (5 = publication-ready; 1 = reads like a machine translation)
 - usefulness: tells this audience what happened and why it matters to them, clearly and without padding or
   repetition, under a headline that makes them want to read (concrete, about people, never misleading)
+- headline: states the article's key idea (the tension, stakes or human reaction that made it news), not a
+  neutral summary of a procedure; one sentence of at most 12 words; an unfamiliar company or program name is
+  described ("the company building the rail line"), not left bare; true to the source
+  (5 = a reader gets the story at a glance and wants to read; 3 = correct but flat; 1 = misleading or confusing)
 
 A "Що можна зробити" (what to do) list may add general, widely accepted advice that isn't in the source: judge it
 for being correct and safe in Canada, and count any invented specific (a website section or list, a menu path,
