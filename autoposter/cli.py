@@ -214,6 +214,7 @@ def cmd_compare(urls, mode="news"):
         if not article:
             print(f"Can't read {url}")
             continue
+        print(f"ARTICLE {url}: {len(article)} characters; starts: {article[:600]!r}")
         it = {"url": url, "title": page_title(url), "summary": "", "source": outlet_name(url), "region": "Canada",
               "community": any(w.lower() in f"{url} {page_title(url)}".lower() for w in config.COMMUNITY_WORDS)}
         article, _ = more_coverage(it, article)

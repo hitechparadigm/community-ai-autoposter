@@ -246,6 +246,7 @@ def fetch_page(url, limit=6000):
         print(f"Could not fetch article: {e}")
         return "", ""
     image = _find_image(page, url)
+    embedded = _embedded_text(page)  # many news sites (CTV, Global…) draw the article with scripts
     page = re.sub(r"(?is)<(script|style|noscript|nav|header|footer)[^>]*>.*?</\1>", " ", page)
     for tag in ("article", "main"):  # prefer the main content area when the page marks it
         m = re.search(rf"(?is)<{tag}\b[^>]*>(.*)</{tag}>", page)
@@ -254,7 +255,35 @@ def fetch_page(url, limit=6000):
             break
     paras = [_clean(p, 2000) for p in re.findall(r"(?is)<p[^>]*>(.*?)</p>", page)]
     text = "\n".join(p for p in paras if len(p) > 60)
+    if len(embedded) > len(text):
+        text = embedded
     return text[:limit], image
+
+
+def _embedded_text(page):
+    """Article text a page carries as data for its scripts: schema.org "articleBody", or the paragraphs of an Arc
+    XP page (CTV) in Fusion.globalContent. The page shows them with JavaScript, so the HTML has no <p> text."""
+    best = ""
+    for block in re.findall(r'(?is)<script[^>]+type="application/ld\+json"[^>]*>(.*?)</script>', page):
+        for m in re.finditer(r'"articleBody"\s*:\s*"((?:[^"\\]|\\.)*)"', block):
+            try:
+                body = json.loads(f'"{m.group(1)}"')
+            except ValueError:
+                continue
+            if len(body) > len(best):
+                best = body
+    m = re.search(r"Fusion\.globalContent\s*=\s*(\{.*?\});\s*Fusion\.", page, re.S)
+    if m:
+        try:
+            content = json.loads(m.group(1))
+            paras = [_clean(e.get("content", ""), 3000) for e in content.get("content_elements", [])
+                     if e.get("type") in ("text", "header") and e.get("content")]
+            text = "\n".join(p for p in paras if p)
+            if len(text) > len(best):
+                best = text
+        except ValueError:
+            pass
+    return best.strip()
 
 
 def fetch_article(url, limit=6000):

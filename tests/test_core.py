@@ -598,3 +598,10 @@ def test_hashtags_close_the_post():
     from autoposter.channels import format_post
     text = format_post("Заголовок", "Текст.", "CTV News", "https://x.ca/a", hashtags="#Канада #Онтаріо")
     assert text.endswith("#Канада #Онтаріо")
+
+
+def test_articles_drawn_by_scripts_are_read():
+    from autoposter.sources import _embedded_text
+    page = ('<script type="application/ld+json">{"@type":"NewsArticle","articleBody":"One homeowner was offered '
+            '$1,500. \\"I don\'t need your $1,500,\\" she said."}</script>')
+    assert "$1,500" in _embedded_text(page) and '"I don' in _embedded_text(page)
