@@ -57,6 +57,13 @@ mention Canada (`REGIONS_NEED_CANADA`), and the story picker is told the same.
   central claim) stop the draft from being sent at all, **majors** are shown to the editors, **minors** are fixed
   quietly. Output that comes back cut off or garbled is rejected and regenerated. A Ukrainian style guide (no
   russianisms or calques, Canadian terminology, typography) is part of every prompt.
+- **Written like a newsroom.** Before anything is written, a desk-editor step makes the editor's brief: the
+  story's key idea (the tension, stakes or human reaction that made it news), an honest angle for the readers (or
+  none), the lede, the order, the quote that carries it, what's next, and whether it deserves a short or a full
+  post. The writer writes to the brief, a headline editor writes three headlines from its key idea and keeps the
+  best, and the reviewer checks the headline and opening tell that story. Headline rules live in one place
+  (`HEADLINE_RULES`). Measured on the evaluation set (same code, with and without the brief): headline 3.08 → 3.25,
+  story 3.25 → 3.42, usefulness 3.58 → 3.67, language 4.00 → 4.08 (judge, out of 5), about 3 cents more per post.
 - **Facts checked by code, not only by a model.** A model reviewing a model shares its blind spots, so each fact
   about the story must come with the source sentence that says it, and plain code checks that the sentence really
   is in the source. Unbacked facts go back to the fixer; when most of them are unbacked, the post isn't telling
