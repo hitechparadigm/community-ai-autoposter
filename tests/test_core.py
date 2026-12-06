@@ -552,3 +552,12 @@ def test_news_from_abroad_needs_a_canadian_angle():
             mock.patch.object(sources, "http", lambda *a, **k: rss.encode()):
         items = sources.fetch_news({})
     assert [i["url"] for i in items] == ["https://u.ua/2"]
+
+
+def test_merge_keeps_a_draft_this_run_rewrote():
+    from autoposter.core import merge_state
+    base = {"pending": {"a": {"text": "old"}, "b": {"text": "x"}}, "seen": {}}
+    ours = {"pending": {"a": {"text": "new"}, "b": {"text": "x"}}, "seen": {}}
+    theirs = {"pending": {"a": {"text": "old"}}, "seen": {}}   # the other run published b
+    out = merge_state(base, ours, theirs)
+    assert out["pending"] == {"a": {"text": "new"}}

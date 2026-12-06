@@ -120,6 +120,8 @@ def merge_state(base, ours, theirs):
     for did, d in ours.get("pending", {}).items():
         if did not in base.get("pending", {}):
             out["pending"][did] = d            # we added a draft
+        elif d != base["pending"][did] and did in out["pending"]:
+            out["pending"][did] = d            # we changed it (rewritten, marked as publishing): ours is newer
     for did in base.get("pending", {}):
         if did not in ours.get("pending", {}):
             out["pending"].pop(did, None)      # we published, skipped or expired it
