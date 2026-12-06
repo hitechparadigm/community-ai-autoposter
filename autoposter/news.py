@@ -311,6 +311,10 @@ def cmd_draft(mode="news"):
         f"[{i}] {'[UKRAINIAN COMMUNITY] ' if it.get('community') else ''}({it['region']}, {it['source']}) "
         f"{it['title']} — {it['summary'][:120]}" for i, it in enumerate(items))
     pick_prompt = TIPS_PICK_PROMPT if tips else PICK_PROMPT
+    covered = recent_stories(s)
+    if covered:  # another outlet's article about a story we already drafted is not a new story
+        listing += ("\n\nALREADY COVERED in the last days (never pick another item about these stories unless it "
+                    "reports a major new development):\n" + "\n".join(f"- {c}" for c in covered))
     # a couple of spare picks, in case an article can't be read
     picks = parse_picks(ask_claude(pick_prompt.format(n=config.DRAFTS_PER_RUN + 2, items=listing),
                                    schema=SCHEMA_IDS, fast=True))
@@ -327,6 +331,17 @@ def cmd_draft(mode="news"):
         if 0 <= i < len(items) and _draft_item(s, items[i], stamp, mode):
             sent += 1
     save_state(s)
+
+
+def recent_stories(s, days=3):
+    """Titles of the stories drafted in the last few days (waiting, published, skipped or held), so the picker
+    doesn't offer the same event again from another outlet (the Moncton festival came twice)."""
+    since = (now() - timedelta(days=days)).isoformat()
+    titles = [e.get("title", "") for e in s.get("learn", [])
+              if e.get("t", "") >= since and e.get("event") in ("published", "skipped", "held")]
+    titles += [(d.get("card_spec") or {}).get("title", "") for d in s.get("pending", {}).values()
+               if d.get("created", "") >= since]
+    return list(dict.fromkeys(t for t in titles if t))[-40:]
 
 
 def _digest_ids(digest, items):

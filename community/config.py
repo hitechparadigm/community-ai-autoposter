@@ -90,8 +90,8 @@ KIND_NAMES = {"news": "новин", "tips": "«Варто знати»", "digest
 
 # News sources: (display name, RSS/Atom feed URL, region)
 # If a feed stops working, the run log shows "FEED ERROR" and the rest still run.
-# National Post isn't here: its feeds don't return a readable feed to automated requests.
-# Its sister Postmedia papers below (Vancouver Sun, Calgary Herald, ...) work.
+# National Post, Vancouver Sun, Calgary Herald, Edmonton Journal and Ottawa Citizen aren't here: since December
+# 2026 their feeds answer automated requests with a browser check instead of a feed. Toronto Sun still works.
 FEEDS = [
     # National
     ("CTV News", "https://www.ctvnews.ca/arc/outboundfeeds/rss/category/canada/?outputType=xml", "Canada"),
@@ -104,7 +104,6 @@ FEEDS = [
     ("CTV News Vancouver", "https://www.ctvnews.ca/arc/outboundfeeds/rss/category/vancouver/?outputType=xml", "British Columbia"),
     ("CBC British Columbia", "https://www.cbc.ca/webfeed/rss/rss-canada-britishcolumbia", "British Columbia"),
     ("Global News BC", "https://globalnews.ca/bc/feed/", "British Columbia"),
-    ("Vancouver Sun", "https://vancouversun.com/feed/", "British Columbia"),
     # Alberta
     ("CTV News Calgary", "https://www.ctvnews.ca/arc/outboundfeeds/rss/category/calgary/?outputType=xml", "Alberta"),
     ("CTV News Edmonton", "https://www.ctvnews.ca/arc/outboundfeeds/rss/category/edmonton/?outputType=xml", "Alberta"),
@@ -112,8 +111,6 @@ FEEDS = [
     ("CBC Edmonton", "https://www.cbc.ca/webfeed/rss/rss-canada-edmonton", "Alberta"),
     ("Global News Calgary", "https://globalnews.ca/calgary/feed/", "Alberta"),
     ("Global News Edmonton", "https://globalnews.ca/edmonton/feed/", "Alberta"),
-    ("Calgary Herald", "https://calgaryherald.com/feed/", "Alberta"),
-    ("Edmonton Journal", "https://edmontonjournal.com/feed/", "Alberta"),
     # Saskatchewan
     ("CTV News Regina", "https://www.ctvnews.ca/arc/outboundfeeds/rss/category/regina/?outputType=xml", "Saskatchewan"),
     ("CTV News Saskatoon", "https://www.ctvnews.ca/arc/outboundfeeds/rss/category/saskatoon/?outputType=xml", "Saskatchewan"),
@@ -131,7 +128,6 @@ FEEDS = [
     ("CBC Ottawa", "https://www.cbc.ca/webfeed/rss/rss-canada-ottawa", "Ontario"),
     ("Global News Toronto", "https://globalnews.ca/toronto/feed/", "Ontario"),
     ("Global News Ottawa", "https://globalnews.ca/ottawa/feed/", "Ontario"),
-    ("Ottawa Citizen", "https://ottawacitizen.com/feed/", "Ontario"),
     ("Toronto Sun", "https://torontosun.com/feed/", "Ontario"),
     # Quebec
     ("CTV News Montreal", "https://www.ctvnews.ca/arc/outboundfeeds/rss/category/montreal/?outputType=xml", "Quebec"),

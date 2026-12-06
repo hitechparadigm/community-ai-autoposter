@@ -621,3 +621,13 @@ def test_merge_keeps_what_this_run_changed_in_other_keys():
     theirs = {"pending": {}, "seen": {}, "update_gaps": {}}
     out = merge_state(base, ours, theirs)
     assert out["update_gaps"] == {"2026-12-06": 2} and out["schedule_failed"] == {"news x": 1}
+
+
+def test_recent_stories_are_offered_to_the_picker():
+    from autoposter import news
+    from autoposter.core import now
+    t = now().isoformat()
+    s = {"learn": [{"t": t, "event": "published", "title": "Christmas festival in Moncton raises money"},
+                   {"t": "2020-01-01", "event": "published", "title": "Old story"}],
+         "pending": {"x": {"created": t, "card_spec": {"title": "Alto offers landowners money"}}}}
+    assert news.recent_stories(s) == ["Christmas festival in Moncton raises money", "Alto offers landowners money"]
