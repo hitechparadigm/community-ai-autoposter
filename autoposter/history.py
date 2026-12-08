@@ -57,6 +57,10 @@ def _write_history(topic, source, article, opening, header, source_name, url, s,
         learn(s, "held", None, topic, kind=kind, reason=str(e)[:300], trace=take_trace())
         alert(f"Чернетку не надіслано (перевірка не пропустила): {topic[:200]}\n{e}\n{url}", key=f"blocked {url}")
         return False
+    from .news import headline  # the same headline editor as news: plain Ukrainian, a named subject, the key idea
+    better = headline({"title": post["title"], "body": post["teaser"] + "\n\n" + post["body"]}, topic, article)
+    if better:
+        post["title"] = better
     credit = source_name
     if not image:  # the source has no usable photo: look for a freely licensed one
         image = commons_image(query)

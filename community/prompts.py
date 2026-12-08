@@ -101,6 +101,15 @@ never left bare. A short quote is fine when it carries the story. Every word tru
 claim the source doesn't make (if only some people refuse, "дехто", not everyone), no exclamation mark, no lead-in \
 before a colon that blurs who does what. A question is fine when it is the real question the story raises (not a \
 teaser whose answer the post doesn't give).
+It must sound like a Ukrainian editor wrote it, not like a translation. Write it the way you would say the news to \
+a friend: the subject first (a named person, place or group), then what they did or what happened. Never build it on \
+a relative clause («Засновник Принс-Альберта, якого затьмарив місіонер», «X, який…», «Y, що…»), never hide who it \
+is about behind a riddle or a role («засновник», «чоловік», «місто»), never hang a speculative question on a \
+politician («Чи стане це початком кінця для X?»), never calque English word order or idioms («забирає в родин \
+пільгу заради…»). Read it aloud: if it sounds stiff, odd or needs a second reading, rewrite it plainly.
+Not «Засновник Принс-Альберта, якого затьмарив місіонер» but «Джеймс Ісбістер першим оселився в Принс-Альберті, \
+але засновником назвали місіонера»; not «Чи поразка консерваторів у Брантфорд-Брант стане початком кінця для \
+Пуальєвра?» but «Консерватори ризикують утратити Брантфорд-Брант на довиборах».
 The editor's models (their spirit, in Ukrainian): «"I Don't Need Your $1,500": Ontario Landowners Push Back Against \
 Alto»; «Canada Wants Faster Trains. Ontario Landowners Want Answers.»; «Canada's high-speed rail project: what about \
 the people whose land stands in its path?»; «Your Land, Their Railway». They name the people, the stakes and the \
@@ -722,7 +731,8 @@ The desk editor's key idea for this story: {key_idea}
 The original headline: «{original}»
 
 Write three different headlines that state the key idea ("candidates"), then copy the one a busy reader would
-understand at a glance and want to open as "best". "key_idea": the idea you wrote them for (one English sentence).
+understand at a glance and want to open as "best". Prefer the plainest of the three: natural Ukrainian word order,
+a named subject and a verb, nothing that reads like a translation or a riddle. "key_idea": the idea you wrote them for (one English sentence).
 
 Post:
 {post}
