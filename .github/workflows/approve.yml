@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       draft:
-        description: "Optional: publish this waiting draft now (its id or part of its link), e.g. when taps don't arrive"
+        description: "Optional: publish this waiting draft now (its id or part of its link), e.g. when taps don't arrive; or \"buttons\" to get a Publish button for every waiting draft"
         required: false
 
 permissions:

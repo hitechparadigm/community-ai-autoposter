@@ -307,7 +307,10 @@ def main(argv=None):
             cmd_draft(mode)
     elif cmd == "approve":
         match = os.environ.get("PUBLISH_DRAFT", "").strip()
-        if match:  # publish this waiting draft (id or part of its link), then read taps as usual
+        if match == "buttons":  # send approvers a Publish button for every waiting draft
+            from .approval import ask_to_tap_again
+            ask_to_tap_again(load_state(), 0)
+        elif match:  # publish this waiting draft (id or part of its link), then read taps as usual
             from .approval import cmd_publish
             cmd_publish(match)
         cmd_approve()

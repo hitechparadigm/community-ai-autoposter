@@ -321,8 +321,8 @@ def ask_to_tap_again(s, missing):
         first = re.sub(r"<[^>]+>", "", bold.group(1) if bold else text.strip().split("\n")[0])
         return html.unescape(first).strip()[:60] or "?"
     keyboard = {"inline_keyboard": [[{"text": "✅ " + title(d), "callback_data": f"pub:{did}"}] for _, did, d in waiting]}
-    text = (f"⚠️ {missing} натискань/повідомлень забрала інша програма з токеном бота, тож вони могли не дійти. "
-            "Якщо ви натискали Publish, натисніть ще раз тут:")
+    text = "Чернетки, що чекають. Натисніть, щоб опублікувати:" if not missing else (f"⚠️ {missing} натискань/повідомлень забрала інша програма з токеном бота, тож вони могли не дійти. "
+            "Якщо ви натискали Publish, натисніть ще раз тут:"))
     for admin in ADMIN_IDS:
         try:
             tg("sendMessage", chat_id=admin, text=text, reply_markup=keyboard)
