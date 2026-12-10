@@ -283,6 +283,8 @@ def cmd_approve():
         alert(f"{missing} оновлень Telegram (натискання, 👍, відповіді) прочитала інша програма з токеном цього бота, "
               "тому вони не дійшли. Відкличте токен у @BotFather (/mybots → API Token → Revoke) і оновіть секрет "
               "TELEGRAM_BOT_TOKEN на GitHub.", key="missing updates")
+    if updates and s["tg_offset"] and updates[0]["update_id"] - s["tg_offset"] >= 2:
+        ask_to_tap_again(s, updates[0]["update_id"] - s["tg_offset"])
     if updates:
         print(f"{len(updates)} update(s) from {s['tg_offset']}: " + ", ".join(
             f"{u['update_id']} " + "/".join(k for k in u if k != "update_id") for u in updates))
@@ -305,6 +307,27 @@ def cmd_approve():
     _auto_publish_and_expire(s)
     if resend_drafts(s):  # an approver who missed a draft (a dropped connection) gets it now
         save_state(s)
+
+
+def ask_to_tap_again(s, missing):
+    """Another program read some updates, and with them, probably, Publish taps. The approvers get one message
+    with a Publish button for each draft still waiting (newest first), so a lost tap costs one more tap."""
+    waiting = sorted(((d.get("created", ""), did, d) for did, d in s["pending"].items()), reverse=True)[:8]
+    if not waiting:
+        return
+    def title(d):
+        text = d.get("text") or ""
+        bold = re.search(r"<b>(.*?)</b>", text, re.S)  # the headline (a header line like «Цей день…» comes first)
+        first = re.sub(r"<[^>]+>", "", bold.group(1) if bold else text.strip().split("\n")[0])
+        return html.unescape(first).strip()[:60] or "?"
+    keyboard = {"inline_keyboard": [[{"text": "✅ " + title(d), "callback_data": f"pub:{did}"}] for _, did, d in waiting]}
+    text = (f"⚠️ {missing} натискань/повідомлень забрала інша програма з токеном бота, тож вони могли не дійти. "
+            "Якщо ви натискали Publish, натисніть ще раз тут:")
+    for admin in ADMIN_IDS:
+        try:
+            tg("sendMessage", chat_id=admin, text=text, reply_markup=keyboard)
+        except Exception as e:
+            print(f"(could not ask approver to tap again: {e})")
 
 
 def _describe(u):
