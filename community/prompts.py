@@ -94,30 +94,35 @@ News items:
 
 
 # The one place for headline rules: the headline editor, the shortener and the reviewer all use it
-HEADLINE_RULES = """A headline states the story's KEY IDEA: the tension, the stakes or the human reaction that made it \
-news, not a neutral summary of a procedure. One sentence of at most 12 words, natural literary Ukrainian, an active \
-verb, concrete: who, how much, what changes for people. An unfamiliar company, agency or program name is described, \
-never left bare. A short quote is fine when it carries the story. Every word true to the source: no exaggeration, no \
-claim the source doesn't make (if only some people refuse, "дехто", not everyone), no exclamation mark, no lead-in \
-before a colon that blurs who does what. A question is fine when it is the real question the story raises (not a \
-teaser whose answer the post doesn't give).
-It must sound like a Ukrainian editor wrote it, not like a translation. Write it the way you would say the news to \
-a friend: the subject first (a named person, place or group), then what they did or what happened. Never build it on \
-a relative clause («Засновник Принс-Альберта, якого затьмарив місіонер», «X, який…», «Y, що…»), never hide who it \
-is about behind a riddle or a role («засновник», «чоловік», «місто»), never hang a speculative question on a \
-politician («Чи стане це початком кінця для X?»), never calque English word order or idioms («забирає в родин \
-пільгу заради…»). Read it aloud: if it sounds stiff, odd or needs a second reading, rewrite it plainly.
-Not «Засновник Принс-Альберта, якого затьмарив місіонер» but «Джеймс Ісбістер першим оселився в Принс-Альберті, \
-але засновником назвали місіонера»; not «Чи поразка консерваторів у Брантфорд-Брант стане початком кінця для \
-Пуальєвра?» but «Консерватори ризикують утратити Брантфорд-Брант на довиборах».
-The editor's models (their spirit, in Ukrainian): «"I Don't Need Your $1,500": Ontario Landowners Push Back Against \
-Alto»; «Canada Wants Faster Trains. Ontario Landowners Want Answers.»; «Canada's high-speed rail project: what about \
-the people whose land stands in its path?»; «Your Land, Their Railway». They name the people, the stakes and the \
-conflict; never «X announced Y».
-Examples: not «Верховний суд підтримав закон Квебеку про світськість» but «Учителям і поліцейським у Квебеку не \
-можна носити хрестик чи хіджаб: суд підтримав закон»; for CTV's «'I don't need your $1,500': landowners receive new \
-access requests from Alto», not «Alto просить доступу до земель» but «„Мені не потрібні ваші $1 500“: власники \
-землі відмовляють будівникам швидкісної залізниці»."""
+HEADLINE_RULES = """Write the headline the way a Ukrainian news desk does (Суспільне, BBC News Україна, Укрінформ): \
+it states the main news itself, plainly, so a reader who sees only the headline knows what happened. Who did what \
+(or what happened, where): a named subject, then a verb, then the essential detail (where, how much, to whom). One \
+sentence, at most 12 words, neutral tone, no emotion words, no commentary, no exclamation mark.
+- The newest and most important fact goes in the headline, not the background and not a reaction to it.
+- Verbs as news uses them: past for what happened («підписали», «скасувала», «помер»), future for what is decided \
+or announced («проведуть», «підвищить»). A forecast or claim is attributed: «…, — економісти», «…, заявив Карні».
+- One idea per headline. No «але»/«а»/«поки» twists that stitch two facts together, no relative clauses \
+(«X, який…»), no riddles or roles in place of a name, no rhetorical or teaser questions, no colloquial or \
+judging words («тихо», «майже напевно», «мерзнуть», «забирає»). A short quote with a colon only when the quote \
+itself is the news, and its speaker is named.
+- An unfamiliar company, agency or program is described, never left bare («державна компанія Alto, яка будує \
+швидкісну залізницю»). Every word true to the source: if only some people do something, say «дехто».
+- Natural Ukrainian word order, never a calque of the English headline. Read it aloud like a newsreader.
+Examples (not → but):
+«Поки Канада й Індія підписували угоди, сикхи протестували проти візиту Моді» → «Канада та Індія підписали угоди \
+про безпеку під час візиту Моді»;
+«Карні їде в Маямі домагатися правил для ШІ, але без торговельної угоди» → «Карні на саміті G20 у Маямі обговорить \
+правила для штучного інтелекту»;
+«Банк Канади майже напевно вдруге підвищить ставку, і кредити можуть подорожчати» → «Банк Канади вдруге поспіль \
+підвищить ставку, прогнозують економісти»;
+«Канада тихо створила розвідку за кордоном: колишні розвідники попереджають про ризики» → «Канада створила службу \
+зовнішньої розвідки»;
+«Мешканці Єллоунайфа мерзнуть без світла й бояться, що замерзнуть труби» → «Єллоунайф залишився без світла в \
+сильний мороз»;
+«Чи поразка консерваторів у Брантфорд-Брант стане початком кінця для Пуальєвра?» → «Консерватори програли \
+довибори в Брантфорд-Брант» (only if they did);
+«Засновник Принс-Альберта, якого затьмарив місіонер» → «Джеймс Ісбістер першим оселився на місці Принс-Альберта».
+History and «this day» posts follow the same rules: the person or event, then what happened."""
 
 
 WRITE_PROMPT = AUDIENCE + "\n\n" + STYLE + """
@@ -520,10 +525,11 @@ automated evaluation. Read the source text (given above) and the post, then scor
   surzhyk, wrong word choice or English sentence structure (5 = publication-ready; 1 = reads like a machine translation)
 - usefulness: tells this audience what happened and why it matters to them, clearly and without padding or
   repetition, under a headline that makes them want to read (concrete, about people, never misleading)
-- headline: states the article's key idea (the tension, stakes or human reaction that made it news), not a
-  neutral summary of a procedure; one sentence of at most 12 words; an unfamiliar company or program name is
-  described ("the company building the rail line"), not left bare; true to the source
-  (5 = a reader gets the story at a glance and wants to read; 3 = correct but flat; 1 = misleading or confusing)
+- headline: written like a Ukrainian news desk's (Суспільне, BBC News Україна): states the main news plainly,
+  a named subject and a verb, one idea, neutral, at most 12 words; no twists, teaser questions or judging words;
+  an unfamiliar company or program name is described; true to the source
+  (5 = reads like a real news headline and tells the news at a glance; 3 = correct but clumsy or too vague;
+  1 = misleading, confusing or reads like a translation)
 - story: told like a good newsroom would: it finds what made this news, opens with a strong lede (a person, a
   number, what changes), says why it matters to these readers only where that's honest, keeps a clear order with
   the quote that carries the story, ends with what's next rather than a summary or moral
@@ -544,7 +550,7 @@ Post:
 SHORTEN_TITLE = """Shorten this Ukrainian news headline to at most {words} words, keeping its key idea. Rules:
 """ + HEADLINE_RULES + """
 Keep the key fact and the meaning, \
-use natural literary Ukrainian. Keep what makes it gripping (who is affected, the concrete example, what an \
+use natural literary Ukrainian. Keep what makes it news (who is affected, the concrete example, what an \
 unfamiliar name is: "the company building the high-speed rail", not just its brand); cut institutional wording \
 first. An unfamiliar brand may go, its description must stay (e.g. «Компанія Alto, що будує швидкісну залізницю \
 Торонто — Квебек, просить доступу до приватних земель на сході Онтаріо» → «Компанія, що будує швидкісну \
@@ -730,9 +736,9 @@ is final; write its headline.
 The desk editor's key idea for this story: {key_idea}
 The original headline: «{original}»
 
-Write three different headlines that state the key idea ("candidates"), then copy the one a busy reader would
-understand at a glance and want to open as "best". Prefer the plainest of the three: natural Ukrainian word order,
-a named subject and a verb, nothing that reads like a translation or a riddle. "key_idea": the idea you wrote them for (one English sentence).
+Write three different headlines that state the main news ("candidates"), then copy the one a busy reader would
+understand at a glance and want to open as "best". Prefer the plainest of the three, the one a news desk would print: the main fact, a named
+subject and a verb, nothing that reads like a translation, a riddle or a commentary. "key_idea": the idea you wrote them for (one English sentence).
 
 Post:
 {post}
