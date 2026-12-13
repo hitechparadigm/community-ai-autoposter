@@ -5,6 +5,7 @@ import json
 import os
 import re
 import sys
+import time
 import urllib.parse
 from datetime import datetime, timedelta, timezone
 
@@ -23,12 +24,16 @@ from .evals import cmd_eval
 from .research import NotCovered, research_topic
 from .approval import cmd_approve
 
+START = time.time()  # when this run started (the tick listens for taps until shortly before the next one)
+
 
 def cmd_tick():
     """Runs every 5 minutes: starts the drafts that are due by config.SCHEDULE (local time, catching up on
     late runs), then publishes approved posts."""
     jobs = {"digest": cmd_digest, "thisday": cmd_thisday, "news": cmd_draft, "history": cmd_history,
             "tips": lambda: cmd_draft("tips"), "review": cmd_review}
+    from .approval import start_listening
+    start_listening()  # copies taps as they arrive: Telegram drops one the bot hasn't collected in ~150 s
     cmd_approve()  # taps first: a scheduled job can take minutes, approvers shouldn't wait for it
     local = now().astimezone(LOCAL)
     for job, slots in config.SCHEDULE.items():
@@ -62,6 +67,11 @@ def cmd_tick():
                 alert(f"{key}: {str(e)[:300]}" + (" — повторю за 5 хв." if retry else " — більше не повторюю."),
                       key=f"job {key} {failed[key]}")
     cmd_approve()
+    # Keep collecting taps until the next run is about to start (runs every 5 minutes, one at a time), so a tap
+    # never waits long enough for Telegram to drop it, and a tapped post goes out within ~15 seconds.
+    while time.time() - START < config.LISTEN_SECONDS:
+        time.sleep(15)
+        cmd_approve()
 
 
 def cmd_check():

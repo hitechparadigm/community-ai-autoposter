@@ -399,12 +399,15 @@ amounts in `REFERRALS` when an offer changes.
   other kinds use their number of times in `SCHEDULE`). Going over is allowed and marked ⚠️.
 - A draft may carry notes for approvers only (never published): the reviewer's warning, or the time it will
   be published automatically when auto-publish is on.
-- If taps seem to do nothing (buttons stay, nothing is published), another program may be using the bot's
-  token: replace it in @BotFather (/mybots → API Token → Revoke) and update the `TELEGRAM_BOT_TOKEN` secret.
+- **Taps and Telegram's 150-second limit.** Telegram drops a button tap about 150 seconds after it arrives if
+  the bot hasn't collected it (measured with Actions → "Watch taps (diagnostic)"), but runs start only every
+  5 minutes. So each tick keeps collecting taps until shortly before the next one (`LISTEN_SECONDS`), and a
+  background listener copies every update as it arrives, so a tap made while a draft is being written isn't
+  lost either. A tapped post goes out within about 15 seconds.
 - To publish an approved post right away: Actions → "Publish approved posts" → Run workflow. If taps don't
   arrive, put the draft's id or part of its link in the "draft" box: it is published from GitHub directly.
-- If the bot reports missing updates (🛠 "…прочитала інша програма…"), something else is reading the bot's
-  updates with its token and taking the taps: revoke the token in @BotFather and update the secret.
+- If the bot reports missing updates (🛠 "…не дійшли…"), taps expired before a run collected them (usually a
+  run delayed on GitHub). Approvers get a message with a Publish button for every waiting draft: tap again.
 - **Messages to the owner (🛠).** The first ID in `TELEGRAM_ADMIN_ID` is told when a scheduled job fails (and
   whether it will run again), when publishing to Telegram or Facebook fails, when a draft was held back by the
   checks (with the reason and the source link), and when an update couldn't be handled. Nothing to do unless the

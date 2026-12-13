@@ -466,3 +466,7 @@ EVAL = {
     "body_chars": {"news": (450, 1400), "tips": (350, 1800)},   # tips include the "what to do" list
     "judge_pass": 4,                    # judge scores at or above this count as a pass
 }
+
+# A tick keeps collecting Telegram taps for this long after it starts (Telegram drops an uncollected tap after
+# ~150 s; ticks start every 5 minutes, one at a time). Leave ~40 s for the next tick to start up.
+LISTEN_SECONDS = 255

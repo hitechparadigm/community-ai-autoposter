@@ -251,6 +251,34 @@ def _redo_long_read(d, feedback, s):
                           now().isoformat(), image)
 
 
+# Telegram drops a button tap about 150 seconds after it arrives if the bot hasn't collected it (measured with
+# `bot.py watch`), while runs start only every 5 minutes. So during a run a listener looks at the queue every few
+# seconds without reading it (getUpdates with no offset marks nothing as read) and keeps a copy of every update;
+# cmd_approve handles the copies of any that Telegram dropped meanwhile.
+HEARD = {}
+_listening = []
+
+
+def start_listening(every=3):
+    """Start the background listener (once per process)."""
+    if _listening:
+        return
+    import threading
+    import time
+
+    def listen():
+        while True:
+            try:
+                for u in tg("getUpdates", timeout=0, limit=100, allowed_updates=ALLOWED_UPDATES):
+                    HEARD.setdefault(u["update_id"], u)
+            except Exception:
+                pass  # a missed look is fine: the next one is a few seconds later
+            time.sleep(every)
+
+    _listening.append(threading.Thread(target=listen, daemon=True))
+    _listening[0].start()
+
+
 def cmd_approve():
     """Every run: read Telegram updates (taps, replies, ideas, comments, reactions) and act on them,
     publish drafts due for auto-publishing, and expire drafts older than DRAFT_EXPIRY_HOURS."""
@@ -268,21 +296,24 @@ def cmd_approve():
                 time.sleep(5)
     if updates is None:
         return
+    heard = {i: u for i, u in list(HEARD.items()) if i >= s["tg_offset"]}  # copies of taps Telegram may have dropped
+    if heard:
+        heard.update({u["update_id"]: u for u in updates})
+        updates = [heard[i] for i in sorted(heard)]
     if updates and s["tg_offset"] and updates[0]["update_id"] > s["tg_offset"]:
         # Telegram numbers updates one by one: a gap can mean something else read them (another program using
         # the bot's token), which takes the taps. A gap of one now and then is normal (Telegram skips numbers for
         # update types the bot doesn't ask for, e.g. a reader editing a comment), so only several missing at once,
         # or many single gaps in a day, are reported.
         missing = updates[0]["update_id"] - s["tg_offset"]
-        print(f"MISSING UPDATES: {missing} (skipped by Telegram or read by something else)")
+        print(f"MISSING UPDATES: {missing} (dropped by Telegram before the bot collected them)")
         day = now().strftime("%Y-%m-%d")
         gaps = s.setdefault("update_gaps", {})
         gaps.update({day: gaps.get(day, 0) + missing})
         s["update_gaps"] = {d: n for d, n in gaps.items() if d >= (now() - timedelta(days=3)).strftime("%Y-%m-%d")}
     if updates and s["tg_offset"] and updates[0]["update_id"] > s["tg_offset"] and (missing >= 3 or gaps[day] >= 8):
-        alert(f"{missing} оновлень Telegram (натискання, 👍, відповіді) прочитала інша програма з токеном цього бота, "
-              "тому вони не дійшли. Відкличте токен у @BotFather (/mybots → API Token → Revoke) і оновіть секрет "
-              "TELEGRAM_BOT_TOKEN на GitHub.", key="missing updates")
+        alert(f"{missing} оновлень Telegram (натискання, 👍, відповіді) не дійшли: Telegram видаляє натискання, якщо "
+              "бот не забрав його за ~2,5 хв (наприклад, запуск затримався на GitHub).", key="missing updates")
     if updates and s["tg_offset"] and updates[0]["update_id"] - s["tg_offset"] >= 2:
         ask_to_tap_again(s, updates[0]["update_id"] - s["tg_offset"])
     if updates:
@@ -299,6 +330,7 @@ def cmd_approve():
             alert(f"Не вдалося обробити повідомлення/натискання {u['update_id']}: {str(e)[:300]}")
         s["tg_offset"] = u["update_id"] + 1
         save_state(s)
+        HEARD.pop(u["update_id"], None)
     if updates:
         try:  # confirm to Telegram, so a run from an older state.json can't get these again
             tg("getUpdates", offset=s["tg_offset"], timeout=0, limit=1, allowed_updates=ALLOWED_UPDATES)
@@ -321,7 +353,7 @@ def ask_to_tap_again(s, missing):
         first = re.sub(r"<[^>]+>", "", bold.group(1) if bold else text.strip().split("\n")[0])
         return html.unescape(first).strip()[:60] or "?"
     keyboard = {"inline_keyboard": [[{"text": "✅ " + title(d), "callback_data": f"pub:{did}"}] for _, did, d in waiting]}
-    text = "Чернетки, що чекають. Натисніть, щоб опублікувати:" if not missing else (f"⚠️ {missing} натискань/повідомлень забрала інша програма з токеном бота, тож вони могли не дійти. "
+    text = "Чернетки, що чекають. Натисніть, щоб опублікувати:" if not missing else (f"⚠️ {missing} натискань/повідомлень не дійшли до бота вчасно. "
             "Якщо ви натискали Publish, натисніть ще раз тут:")
     for admin in ADMIN_IDS:
         try:

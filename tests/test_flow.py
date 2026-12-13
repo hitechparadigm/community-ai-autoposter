@@ -92,6 +92,25 @@ class Flow(unittest.TestCase):
             self.assertEqual(s["learn"][-1]["event"], "published")
             self.assertEqual(s["tg_offset"], 11)
 
+    def test_a_tap_telegram_dropped_is_handled_from_the_listeners_copy(self):
+        net = FakeNet()
+        with tempfile.TemporaryDirectory() as tmp, self._env(net, tmp):
+            s = core.load_state()
+            s["tg_offset"] = 50
+            s["pending"]["abc"] = {"created": core.now().isoformat(), "text": "<b>T</b>", "url": "https://x/1",
+                                   "msgs": []}
+            core.save_state(s)
+            approval.HEARD[50] = {"update_id": 50, "callback_query": {"id": "q", "from": {"id": 1, "first_name": "D"},
+                                                                      "data": "skip:abc"}}
+            net.updates = []  # Telegram already dropped it
+            try:
+                approval.cmd_approve()
+            finally:
+                approval.HEARD.clear()
+            s = core.load_state()
+            self.assertNotIn("abc", s["pending"])
+            self.assertEqual(s["tg_offset"], 51)
+
     def _env(self, net, tmp):
         """The same fakes as above, as one context manager stack."""
         import contextlib
@@ -136,7 +155,7 @@ class Flow(unittest.TestCase):
             self.assertEqual(posts, [])
             self.assertEqual(core.load_state()["pending"], {})
 
-    def test_updates_read_by_another_program_are_reported(self):
+    def test_missing_updates_are_reported(self):
         net = FakeNet()
         with tempfile.TemporaryDirectory() as tmp, self._env(net, tmp):
             s = core.load_state()
@@ -145,7 +164,7 @@ class Flow(unittest.TestCase):
             net.updates = [{"update_id": 44, "message_reaction_count": {"message_id": 1, "reactions": []}}]
             approval.cmd_approve()
             alerts = [b["text"] for m, b in net.telegram if m == "sendMessage" and "🛠" in b.get("text", "")]
-            self.assertTrue(any("@BotFather" in a for a in alerts))
+            self.assertTrue(any("2,5 хв" in a for a in alerts))
             self.assertEqual(core.load_state()["tg_offset"], 45)
 
     def test_an_approver_who_missed_a_draft_gets_it(self):
