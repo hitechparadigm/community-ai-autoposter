@@ -314,6 +314,9 @@ def main(argv=None):
             from .approval import cmd_publish
             cmd_publish(match)
         cmd_approve()
+    elif cmd == "watch":  # diagnostic: does a tap arrive, and does anything else take it?
+        from .watch import cmd_watch
+        cmd_watch(int(os.environ.get("WATCH_MINUTES") or 12))
     elif cmd == "history":
         cmd_history(community=len(argv) > 2 and argv[2] == "community")
     elif cmd == "thisday":

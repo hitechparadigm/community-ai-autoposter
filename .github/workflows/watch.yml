@@ -1,0 +1,28 @@
+name: Watch taps (diagnostic)
+
+on:
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: "How long to watch"
+        required: false
+        default: "12"
+
+permissions:
+  contents: read
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    concurrency:
+      group: telegram-updates   # scheduled runs wait, so they don't read the taps while we watch
+      cancel-in-progress: false
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: Watch the update queue without reading it
+        run: python3 bot.py watch
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_ADMIN_ID: ${{ secrets.TELEGRAM_ADMIN_ID }}
+          WATCH_MINUTES: ${{ inputs.minutes }}
