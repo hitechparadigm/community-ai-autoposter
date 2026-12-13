@@ -163,9 +163,12 @@ def write_news(it, article, mode="news", idea=""):
         post = edited
     else:
         print("Copy edit failed; using the first draft")
+    # the editor gave the headline word for word («заголовок: «…»»): it is kept as written
+    m = re.search(r"(?i)(?:заголов\w*|headline|title)\W{0,3}«([^»]{8,200})»", idea or "")
+    forced = m.group(1).strip() if m else ""
     # a featured long story (the desk editor's choice, or long enough for Instant View) gets a stronger headline
     feature = brief.get("format") == "feature" or len(post.get("body", "")) > getattr(config, "LONG_POST_CHARS", 10**6)
-    better = headline(post, it["title"], src_text, brief.get("key_idea", ""), feature)  # written last: a few tries, the best
+    better = forced or headline(post, it["title"], src_text, brief.get("key_idea", ""), feature)  # written last
     if better:
         post["title"] = better
     limit = getattr(config, "TITLE_MAX_WORDS", 0)
@@ -192,12 +195,15 @@ def write_news(it, article, mode="news", idea=""):
         fixed = parse_post(fixed)
         if fixed and edit_ok(post, fixed):
             post["body"] = fixed["body"]
-        better = headline(post, it["title"], src_text, brief.get("key_idea", ""), feature, "\n".join(about_top))
+        better = forced or headline(post, it["title"], src_text, brief.get("key_idea", ""), feature,
+                                    "\n".join(about_top))
         if better:
             post["title"] = better
         again = review_post(post, ("title", "body"), article or it["summary"], it["title"], note=note)
         post, problems = again[0], problems + [p for p in again[1] if p not in problems]
-    if limit and len(post["title"].split()) > limit:  # a fix can lengthen the headline again
+    if forced:  # the editor's own headline survives the review fixes
+        post["title"] = forced
+    elif limit and len(post["title"].split()) > limit:  # a fix can lengthen the headline again
         short = ask_claude(SHORTEN_TITLE.format(words=limit, title=post["title"])).strip().strip("«»\"")
         if short and len(short.split()) <= limit:
             post["title"] = short

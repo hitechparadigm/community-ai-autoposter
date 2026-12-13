@@ -10,6 +10,9 @@ on:
       link:
         description: "Optional: write a draft from this article link (like sending the link to the bot)"
         required: false
+      note:
+        description: "Optional, with a link: the editor's note, e.g. заголовок: «…» to use that headline word for word"
+        required: false
 
 permissions:
   contents: write
@@ -42,6 +45,7 @@ jobs:
           FACEBOOK_PAGE_ID: ${{ secrets.FACEBOOK_PAGE_ID }}
           FACEBOOK_PAGE_TOKEN: ${{ secrets.FACEBOOK_PAGE_TOKEN }}
           DRAFT_LINK: ${{ inputs.link }}
+          DRAFT_NOTE: ${{ inputs.note }}
       - name: Save state
         if: always()
         run: bash save_state.sh

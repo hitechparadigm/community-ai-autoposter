@@ -309,7 +309,7 @@ def main(argv=None):
         if link:  # a draft from this article, like a link sent to the bot
             from .news import draft_from_link
             s = load_state()
-            ok = draft_from_link(s, link, mode)
+            ok = draft_from_link(s, link, mode, os.environ.get("DRAFT_NOTE", "").strip())
             save_state(s)
             if not ok:
                 sys.exit("No draft from that link")

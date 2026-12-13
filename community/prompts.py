@@ -100,8 +100,12 @@ it states the main news itself, plainly, so a reader who sees only the headline 
 sentence, at most 12 words, neutral tone, no emotion words, no commentary, no exclamation mark.
 - The subject is someone readers know by name (a politician, an organisation, a city, a historical figure) or, for \
 a private person, who they are: never a private person's name in a headline, they mean nothing to readers and the \
-news is what happened to them («Студентку монреальського коледжу депортують до завершення навчання», not «Джуліані \
-Чавес Муньос загрожує депортація…»). Their name goes in the body.
+news is what happened to them («Студентка з Монреаля має виїхати з Канади після семи років очікування притулку», not \
+«Джуліані Чавес Муньос загрожує депортація…»). Their name goes in the body.
+- When a person's situation comes from a process (asylum, immigration status, a court case, a benefit), the \
+headline names that process concretely, not a vague «складнощі» or a topic label: «Студентка з Монреаля має \
+виїхати з Канади після семи років очікування притулку». A person described by who they are can lead the sentence \
+in the nominative («Студентка з Монреаля…», «Родина з Вінніпега…»), as Ukrainian news writes it.
 - The newest and most important fact goes in the headline, not the background and not a reaction to it.
 - Verbs as news uses them: past for what happened («підписали», «скасувала», «помер»), future for what is decided \
 or announced («проведуть», «підвищить»). A forecast or claim is attributed: «…, — економісти», «…, заявив Карні».
