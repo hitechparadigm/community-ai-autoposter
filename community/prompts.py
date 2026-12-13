@@ -101,7 +101,12 @@ sentence, at most 12 words, neutral tone, no emotion words, no commentary, no ex
 - The newest and most important fact goes in the headline, not the background and not a reaction to it.
 - Verbs as news uses them: past for what happened («підписали», «скасувала», «помер»), future for what is decided \
 or announced («проведуть», «підвищить»). A forecast or claim is attributed: «…, — економісти», «…, заявив Карні».
-- One idea per headline. No «але»/«а»/«поки» twists that stitch two facts together, no relative clauses \
+- The main fact plus what makes it news: when the desk editor's key idea is a context that changes how the fact \
+reads (a conflict, a risk, who loses), it goes into the same sentence as a short phrase («попри…», «через…», «на \
+тлі…», «…, але без…»). «Канада та Індія завершили переговори про вільну торгівлю після 16 років» is correct but \
+flat when the story is that the deal comes despite the Nijjar killing → «Канада та Індія домовилися про вільну \
+торгівлю попри суперечку через убивство Найджара».
+- One main idea per headline. No «поки» twists that stitch two separate facts together, no relative clauses \
 («X, який…»), no riddles or roles in place of a name, no rhetorical or teaser questions, no colloquial or \
 judging words («тихо», «майже напевно», «мерзнуть», «забирає»). A short quote with a colon only when the quote \
 itself is the news, and its speaker is named.
@@ -749,9 +754,10 @@ is final; write its headline.
 The desk editor's key idea for this story: {key_idea}
 The original headline: «{original}»
 
-Write three different headlines that state the main news ("candidates"), then copy the one a busy reader would
-understand at a glance and want to open as "best". Prefer the plainest of the three, the one a news desk would print: the main fact, a named
-subject and a verb, nothing that reads like a translation, a riddle or a commentary. "key_idea": the idea you wrote them for (one English sentence).
+Write three different headlines that state the main news together with the desk editor's key idea ("candidates"),
+then copy as "best" the one a busy reader would understand at a glance and want to open: the main fact and what makes
+it news, a named subject and a verb, a finished thought, nothing that reads like a translation, a riddle or a
+commentary. A headline that states only a procedure while the key idea is elsewhere is not acceptable.{notes} "key_idea": the idea you wrote them for (one English sentence).
 
 Post:
 {post}
@@ -787,4 +793,17 @@ You are the desk editor. Before the writer starts, decide what this story is and
 Use only what the article says. {mode_note}
 
 Original headline: {title}
+"""
+
+
+# When the reviewer says the opening misses the story: rewrite the opening, keep the rest
+LEDE_FIX = """The reviewer says this post's opening doesn't tell what makes the story news:
+{problems}
+The desk editor's key idea: {key_idea}
+
+Rewrite only the first paragraph of the body so it opens with the main fact and what makes it news (the key idea),
+using only facts from the article (given above). Keep every other paragraph exactly as it is, and keep the title.
+Natural literary Ukrainian, the same style as the rest of the post. Return the whole post.
+
+Post (JSON): {draft}
 """

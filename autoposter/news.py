@@ -9,7 +9,7 @@ import urllib.parse
 from datetime import timedelta
 
 from community import config
-from community.prompts import (COVERAGE_SEARCH_PROMPT, EDITOR_BRIEF_PROMPT, FEATURE_HEADLINE, HEADLINE_PROMPT, MULTI_SOURCE_NOTE, DIGEST_PROMPT, DIGEST_SHORTLIST_PROMPT, EDIT_PROMPT, PICK_PROMPT, SHORTEN_TITLE,
+from community.prompts import (COVERAGE_SEARCH_PROMPT, EDITOR_BRIEF_PROMPT, FEATURE_HEADLINE, HEADLINE_PROMPT, LEDE_FIX, MULTI_SOURCE_NOTE, DIGEST_PROMPT, DIGEST_SHORTLIST_PROMPT, EDIT_PROMPT, PICK_PROMPT, SHORTEN_TITLE,
                                TIPS_CHECK, TIPS_PICK_PROMPT, TIPS_WRITE_PROMPT, WRITE_PROMPT, REGION_FIELD)
 
 from .core import alert, ADMIN_IDS, LOCAL, http, load_state, now, save_state, visible_length
@@ -109,11 +109,13 @@ SCHEMA_HEADLINE = {"type": "object", "properties": {
     "best": {"type": "string"}}, "required": ["key_idea", "candidates", "best"]}
 
 
-def headline(post, original, source, key_idea="", feature=False):
+def headline(post, original, source, key_idea="", feature=False, notes=""):
     """The headline, written once the post is final: Claude first names the article's key idea (the tension, the
     stakes, the reaction that made it news), writes three headlines that state it, and picks the best. Headlines
     written together with the body tend to be flat summaries. Returns "" if the answer is unusable."""
-    prompt = HEADLINE_PROMPT.format(original=original, key_idea=key_idea or "(find it yourself)",
+    notes = (f"\n\nThe reviewer found these problems with the current headline or opening; the new headline must "
+             f"solve them:\n{notes}") if notes else ""
+    prompt = HEADLINE_PROMPT.format(original=original, key_idea=key_idea or "(find it yourself)", notes=notes,
                                     post=f"{post['title']}\n\n{post['body']}")
     if feature:  # featured long stories may lead with the people, the stakes or a quote
         prompt += "\n\n" + FEATURE_HEADLINE
@@ -181,6 +183,20 @@ def write_news(it, article, mode="news", idea=""):
         note += ("\nThis is a feature: the open questions («Відкриті питання») are allowed when they follow from the "
                  "article, as long as they contain no invented facts; it must give no verdict or opinion of its own.")
     post, problems = review_post(post, ("title", "body"), article or it["summary"], it["title"], note=note)
+    about_top = [p for p in problems if re.search(r"(?i)заголов|headline|вступ|перш\w* абзац|lede|opening", p)]
+    if about_top:  # the reviewer says the headline or opening misses the story: act on it rather than just flag it
+        problems = [p for p in problems if p not in about_top]
+        fixed = ask_claude(LEDE_FIX.format(problems="\n".join(about_top), key_idea=brief.get("key_idea", ""),
+                                           draft=json.dumps(post, ensure_ascii=False)), source=src_text,
+                           schema=schema_post(("title", "body")))
+        fixed = parse_post(fixed)
+        if fixed and edit_ok(post, fixed):
+            post["body"] = fixed["body"]
+        better = headline(post, it["title"], src_text, brief.get("key_idea", ""), feature, "\n".join(about_top))
+        if better:
+            post["title"] = better
+        again = review_post(post, ("title", "body"), article or it["summary"], it["title"], note=note)
+        post, problems = again[0], problems + [p for p in again[1] if p not in problems]
     if limit and len(post["title"].split()) > limit:  # a fix can lengthen the headline again
         short = ask_claude(SHORTEN_TITLE.format(words=limit, title=post["title"])).strip().strip("«»\"")
         if short and len(short.split()) <= limit:
