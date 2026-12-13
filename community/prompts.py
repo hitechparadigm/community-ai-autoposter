@@ -96,8 +96,12 @@ News items:
 # The one place for headline rules: the headline editor, the shortener and the reviewer all use it
 HEADLINE_RULES = """Write the headline the way a Ukrainian news desk does (Суспільне, BBC News Україна, Укрінформ): \
 it states the main news itself, plainly, so a reader who sees only the headline knows what happened. Who did what \
-(or what happened, where): a named subject, then a verb, then the essential detail (where, how much, to whom). One \
+(or what happened, where): a clear subject, then a verb, then the essential detail (where, how much, to whom). One \
 sentence, at most 12 words, neutral tone, no emotion words, no commentary, no exclamation mark.
+- The subject is someone readers know by name (a politician, an organisation, a city, a historical figure) or, for \
+a private person, who they are: never a private person's name in a headline, they mean nothing to readers and the \
+news is what happened to them («Студентку монреальського коледжу депортують до завершення навчання», not «Джуліані \
+Чавес Муньос загрожує депортація…»). Their name goes in the body.
 - The newest and most important fact goes in the headline, not the background and not a reaction to it.
 - Verbs as news uses them: past for what happened («підписали», «скасувала», «помер»), future for what is decided \
 or announced («проведуть», «підвищить»). A forecast or claim is attributed: «…, — економісти», «…, заявив Карні».
@@ -135,7 +139,7 @@ Featured long stories are the exception (the request says so): see FEATURE_HEADL
 
 # Featured long stories (the desk editor chose a feature, or the post is long enough for Instant View)
 FEATURE_HEADLINE = """This is a FEATURED long story, so its headline may be stronger than a news headline: it can \
-lead with the people affected, the stakes or the conflict that makes the story matter, or a short quote from a \
+lead with the people affected (described by who they are, not by a private person's name), the stakes or the conflict that makes the story matter, or a short quote from a \
 named person that carries it («„Мені не потрібні ваші 1500 доларів“: власники землі відмовляють будівникам \
 швидкісної залізниці»). It is still a finished thought: a complete statement that makes sense on its own and tells \
 what the story is, never a teaser, a question or a fragment («Ваша земля, їхня залізниця» alone is not enough). \
@@ -544,7 +548,7 @@ automated evaluation. Read the source text (given above) and the post, then scor
 - usefulness: tells this audience what happened and why it matters to them, clearly and without padding or
   repetition, under a headline that makes them want to read (concrete, about people, never misleading)
 - headline: written like a Ukrainian news desk's (Суспільне, BBC News Україна): states the main news plainly,
-  a named subject and a verb, one idea, neutral, at most 12 words; no twists, teaser questions or judging words;
+  a clear subject (no private person's name) and a verb, one idea, neutral, at most 12 words; no twists, teaser questions or judging words;
   an unfamiliar company or program name is described; true to the source
   (5 = reads like a real news headline and tells the news at a glance; 3 = correct but clumsy or too vague;
   1 = misleading, confusing or reads like a translation)
@@ -756,7 +760,7 @@ The original headline: «{original}»
 
 Write three different headlines that state the main news together with the desk editor's key idea ("candidates"),
 then copy as "best" the one a busy reader would understand at a glance and want to open: the main fact and what makes
-it news, a named subject and a verb, a finished thought, nothing that reads like a translation, a riddle or a
+it news, a clear subject (never a private person's name) and a verb, a finished thought, nothing that reads like a translation, a riddle or a
 commentary. A headline that states only a procedure while the key idea is elsewhere is not acceptable.{notes} "key_idea": the idea you wrote them for (one English sentence).
 
 Post:
