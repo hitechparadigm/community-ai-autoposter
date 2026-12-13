@@ -404,6 +404,13 @@ amounts in `REFERRALS` when an offer changes.
   other kinds use their number of times in `SCHEDULE`). Going over is allowed and marked ⚠️.
 - A draft may carry notes for approvers only (never published): the reviewer's warning, or the time it will
   be published automatically when auto-publish is on.
+- **Photo credits.** Card photos come only from Wikimedia Commons; the card and the Telegraph caption name the
+  author and licence (`sources.commons_credit`), and the first Facebook comment links to the photo's licence page,
+  as CC BY and CC BY-SA ask.
+- **Facebook-only retry.** If Facebook refuses an approved post, it is still in the channel and approvers get a
+  🔁 Facebook button (`drafts.offer_facebook_retry`) that posts it to Facebook only, for 3 days.
+- **Changing the card photo.** A reply to a draft "фото: …" or "/image …" redraws its card with a photo of that
+  subject ("фото без" = no photo); the text stays (`drafts.change_photo`).
 - **Taps and Telegram's 150-second limit.** Telegram drops a button tap about 150 seconds after it arrives if
   the bot hasn't collected it (measured with Actions → "Watch taps (diagnostic)"), but runs start only every
   5 minutes. So each tick keeps collecting taps until shortly before the next one (`LISTEN_SECONDS`), and a

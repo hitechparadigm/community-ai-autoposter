@@ -57,8 +57,15 @@ def telegraph_nodes(body, image, image_credit, source_name, url, sources=None):
     """Turn the article text into Telegraph content: photo, paragraphs, subheadings, source.
     sources: [(name, url), ...] for an article written from several sources (listed at the end instead)."""
     nodes = []
+    caption = [f"{config.LABELS['photo']}: {image_credit}"]
+    if image_credit == "Wikimedia Commons" and "wikimedia.org" in (image or ""):
+        from .sources import commons_credit  # the author and licence, as CC BY / CC BY-SA ask to be credited
+        info = commons_credit(image)
+        caption = [f"{config.LABELS['photo']}: {info['who']}"]
+        if info["page"]:
+            caption += [" (", {"tag": "a", "attrs": {"href": info["page"]}, "children": ["Wikimedia Commons"]}, ")"]
     figure = {"tag": "figure", "children": [{"tag": "img", "attrs": {"src": image}},
-                                            {"tag": "figcaption", "children": [f"{config.LABELS['photo']}: {image_credit}"]}]}
+                                            {"tag": "figcaption", "children": caption}]}
     for block in re.split(r"\n\s*\n", body.strip()):
         block = block.strip()
         if block.startswith("#"):
@@ -129,6 +136,9 @@ def fb_comment(d):
         parts.append(config.FB_COMMENT_READ_MORE.format(url=d["lp"]["url"]))
     if getattr(config, "FB_COMMENT", ""):
         parts.append(config.FB_COMMENT)
+    card = d.get("card_spec") or {}
+    if card.get("credit_page"):  # photo credit with a link to the photo's licence page
+        parts.append(f"📷 {config.LABELS['photo']}: {card.get('credit', 'Wikimedia Commons')} — {card['credit_page']}")
     return "\n\n".join(parts)
 
 

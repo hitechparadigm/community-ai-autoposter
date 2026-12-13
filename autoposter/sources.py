@@ -208,6 +208,47 @@ def commons_image(query):
     return ""
 
 
+def commons_file_name(url):
+    """'File:Name.jpg' from a Wikimedia Commons upload or thumbnail address ('' if it isn't one)."""
+    path = urllib.parse.urlparse(url).path
+    if "/wikipedia/commons/" not in path:
+        return ""
+    parts = path.split("/")
+    if "thumb" in parts:  # .../commons/thumb/a/ab/Name.jpg/1280px-Name.jpg
+        i = parts.index("thumb")
+        name = parts[i + 3] if len(parts) > i + 3 else ""
+    else:  # .../commons/a/ab/Name.jpg
+        name = parts[-1]
+    return "File:" + urllib.parse.unquote(name) if name else ""
+
+
+def commons_credit(url):
+    """Who took a Commons photo and under what licence, as its licence asks to be credited:
+    {"who": "Jane Doe, CC BY-SA 4.0", "page": file page}. Falls back to "Wikimedia Commons"."""
+    name = commons_file_name(url)
+    fallback = {"who": "Wikimedia Commons", "page": ""}
+    if not name:
+        return fallback
+    page = "https://commons.wikimedia.org/wiki/" + urllib.parse.quote(name.replace(" ", "_"))
+    q = urllib.parse.urlencode({"action": "query", "titles": name, "prop": "imageinfo", "iiprop": "extmetadata",
+                                "iiextmetadatafilter": "Artist|LicenseShortName|Credit", "format": "json"})
+    try:
+        pages = json.loads(http(f"https://commons.wikimedia.org/w/api.php?{q}")).get("query", {}).get("pages", {})
+        meta = (next(iter(pages.values()), {}).get("imageinfo") or [{}])[0].get("extmetadata", {})
+    except Exception as e:
+        print(f"Commons credit lookup failed: {e}")
+        return {**fallback, "page": page}
+    def text(key):
+        raw = re.sub(r"<[^>]+>", "", (meta.get(key) or {}).get("value", ""))
+        return re.sub(r"\s+", " ", html.unescape(raw)).strip()
+    artist = text("Artist")
+    if not artist or len(artist) > 60 or re.search(r"(?i)unknown|невідом", artist):
+        artist = ""
+    licence = text("LicenseShortName")
+    who = ", ".join(x for x in (artist, licence) if x) or "Wikimedia Commons"
+    return {"who": who, "page": page}
+
+
 def commons_files(query, n=6):
     """Several freely licensed photos for a subject from Wikimedia Commons file search (for videos, where every
     scene needs a picture of its own). Same filters as commons_image: photos only, file names sharing key words."""

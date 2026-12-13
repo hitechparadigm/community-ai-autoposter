@@ -8,7 +8,7 @@ import urllib.parse
 from community import config
 
 from .core import ADMIN_IDS, admin_key, FB_PAGE_ID, FB_TOKEN, HERE, LOCAL, TG_TOKEN, http, now, post_multipart, tg
-from .sources import commons_image, wiki_thumb
+from .sources import commons_credit, commons_image, wiki_thumb
 
 
 def card_photo(url):
@@ -119,7 +119,7 @@ def make_card(card, sent=None):
             break
         card["photo"] = card_photo(commons_image(q)) if q else ""
     fallback = list(config.CARD.get("fallback_photos", {}).get(card.get("kind"), []))
-    if not card.get("photo") and fallback:  # nothing of the subject: a Canadian landmark (varies by title)
+    if not card.get("photo") and fallback and not card.get("no_photo"):  # nothing of the subject: a Canadian landmark (varies by title)
         start = int(hashlib.sha1(card.get("title", "").encode()).hexdigest(), 16) % len(fallback)
         for q in fallback[start:] + fallback[:start]:
             card["photo"] = card_photo(commons_image(q))
@@ -127,5 +127,9 @@ def make_card(card, sent=None):
                 card["credit"] = "Wikimedia Commons"
                 print(f"Card photo: no photo of the subject; using {q}")
                 break
+    if "wikimedia.org" in card.get("photo", "") and card.get("credit", "Wikimedia Commons") == "Wikimedia Commons":
+        info = commons_credit(card["photo"])  # the author and licence, as CC BY / CC BY-SA ask to be credited
+        card["credit"], card["credit_page"] = info["who"], info["page"]
+        print(f"Card photo credit: {info['who']}")
     png = render_card(card)
     return send_card(png, "🖼 Facebook", sent) if png else ""

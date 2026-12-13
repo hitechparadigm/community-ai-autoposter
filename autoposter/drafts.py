@@ -114,8 +114,8 @@ def publish_draft(d, s):
             fb = " + Facebook"
     except Exception as e:
         print(f"FACEBOOK ERROR: {e}")
-        alert(f"Facebook не прийняв публікацію: {str(e)[:300]}", key="facebook")
-        fb = " (Facebook failed: check the token)"
+        fb = " (Facebook failed)"
+        offer_facebook_retry(s, d, e)
     if d.get("referral"):
         today = now().astimezone(LOCAL).strftime("%Y-%m-%d")
         s["ref_news"] = {"date": today, "count": _ref_today(s) + 1}
@@ -124,6 +124,85 @@ def publish_draft(d, s):
     learn(s, "published", d, tg=sent.get("message_id"), fb=fb_id if isinstance(fb_id, str) else None)
     print(f"Published {d['url']}")
     return fb + f" · {n}/{limit}" + (" ⚠️" if n > limit else "")
+
+
+FB_RETRY_KEEP = ("text", "fb", "card", "card_spec", "lp", "url", "kind")
+
+
+def offer_facebook_retry(s, d, error):
+    """Facebook refused a post that is already in the Telegram channel: keep what Facebook needs and send the
+    approvers a 🔁 button that posts it to Facebook only (never to Telegram again)."""
+    key = hashlib.sha1(d["url"].encode()).hexdigest()[:10]
+    retry = s.setdefault("fb_retry", {})
+    for k in [k for k, v in retry.items() if v.get("at", "") < (now() - timedelta(days=3)).isoformat()]:
+        del retry[k]
+    retry[key] = {**{k: d[k] for k in FB_RETRY_KEEP if k in d}, "at": now().isoformat()}
+    title = re.sub(r"<[^>]+>", "", (re.search(r"<b>(.*?)</b>", d.get("text", ""), re.S) or [None, d["url"]])[1])
+    text = (f"⚠️ Facebook не прийняв публікацію (у Telegram вона вийшла): «{html.unescape(title)[:80]}».\n"
+            f"{str(error)[:300]}\nКоли виправите причину (токен, текст), натисніть, щоб опублікувати лише у Facebook:")
+    keyboard = {"inline_keyboard": [[{"text": "🔁 Facebook", "callback_data": f"fbretry:{key}"}]]}
+    for admin in ADMIN_IDS:
+        try:
+            tg("sendMessage", chat_id=admin, text=text, reply_markup=keyboard)
+        except Exception as ex:
+            print(f"(could not offer the Facebook retry: {ex})")
+
+
+def retry_facebook(s, key):
+    """Post a stored post to Facebook only. Returns a short status for the button."""
+    d = s.get("fb_retry", {}).get(key)
+    if not d:
+        return "Already done or expired"
+    try:
+        fb_id = post_to_facebook(d)
+    except Exception as e:
+        return f"Facebook failed again: {str(e)[:150]}"
+    if not fb_id:
+        return "Facebook isn't set up"
+    del s["fb_retry"][key]
+    learn(s, "facebook_retry", d, fb=fb_id if isinstance(fb_id, str) else None)
+    print(f"Facebook retry published {d['url']}")
+    return "Published on Facebook"
+
+
+NO_PHOTO = {"без", "без фото", "none", "no photo", "graphic", "графіка"}
+
+
+def change_photo(s, did, query):
+    """Redraw a waiting draft's card with a photo found for QUERY (an approver's words, Ukrainian or English),
+    or with no photo. Returns the message for the approver."""
+    d = s["pending"].get(did)
+    if not d or not d.get("card_spec"):
+        return "Ця чернетка без картки для Facebook."
+    card = {k: v for k, v in d["card_spec"].items() if k not in ("photo", "credit", "credit_page", "queries")}
+    if query.lower().strip(" .") in NO_PHOTO:
+        card["no_photo"] = True  # no landmark fallback either
+    else:
+        from .sources import commons_image
+        from .cards import card_photo
+        photo = card_photo(commons_image(query)) or card_photo(commons_image(translate_query(query)))
+        if not photo:
+            return f"Не знайшов вільного фото для «{query}». Спробуйте інші слова (англійською теж можна)."
+        card["photo"] = photo
+    sent = []
+    file_id = make_card(card, sent)
+    if not file_id:
+        return "Не вдалося намалювати картку."
+    d["card"], d["card_msgs"] = file_id, d.get("card_msgs", []) + sent
+    d["card_spec"] = {k: v for k, v in card.items() if k != "queries"}
+    print(f"New card photo for {d['url']}: {card.get('photo') or 'none'}")
+    return "🖼 Нова картка вище: її і буде опубліковано у Facebook."
+
+
+def translate_query(query):
+    """A photo search in English (Wikipedia titles are English): one short call to the fast model."""
+    if not re.search(r"[а-яіїєґ]", query, re.I):
+        return query
+    try:
+        return ask_claude(f"Translate this photo search into a short English Wikipedia-style search phrase. "
+                          f"Reply with the phrase only.\n\n{query}", fast=True).strip().splitlines()[0].strip("\"")
+    except Exception:
+        return query
 
 
 def daily_count(s, kind, add=0):

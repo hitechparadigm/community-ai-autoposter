@@ -86,6 +86,10 @@ def handle_reaction(r, s):
            reply_parameters={"message_id": r.get("message_id"), "allow_sending_without_reply": True})
 
 
+# a reply asking for a different card photo: "/image QUERY", "фото: QUERY", "/фото QUERY", "фото без" (no photo)
+PHOTO_REQUEST = re.compile(r"(?is)^\s*(?:/image|/photo|/фото|фото|photo|image)\s*[:\-—]?\s+(.{2,200})$")
+
+
 def handle_feedback(msg, s):
     """An approver replied to a draft: "publish"/"skip" (PUBLISH_WORDS, SKIP_WORDS) decides it; anything else is
     feedback, and the bot rewrites the draft and sends the new version for approval."""
@@ -112,6 +116,13 @@ def handle_feedback(msg, s):
         print(f"Reply to message {(msg.get('reply_to_message') or {}).get('message_id')} matches no waiting draft")
         tg("sendMessage", chat_id=sender, text=config.LABELS["feedback_gone"],
            reply_parameters={"message_id": msg["message_id"]})
+        return
+    photo = PHOTO_REQUEST.match(feedback)
+    if photo:  # "/image Holodomor monument Winnipeg" or "фото: …": a new card photo, the text stays
+        from .drafts import change_photo
+        tg("sendMessage", chat_id=sender, text=change_photo(s, did, photo.group(1).strip()),
+           reply_parameters={"message_id": msg["message_id"]})
+        save_state(s)
         return
     tg("sendMessage", chat_id=sender, text=config.LABELS["feedback_working"],
        reply_parameters={"message_id": msg["message_id"]})
@@ -406,6 +417,18 @@ def _handle_update(u, s):
         return
     who = html.escape(str(cq["from"].get("first_name") or cq["from"]["id"]))
     action, _, did = (cq.get("data") or "").partition(":")
+    if action == "fbretry":  # a post Facebook refused earlier: Facebook only
+        from .drafts import retry_facebook
+        status = retry_facebook(s, did)
+        save_state(s)
+        answer(cq, status, alert=not status.startswith("Published"))
+        if status.startswith("Published"):
+            try:
+                tg("editMessageText", chat_id=cq["message"]["chat"]["id"], message_id=cq["message"]["message_id"],
+                   text=f"✅ Facebook: опубліковано ({who})")
+            except Exception:
+                pass
+        return
     d = s["pending"].get(did)
     if not d:
         answer(cq, "Already handled or expired")

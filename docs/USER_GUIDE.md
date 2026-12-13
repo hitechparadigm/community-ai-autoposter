@@ -41,6 +41,8 @@ Things you'll see on drafts (they are for us only and are never published):
 - **📊 Сьогодні опубліковано новин: 4 з 5** — how many posts of that kind went out today against the daily plan (5 news, 1 of each other kind). Going over is allowed; it is marked ⚠️.
 - **⚠️ Перевірка знайшла проблеми…** — the reviewer flagged something it couldn't fix (an unsupported fact, repetition, awkward language). Read those drafts carefully, fix them with a reply (next section), or skip them.
 
+If Facebook refuses a post (an expired token, a blocked word), the post still goes to Telegram and the bot sends a message with a **🔁 Facebook** button: once the cause is fixed, tap it to publish on Facebook only.
+
 Auto-publishing is switched off: nothing goes out unless someone taps ✅.
 
 ## Asking for changes
@@ -52,6 +54,7 @@ If a draft needs changes, **reply to it** (swipe left on the draft, or long-pres
 - "не перекладай назву організації"
 - "зроби заголовок про Манітобу"
 - "заголовок: «Студентка з Монреаля має виїхати з Канади після семи років очікування притулку»" (your headline, used word for word)
+- "фото: пам'ятник Голодомору Вінніпег" or "/image Holodomor monument Winnipeg": a new photo on the Facebook card, the text stays the same ("фото без" for a card without a photo)
 
 The bot answers "✍️ Переписую…" and within about 5 minutes sends a new version with new buttons and a new Facebook card. The old draft is marked "✏️ Переписано…". You can reply to the new version again if needed.
 
