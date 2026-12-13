@@ -107,6 +107,9 @@ judging words («тихо», «майже напевно», «мерзнуть»
 itself is the news, and its speaker is named.
 - An unfamiliar company, agency or program is described, never left bare («державна компанія Alto, яка будує \
 швидкісну залізницю»). Every word true to the source: if only some people do something, say «дехто».
+- A finished thought: a reader who sees only the headline understands the news and needs nothing more to make \
+sense of it. Not a fragment and not a half that begs «for what?» or «so what?» («Northline пропонує власникам землі \
+2000 доларів» → «Northline пропонує власникам землі 2000 доларів за доступ для обстежень»).
 - Natural Ukrainian word order, never a calque of the English headline. Read it aloud like a newsreader.
 Examples (not → but):
 «Поки Канада й Індія підписували угоди, сикхи протестували проти візиту Моді» → «Канада та Індія підписали угоди \
@@ -122,7 +125,17 @@ Examples (not → but):
 «Чи поразка консерваторів у Брантфорд-Брант стане початком кінця для Пуальєвра?» → «Консерватори програли \
 довибори в Брантфорд-Брант» (only if they did);
 «Засновник Принс-Альберта, якого затьмарив місіонер» → «Джеймс Ісбістер першим оселився на місці Принс-Альберта».
-History and «this day» posts follow the same rules: the person or event, then what happened."""
+History and «this day» posts follow the same rules: the person or event, then what happened.
+Featured long stories are the exception (the request says so): see FEATURE_HEADLINE."""
+
+# Featured long stories (the desk editor chose a feature, or the post is long enough for Instant View)
+FEATURE_HEADLINE = """This is a FEATURED long story, so its headline may be stronger than a news headline: it can \
+lead with the people affected, the stakes or the conflict that makes the story matter, or a short quote from a \
+named person that carries it («„Мені не потрібні ваші 1500 доларів“: власники землі відмовляють будівникам \
+швидкісної залізниці»). It is still a finished thought: a complete statement that makes sense on its own and tells \
+what the story is, never a teaser, a question or a fragment («Ваша земля, їхня залізниця» alone is not enough). \
+Still one sentence (a quote plus a colon counts as one), at most 14 words, true to the source, no exclamation mark, \
+no judging words of our own, natural Ukrainian."""
 
 
 WRITE_PROMPT = AUDIENCE + "\n\n" + STYLE + """

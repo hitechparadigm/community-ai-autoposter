@@ -62,7 +62,9 @@ mention Canada (`REGIONS_NEED_CANADA`), and the story picker is told the same.
   none), the lede, the order, the quote that carries it, what's next, and whether it deserves a short or a full
   post. The writer writes to the brief, a headline editor writes three headlines from its key idea and keeps the
   best, and the reviewer checks the headline and opening tell that story. Headline rules live in one place
-  (`HEADLINE_RULES`). Measured on the evaluation set (same code, with and without the brief): headline 3.08 → 3.25,
+  (`HEADLINE_RULES`): news-desk style (the main fact, a named subject and a verb, one idea, a finished thought).
+  Featured long stories (a feature, or long enough for Instant View) get a stronger headline (`FEATURE_HEADLINE`):
+  it may lead with the people, the stakes or a quote, and is still a complete statement. Measured on the evaluation set (same code, with and without the brief): headline 3.08 → 3.25,
   story 3.25 → 3.42, usefulness 3.58 → 3.67, language 4.00 → 4.08 (judge, out of 5), about 3 cents more per post.
 - **Facts checked by code, not only by a model.** A model reviewing a model shares its blind spots, so each fact
   about the story must come with the source sentence that says it, and plain code checks that the sentence really

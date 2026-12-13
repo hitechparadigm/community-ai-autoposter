@@ -9,7 +9,7 @@ import urllib.parse
 from datetime import timedelta
 
 from community import config
-from community.prompts import (COVERAGE_SEARCH_PROMPT, EDITOR_BRIEF_PROMPT, HEADLINE_PROMPT, MULTI_SOURCE_NOTE, DIGEST_PROMPT, DIGEST_SHORTLIST_PROMPT, EDIT_PROMPT, PICK_PROMPT, SHORTEN_TITLE,
+from community.prompts import (COVERAGE_SEARCH_PROMPT, EDITOR_BRIEF_PROMPT, FEATURE_HEADLINE, HEADLINE_PROMPT, MULTI_SOURCE_NOTE, DIGEST_PROMPT, DIGEST_SHORTLIST_PROMPT, EDIT_PROMPT, PICK_PROMPT, SHORTEN_TITLE,
                                TIPS_CHECK, TIPS_PICK_PROMPT, TIPS_WRITE_PROMPT, WRITE_PROMPT, REGION_FIELD)
 
 from .core import alert, ADMIN_IDS, LOCAL, http, load_state, now, save_state, visible_length
@@ -109,16 +109,19 @@ SCHEMA_HEADLINE = {"type": "object", "properties": {
     "best": {"type": "string"}}, "required": ["key_idea", "candidates", "best"]}
 
 
-def headline(post, original, source, key_idea=""):
+def headline(post, original, source, key_idea="", feature=False):
     """The headline, written once the post is final: Claude first names the article's key idea (the tension, the
     stakes, the reaction that made it news), writes three headlines that state it, and picks the best. Headlines
     written together with the body tend to be flat summaries. Returns "" if the answer is unusable."""
-    r = _json(ask_claude(HEADLINE_PROMPT.format(original=original, key_idea=key_idea or "(find it yourself)",
-                                                post=f"{post['title']}\n\n{post['body']}"),
+    prompt = HEADLINE_PROMPT.format(original=original, key_idea=key_idea or "(find it yourself)",
+                                    post=f"{post['title']}\n\n{post['body']}")
+    if feature:  # featured long stories may lead with the people, the stakes or a quote
+        prompt += "\n\n" + FEATURE_HEADLINE
+    r = _json(ask_claude(prompt,
                          source=source, schema=SCHEMA_HEADLINE), "{", "}") or {}
     best = str(r.get("best", "")).strip().strip('"').strip()  # «quotes» may be part of the headline
     print(f"Headline: key idea: {str(r.get('key_idea', ''))[:160]} -> {best}")
-    limit = getattr(config, "TITLE_MAX_WORDS", 12) or 12
+    limit = (getattr(config, "TITLE_MAX_WORDS", 12) or 12) + (2 if feature else 0)
     return best if best and len(best.split()) <= limit + 3 and "\n" not in best else ""
 
 
@@ -158,16 +161,22 @@ def write_news(it, article, mode="news", idea=""):
         post = edited
     else:
         print("Copy edit failed; using the first draft")
-    better = headline(post, it["title"], src_text, brief.get("key_idea", ""))  # the headline, written last: the key idea, a few tries, the best
+    # a featured long story (the desk editor's choice, or long enough for Instant View) gets a stronger headline
+    feature = brief.get("format") == "feature" or len(post.get("body", "")) > getattr(config, "LONG_POST_CHARS", 10**6)
+    better = headline(post, it["title"], src_text, brief.get("key_idea", ""), feature)  # written last: a few tries, the best
     if better:
         post["title"] = better
     limit = getattr(config, "TITLE_MAX_WORDS", 0)
+    if limit and feature:
+        limit += 2
     if limit and len(post["title"].split()) > limit:  # the writers sometimes run long: one short call to fix it
         short = ask_claude(SHORTEN_TITLE.format(words=limit, title=post["title"])).strip().strip("«»\"")
         if short and len(short.split()) <= limit:
             post["title"] = short
     note = (f"\n\nThe desk editor's key idea for this story: {brief['key_idea']}. Check the headline and the "
             "opening tell it; a post that buries it is \"major\".") if brief else ""
+    if feature:
+        note += "\nThis is a featured long story: its headline follows FEATURE_HEADLINE:\n" + FEATURE_HEADLINE
     if brief.get("format") == "feature":
         note += ("\nThis is a feature: the open questions («Відкриті питання») are allowed when they follow from the "
                  "article, as long as they contain no invented facts; it must give no verdict or opinion of its own.")
