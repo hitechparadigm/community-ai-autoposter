@@ -62,7 +62,9 @@ mention Canada (`REGIONS_NEED_CANADA`), and the story picker is told the same.
   none), the lede, the order, the quote that carries it, what's next, and whether it deserves a short or a full
   post. The writer writes to the brief, a headline editor writes three headlines from its key idea and keeps the
   best, and the reviewer checks the headline and opening tell that story. Headline rules live in one place
-  (`HEADLINE_RULES`): news-desk style (the main fact, a named subject and a verb, one idea, a finished thought).
+  (`HEADLINE_RULES`): news-desk style (the main fact plus what makes it news, a clear subject and a verb, one idea, a finished thought;
+  never a private person's name, a process such as asylum named concretely). When the reviewer says the headline or
+  opening misses the story, the bot rewrites them with its note and reviews again.
   Featured long stories (a feature, or long enough for Instant View) get a stronger headline (`FEATURE_HEADLINE`):
   it may lead with the people, the stakes or a quote, and is still a complete statement. Measured on the evaluation set (same code, with and without the brief): headline 3.08 → 3.25,
   story 3.25 → 3.42, usefulness 3.58 → 3.67, language 4.00 → 4.08 (judge, out of 5), about 3 cents more per post.
@@ -246,8 +248,8 @@ sequenceDiagram
 | Workflow | File | What it does |
 |---|---|---|
 | Tick (every 5 minutes) | `tick.yml` | The engine: runs whatever is due by `SCHEDULE`, then publishes approved posts. Started by cron-job.org (and GitHub's schedule as a backup). |
-| Publish approved posts | `approve.yml` | Right now: publish approved posts and handle replies (feedback) and ideas sent to the bot |
-| Draft posts | `draft.yml` | Make a news draft now (tick "Варто знати" for a 💡 Good to Know practical story) |
+| Publish approved posts | `approve.yml` | Right now: publish approved posts and handle replies (feedback) and ideas sent to the bot; `draft` publishes one waiting draft (its link or id), `buttons` sends a ✅ button for every waiting draft |
+| Draft posts | `draft.yml` | Make a news draft now (tick "Варто знати" for a 💡 Good to Know practical story); `link` drafts that article, `note` gives the editor's instructions (`заголовок: «…»` sets the headline word for word) |
 | Draft morning digest | `digest.yml` | Make the digest now |
 | Draft this-day post | `thisday.yml` | Make a "This day" draft now |
 | Draft an article on a topic | `research.yml` | A 🔎 Explainer on a topic you type, written from web sources (the same as sending the bot a topic) |
@@ -262,6 +264,7 @@ sequenceDiagram
 | Evaluation | `eval.yml` | Write and score posts from the test stories in `evals/` (runs by itself when the prompts or glossary change) |
 | Results | `stats.yml` | Production numbers for the last 30 days into `docs/RESULTS.md` (monthly) |
 | Check connections | `check.yml` | Test the Telegram and Facebook tokens and every news feed without posting; optionally try new feeds |
+| Watch taps (diagnostic) | `watch.yml` | Watch the bot's Telegram queue for a few minutes without reading it: shows each tap as it arrives and when it disappears |
 
 All of them except Tick, Tests and Results are for running something by hand: Actions → pick it → Run workflow.
 

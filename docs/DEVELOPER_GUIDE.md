@@ -43,6 +43,7 @@ Each module imports only from the ones above it in this table, so there are no i
 | `learning.py` | Reader comments, reactions, the monthly review and production numbers | `cmd_review`, `record_comment`, `cmd_stats` |
 | `evals.py` | The evaluation set: test posts, checks, judge, scorecard | `cmd_eval`, `score`, `judge` |
 | `approval.py` | What approvers send: taps, feedback replies, ideas | `cmd_approve`, `handle_feedback`, `handle_idea` |
+| `watch.py` | Diagnostic: watch the update queue without reading it (Actions → Watch taps) | `cmd_watch` |
 | `cli.py` | The tick and the other commands | `cmd_tick`, `main` |
 
 Every function has a short docstring saying what it does; start from the main functions above.
@@ -66,13 +67,21 @@ Every function has a short docstring saying what it does; start from the main fu
    and hashtags to the brief (`WRITE_PROMPT`). The article is sent once as a cached block and reused by the next
    steps. Switch the brief off with `EDITOR_BRIEF = False` (or `NO_BRIEF=1` to compare).
 5. **Copy-edit** (`EDIT_PROMPT`), then `ai.edit_ok` rejects a version that came back cut short or garbled. Then the
-   **headline** (`news.headline`, `HEADLINE_PROMPT`): three headlines from the brief's key idea, the best kept.
-   All headline rules live in `HEADLINE_RULES` (used by the headline editor, the shortener and the reviewer).
+   **headline** (`news.headline`, `HEADLINE_PROMPT`): three headlines stating the main fact plus the brief's key
+   idea, the plainest kept. All headline rules live in `HEADLINE_RULES` (used by the headline editor, the shortener,
+   the reviewer and the judge): Ukrainian news-desk style, a finished thought, one main idea, a clear subject but
+   never a private person's name (who they are instead), a process named concretely (asylum, status, a court
+   case). A featured long story (brief format "feature", or a body over `LONG_POST_CHARS`) adds `FEATURE_HEADLINE`
+   (may lead with the people, the stakes or a quote; 14 words). History and "this day" posts use the same
+   headline editor. An editor's note with `заголовок: «…»` (a reply, or Draft posts → note) sets the headline
+   word for word; the review doesn't change it.
 6. **Review** (`ai.review_post`): each round runs the reviewer (`REVIEW_PROMPT`, problems graded blocker / major /
    minor) and the quote check (`ai.unsupported_claims`: the fast model lists the story's facts with a source quote
    each, `ai.quote_found` looks the quote up in the source; unbacked facts count as major, a majority unbacked as a
    blocker). Then the fixer (`FIX_PROMPT`) and another round, up to `REVIEW_FIX_ROUNDS`; it stops early when only
-   minors remain or a blocker survives a rewrite. Majors still left are shown as a ⚠️ note; minors never. A
+   minors remain or a blocker survives a rewrite. If a remaining major says the headline or opening misses the
+   story, the bot acts on it: `LEDE_FIX` rewrites the first paragraph, the headline editor writes a new headline
+   with the note, and the post is reviewed again. Majors still left are shown as a ⚠️ note; minors never. A
    surviving blocker raises `ai.Blocked`: the draft isn't sent, a `held` event is logged and the owner is told.
 7. **Send** (`drafts.send_draft`): the draft goes to every approver with ✅/❌ buttons and the daily count; if
    Facebook is set up, `cards.make_card` draws the picture card and sends it too. The draft is stored in
@@ -147,8 +156,13 @@ When two runs save at the same time, `save_state.sh` calls `core.merge_state`, a
 runs' changes. Telegram updates are handled one at a time (`approval._handle_update`), with `tg_offset` saved
 after each: if a run crashes halfway, `save_state.sh` (which always runs) pushes the position, and the next run
 continues from the first update not handled. One update that raises is logged and reported to the owner, and the
-rest still run. Telegram is told the updates are read at the end of the run. The tick reads taps before its
-scheduled jobs (which can take minutes) and again after them. Every Telegram call retries a dropped connection;
+rest still run. Telegram is told the updates are read at the end of the run. Telegram drops a button tap
+about 150 seconds after it arrives if no one collects it (measured with `bot.py watch`), and ticks start every
+5 minutes, so the tick reads taps before its scheduled jobs, again after them, and then every 15 seconds until
+`LISTEN_SECONDS` after it started; meanwhile `approval.start_listening` looks at the queue every 3 seconds without
+reading it and keeps a copy of each update (`approval.HEARD`), so a tap Telegram dropped during a long job is
+still handled. If updates still go missing, approvers get one message with a Publish button for every waiting
+draft (`approval.ask_to_tap_again`; also Actions → Publish approved posts → `buttons`). Every Telegram call retries a dropped connection;
 a draft an approver didn't get is sent to them again on the next tick (`drafts.resend_drafts`, three tries).
 Error messages pass through `core.redact`, so a secret (the bot token is part of every Telegram API address)
 never reaches an alert or a log.

@@ -31,8 +31,8 @@ A draft that nobody taps expires after 24 hours.
 Each draft arrives as a message with two buttons, followed by a separate **🖼 Facebook** picture: the card that will go on Facebook.
 
 1. Read the draft. Open the link at the bottom if you want to check the original article.
-2. Tap **✅ Publish** or **❌ Skip**. The bot checks for taps every 5 minutes, so publishing can take up to 5 minutes. When it's done, the draft shows "✅ Published by … + Facebook".
-3. If the buttons are still there 5 minutes after tapping, the tap didn't reach the bot (this happens when the app is briefly offline). Two other ways that always work:
+2. Tap **✅ Publish** or **❌ Skip**. The bot collects taps within seconds, so a post usually goes out within about 15 seconds. When it's done, the draft shows "✅ Published by … + Facebook".
+3. If the buttons are still there a few minutes after tapping, the tap didn't reach the bot (this happens when the app is briefly offline, or a run started late; then the bot also sends a message with a ✅ button for every waiting draft). Two other ways that always work:
    - **Reply** to the draft or its Facebook card with **опублікувати** (or publish, так, ok, 👍); reply **пропустити** (or skip, ❌) to skip it.
    - Put a **👍 reaction** on the draft or its card to publish it.
 
@@ -51,6 +51,7 @@ If a draft needs changes, **reply to it** (swipe left on the draft, or long-pres
 - "прибери останній абзац"
 - "не перекладай назву організації"
 - "зроби заголовок про Манітобу"
+- "заголовок: «Студентка з Монреаля має виїхати з Канади після семи років очікування притулку»" (your headline, used word for word)
 
 The bot answers "✍️ Переписую…" and within about 5 minutes sends a new version with new buttons and a new Facebook card. The old draft is marked "✏️ Переписано…". You can reply to the new version again if needed.
 
@@ -113,11 +114,11 @@ Most of the time Telegram is all you need. For extra tools, there are buttons in
 
 | Tool | Use it to |
 | --- | --- |
-| Draft posts | Get a news draft now (tick "Варто знати" for a practical story) |
+| Draft posts | Get a news draft now (tick "Варто знати" for a practical story); with a link, a draft of that article, and in **note** your instructions, e.g. заголовок: «…» |
 | Draft an article on a topic | The same as sending the bot a topic: a 🔎 Розбираємося article from web sources |
 | Draft morning digest / Draft this-day post / Draft history story | Get those drafts now; history can also be written from a link or Wikipedia article you give |
 | Draft from your own text | Turn your own finished text into a draft with a Facebook card |
-| Publish approved posts | Publish what was approved right away, instead of waiting up to 5 minutes |
+| Publish approved posts | Publish a waiting draft (its link or id), or type `buttons` to get a ✅ button for every waiting draft |
 | Rewrite a published long-read | Fix a published Telegraph article in place |
 | Check connections | Test that Telegram, Facebook and all news feeds work (posts nothing) |
 
