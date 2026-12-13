@@ -36,7 +36,7 @@ Each module imports only from the ones above it in this table, so there are no i
 | `ai.py` | Claude calls and the checks around writing | `ask_claude`, `review_post`, `edit_ok`, `parse_post`, `glossary_for` |
 | `cards.py` | Facebook picture cards from `community/card.html` | `render_card`, `make_card` |
 | `channels.py` | Destinations: Telegraph, Facebook, the Telegram post format | `telegraph`, `post_to_facebook`, `fb_text`, `format_post` |
-| `drafts.py` | Drafts for approval, publishing, daily counts, the learning log | `send_draft`, `publish_draft`, `close_draft`, `learn` |
+| `drafts.py` | Drafts for approval, publishing, daily counts, the learning log, Facebook-only retries, card photo changes | `send_draft`, `publish_draft`, `close_draft`, `learn`, `offer_facebook_retry`, `retry_facebook`, `change_photo` |
 | `news.py` | News, 💡 Варто знати and the morning digest | `cmd_draft`, `_draft_item`, `cmd_digest` |
 | `history.py` | 📅 This day and 🍁 history long-reads | `cmd_thisday`, `cmd_history`, `_write_history` |
 | `research.py` | 🔎 Розбираємося: an article on a topic from web search | `research_topic`, `find_sources` |
@@ -83,12 +83,15 @@ Every function has a short docstring saying what it does; start from the main fu
    story, the bot acts on it: `LEDE_FIX` rewrites the first paragraph, the headline editor writes a new headline
    with the note, and the post is reviewed again. Majors still left are shown as a ⚠️ note; minors never. A
    surviving blocker raises `ai.Blocked`: the draft isn't sent, a `held` event is logged and the owner is told.
+   Card photos are Commons only; `cards.make_card` looks up the author and licence (`sources.commons_credit`) for
+   the card, and `channels.fb_comment` adds the photo's licence page to the first Facebook comment.
 7. **Send** (`drafts.send_draft`): the draft goes to every approver with ✅/❌ buttons and the daily count; if
    Facebook is set up, `cards.make_card` draws the picture card and sends it too. The draft is stored in
    `state["pending"]`.
 8. **Approve** (next tick, `approval.cmd_approve`): Telegram reports the tap, a reply "опублікувати"
    (`PUBLISH_WORDS`, `approval.handle_feedback`) or a 👍 reaction (`PUBLISH_REACTIONS`, `approval.handle_reaction`)
-   on the draft or its card. All three go through `approval.decide`: `drafts.publish_draft` posts to the channel,
+   on the draft or its card (a reply "фото: …" / "/image …" instead redraws the card, `approval.PHOTO_REQUEST`).
+   All three go through `approval.decide`: `drafts.publish_draft` posts to the channel,
    then `channels.post_to_facebook` posts the card and text and adds the first comment. Before posting, the draft
    is marked `publishing` and saved; a draft found with that mark (a run died mid-publish) is closed, not posted
    again, and the owner is asked to check the channel. The decision is saved before the cosmetic steps (updating
