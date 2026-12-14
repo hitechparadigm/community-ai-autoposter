@@ -102,7 +102,8 @@ Frontenac is not Winnipeg), the right monument, the right person. A photo of som
 landmark, a map, a logo, a document or a poster: "". Historical photos are right only for historical scenes. Each
 photo can be used for one scene only. A photo from another city or country is wrong unless the scene is about
 that place (a Holodomor commemoration in Lisbon is not the one in Winnipeg). Use the file name and what you see
-together.
+together. A scene marked "(nothing specific)" takes a photo that fits the story as a whole (its city, venue,
+community or subject) that no other scene uses: such a scene should not stay empty when a fitting photo is left.
 
 Scenes:
 {scenes}
@@ -176,8 +177,8 @@ def find_photos(script, fallback_queries, avoid=()):
     """A photo for every scene (hook first) that really shows what the scene is about, never repeated in the Reel
     or from a recent one (`avoid`: photo keys). Candidates come from Wikimedia Commons searches the script gives
     per scene; Claude then looks at them and picks (pick_with_eyes): file names alone mislead (a search for
-    "Winnipeg City Hall" also finds St. Boniface's old city hall). A scene with no fitting photo gets "" (a plain
-    brand background). Only freely licensed photos (card_photo)."""
+    "Winnipeg City Hall" also finds St. Boniface's old city hall). A scene with no fitting photo gets "" (make_reels
+    then shows another photo of the Reel, blurred, behind its text). Only freely licensed photos (card_photo)."""
     avoid = set(avoid)
     scenes = [(script.get("hook_show", ""), script.get("hook_images") or [])] + [
         (b.get("show", ""), b.get("images") or ([b["image"]] if b.get("image") else [])) for b in script["beats"]]
@@ -293,6 +294,15 @@ def make_reels(post_text, tag="", fallback_queries=(), out_dir=".", photo_files=
                         print(f"Reel photo failed ({e}); plain background")
                         path, urls[i] = "", ""
                 files.append(path)
+            for i, path in enumerate(files):  # no photo for a scene: the previous photo, blurred, behind the text
+                if not path:
+                    near = next((files[j] for j in list(range(i - 1, -1, -1)) + list(range(i + 1, len(files)))
+                                 if files[j] and not files[j].endswith("-blur.jpg")), "")
+                    if near:
+                        blurred = os.path.join(tmp, f"p{i}-blur.jpg")
+                        r = subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", near, "-vf",
+                                            "scale=1280:-2,boxblur=24:2,eq=brightness=-0.12", blurred])
+                        files[i] = blurred if r.returncode == 0 else ""
             print("Reel photos:", urls)
             script["photos"] = [photo_key(u) for u in urls if u]
         for lang in config.REEL_LANGUAGES:
