@@ -260,7 +260,7 @@ sequenceDiagram
 | Edit a published post | `edit.yml` | Replace the text of a channel post (link, new text, optional source link) |
 | Monthly review | `review.yml` | Report on the last month and proposed rules (runs by itself on the 1st) |
 | Tests | `tests.yml` | Runs by itself on every code change: unit tests and an end-to-end test |
-| Reel (prototype) | `reel.yml` | A vertical video from a waiting draft or an article link, sent to the owner (not published) |
+| Reel | `reel.yml` | `daily`: the daily Reels now, for approval; or a private prototype from a waiting draft or an article link |
 | Evaluation | `eval.yml` | Write and score posts from the test stories in `evals/` (runs by itself when the prompts or glossary change) |
 | Results | `stats.yml` | Production numbers for the last 30 days into `docs/RESULTS.md` (monthly) |
 | Check connections | `check.yml` | Test the Telegram and Facebook tokens and every news feed without posting; optionally try new feeds |
@@ -364,12 +364,16 @@ calques, Canadian terms, original English names in brackets on first mention, Uk
 through the copy-edit pass and the reviewer. Look-alike Latin letters inside Ukrainian words (a common AI slip)
 are corrected automatically. Still read drafts before approving; add recurring mistakes to the style guide.
 
-## Reels (prototype)
+## Reels
 
-Actions → **Reel (prototype)** turns a waiting draft (its id or part of its link) or a news article link into
-30-45 second vertical videos (1080×1920), one in Ukrainian and one in English (`REEL_LANGUAGES`: same story,
-same photos, texts written for each audience in one Claude call), and sends them to the owner in Telegram;
-nothing is published yet.
+Every day at 20:30 (`SCHEDULE["reel"]`) the bot takes the published post of the last 30 hours with the most reader
+reactions (not the digest; published posts are kept 3 days in `published_posts`) and makes 30-45 second vertical
+videos (1080×1920), one in Ukrainian and one in English (`REEL_LANGUAGES`: same story, same photos, texts written
+for each audience in one Claude call). Each goes to the approvers with **✅ Telegram + Facebook** and ❌: the tap
+posts the video to the channel and to the Facebook Page as a Reel (`channels.post_reel_to_facebook`; an ordinary
+Page video if the Reels API is refused), with a caption linking back to the post. A Reel waits 2 days.
+Actions → **Reel** with `daily` makes the daily Reel now; with a waiting draft or an article link it makes a
+private prototype for the owner.
 `autoposter/reels.py`: Claude turns the checked post into a script (`REEL_PROMPT`: a hook of at most 9 words, 4-5
 one-fact lines with the key number in yellow, the English Wikipedia subject of each line); each scene gets its
 own freely licensed photo from Wikimedia Commons (the subject's lead photo, then other Commons files of it; a

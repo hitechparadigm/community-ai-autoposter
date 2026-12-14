@@ -43,6 +43,7 @@ Each module imports only from the ones above it in this table, so there are no i
 | `learning.py` | Reader comments, reactions, the monthly review and production numbers | `cmd_review`, `record_comment`, `cmd_stats` |
 | `evals.py` | The evaluation set: test posts, checks, judge, scorecard | `cmd_eval`, `score`, `judge` |
 | `approval.py` | What approvers send: taps, feedback replies, ideas | `cmd_approve`, `handle_feedback`, `handle_idea` |
+| `reels.py` | Reels: script, photos, rendering; the daily Reel offered and published | `make_reels`, `cmd_daily_reel`, `publish_reel` |
 | `watch.py` | Diagnostic: watch the update queue without reading it (Actions → Watch taps) | `cmd_watch` |
 | `cli.py` | The tick and the other commands | `cmd_tick`, `main` |
 

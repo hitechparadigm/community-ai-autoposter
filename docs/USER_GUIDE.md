@@ -41,6 +41,8 @@ Things you'll see on drafts (they are for us only and are never published):
 - **📊 Сьогодні опубліковано новин: 4 з 5** — how many posts of that kind went out today against the daily plan (5 news, 1 of each other kind). Going over is allowed; it is marked ⚠️.
 - **⚠️ Перевірка знайшла проблеми…** — the reviewer flagged something it couldn't fix (an unsupported fact, repetition, awkward language). Read those drafts carefully, fix them with a reply (next section), or skip them.
 
+Every evening (about 8:30 pm) the bot sends two short videos (Reels) of the day's most liked post, one in Ukrainian and one in English. Tap **✅ Telegram + Facebook** under the one you want published, or ❌. Each is published separately, so you can publish both, one, or neither.
+
 If Facebook refuses a post (an expired token, a blocked word), the post still goes to Telegram and the bot sends a message with a **🔁 Facebook** button: once the cause is fixed, tap it to publish on Facebook only.
 
 Auto-publishing is switched off: nothing goes out unless someone taps ✅.
