@@ -238,7 +238,10 @@ Empty list if there are none.
 3. "today": 0-3 things that will happen TODAY ({today}) according to the news items: a strike or shutdown \
 starting, a deadline, a vote, a court decision, a rule taking effect, a severe weather warning. Include an item \
 only if the news explicitly says it happens today or on today's date (check weekdays against today's date). \
-Never guess. If there is nothing, return an empty list.
+Never guess. If there is nothing, return an empty list. Weather goes here only as an official warning (Environment \
+Canada: a storm, extreme cold or heat, freezing rain, flooding) that affects many people; an ordinary local forecast \
+(rain, snow, a mild day in one city) never does. Never call something a "record" without saying what record \
+(«найбільше для цієї дати»).
 - For each item, "text": 1-2 sentences (at most 220 characters) saying what happened and why it matters. \
 Use only facts in the headline and summary. Put square brackets around ONE key phrase of 2-5 words in each \
 text (e.g. "Партія [обрала нового лідера] ..."); that phrase becomes the link to the source article.
@@ -248,6 +251,8 @@ without brackets (it goes on a picture card, so it must read as a finished sente
 (CBC, Global News, Postmedia papers such as Vancouver Sun, Calgary Herald, Ottawa Citizen): when several \
 outlets cover a story, choose the one used least so far in this digest.
 - Skip routine crime, celebrity and sports stories unless they are major.
+- Natural Ukrainian news language, not a translation of the English summary: not «очікують рекордні опади» or \
+«останній тиждень осені розпочнеться дощовою погодою», but plain statements of who does what.
 
 Reply with JSON only:
 {{"national": [{{"id": 0, "text": "... [key phrase] ...", "short": "..."}}],
