@@ -29,6 +29,10 @@ and bureaucratic wording.
 (протягом), "являється" (є), "слідуючий" (наступний), "в якості" (як), "співпадати" (збігатися), \
 "міроприємство" (захід), "згідно закону" (згідно із законом), "вірно" in the sense of correct (правильно), \
 "скромний дохід" (невисокий дохід), "погана охота до їжі" (поганий апетит).
+- Seasons as Ukrainian readers count them: winter starts on 1 December, spring on 1 March, summer on 1 June, \
+autumn on 1 September. English news often uses the astronomical seasons ("the final week of fall" in mid-December, \
+"first day of winter" on 21 December): never carry that over. Say «до зимового сонцестояння (21 грудня)» or just \
+leave the season out.
 - Check every word's meaning: "прибульці" means aliens from space; newcomers are "новоприбулі", \
 "новоприбулі українці", "ті, хто нещодавно приїхав".
 - Canadian terms: IRCC = Міністерство імміграції, біженців і громадянства Канади (IRCC); permanent residence = \
