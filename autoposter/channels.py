@@ -3,10 +3,13 @@ import html
 import json
 import re
 import urllib.parse
+import urllib.request
 
 from community import config
 
 from .core import FB_PAGE_ID, FB_TOKEN, TELEGRAPH_TOKEN, TG_TOKEN, http, post_multipart, tg
+
+FB_API_VERSION = "v21.0"
 
 
 def format_post(title, body, source, url, header="", also=(), hashtags=""):
@@ -212,3 +215,33 @@ def move_photo_down(path, s):
               author_url=page.get("author_url", ""), content=json.dumps(content, ensure_ascii=False))
     print(f"Photo moved below the first paragraph: {page['url']}")
     return True
+
+
+def post_reel_to_facebook(video, description):
+    """Publish a vertical video to the Facebook Page as a Reel (start → upload → finish). If the Reels API refuses
+    (an app without that permission), the video goes out as an ordinary Page video. Returns the video id."""
+    if not (FB_PAGE_ID and FB_TOKEN):
+        return None
+    api = f"https://graph.facebook.com/{FB_API_VERSION}/{FB_PAGE_ID}"
+    try:
+        start = post_multipart(f"{api}/video_reels", {"upload_phase": "start", "access_token": FB_TOKEN}, {})
+        video_id = start["video_id"]
+        req = urllib.request.Request(f"https://rupload.facebook.com/video-upload/{FB_API_VERSION}/{video_id}",
+                                     data=video, method="POST",
+                                     headers={"Authorization": f"OAuth {FB_TOKEN}", "offset": "0",
+                                              "file_size": str(len(video)), "User-Agent": "community-autoposter"})
+        with urllib.request.urlopen(req, timeout=300) as r:
+            if not json.loads(r.read()).get("success"):
+                raise RuntimeError("upload not accepted")
+        done = post_multipart(f"{api}/video_reels", {"upload_phase": "finish", "video_id": video_id,
+                                                    "video_state": "PUBLISHED", "description": description,
+                                                    "access_token": FB_TOKEN}, {})
+        if not done.get("success"):
+            raise RuntimeError(f"finish: {done}")
+        return video_id
+    except Exception as e:
+        print(f"Facebook Reels upload failed ({str(e)[:200]}); posting as a Page video")
+    r = post_multipart(f"https://graph-video.facebook.com/{FB_API_VERSION}/{FB_PAGE_ID}/videos",
+                       {"description": description, "access_token": FB_TOKEN},
+                       {"source": ("reel.mp4", video, "video/mp4")}, timeout=300)
+    return r.get("id")

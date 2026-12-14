@@ -107,6 +107,7 @@ def publish_draft(d, s):
         print(f"PUBLISH ERROR: {e}")
         alert(f"Не вдалося опублікувати в Telegram ({d['url'][:100]}): {str(e)[:300]}")
         return None
+    remember_published(s, d, sent.get("message_id"))
     fb, fb_id = "", None
     try:
         fb_id = post_to_facebook(d)
@@ -124,6 +125,19 @@ def publish_draft(d, s):
     learn(s, "published", d, tg=sent.get("message_id"), fb=fb_id if isinstance(fb_id, str) else None)
     print(f"Published {d['url']}")
     return fb + f" · {n}/{limit}" + (" ⚠️" if n > limit else "")
+
+
+def remember_published(s, d, message_id):
+    """Keep a published post for 3 days (its text, card, long-read page): the daily Reel is made from one."""
+    if not message_id:
+        return
+    posts = s.setdefault("published_posts", {})
+    cutoff = (now() - timedelta(days=3)).isoformat()
+    for k in [k for k, v in posts.items() if v.get("at", "") < cutoff]:
+        del posts[k]
+    posts[str(message_id)] = {"at": now().isoformat(), "text": d.get("text", ""), "url": d.get("url", ""),
+                              "kind": d.get("kind") or "news", "card_spec": d.get("card_spec") or {},
+                              "telegraph_path": d.get("telegraph_path", "")}
 
 
 FB_RETRY_KEEP = ("text", "fb", "card", "card_spec", "lp", "url", "kind")

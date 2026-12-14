@@ -27,11 +27,21 @@ from .approval import cmd_approve
 START = time.time()  # when this run started (the tick listens for taps until shortly before the next one)
 
 
+def _daily_reel():
+    import shutil
+    import subprocess
+    if not shutil.which("ffmpeg") and os.environ.get("GITHUB_ACTIONS"):  # installed only on the run that needs it
+        subprocess.run("sudo apt-get update -q && sudo apt-get install -y -q ffmpeg", shell=True, check=False,
+                       stdout=subprocess.DEVNULL)
+    from .reels import cmd_daily_reel
+    cmd_daily_reel()
+
+
 def cmd_tick():
     """Runs every 5 minutes: starts the drafts that are due by config.SCHEDULE (local time, catching up on
     late runs), then publishes approved posts."""
     jobs = {"digest": cmd_digest, "thisday": cmd_thisday, "news": cmd_draft, "history": cmd_history,
-            "tips": lambda: cmd_draft("tips"), "review": cmd_review}
+            "tips": lambda: cmd_draft("tips"), "review": cmd_review, "reel": _daily_reel}
     from .approval import start_listening
     start_listening()  # copies taps as they arrive: Telegram drops one the bot hasn't collected in ~150 s
     cmd_approve()  # taps first: a scheduled job can take minutes, approvers shouldn't wait for it
@@ -366,8 +376,13 @@ def main(argv=None):
         if not ok:
             sys.exit("Could not write the article")
     elif cmd == "reel":  # reel DRAFT_OR_LINK: a prototype Reel sent to the owner (not published)
-        from .reels import cmd_reel
-        cmd_reel(os.environ.get("REEL_FROM", "").strip() or (argv[2] if len(argv) > 2 else ""))
+        which = os.environ.get("REEL_FROM", "").strip() or (argv[2] if len(argv) > 2 else "")
+        if which == "daily":  # the daily Reel now, from the most liked post of the last day, for approval
+            from .reels import cmd_daily_reel
+            cmd_daily_reel()
+        else:
+            from .reels import cmd_reel
+            cmd_reel(which)
     elif cmd == "eval":  # eval [CASE_ID ...]: the evaluation set (evals/)
         cmd_eval(argv[2:])
     elif cmd == "stats":  # stats [DAYS]: production numbers into docs/RESULTS.md

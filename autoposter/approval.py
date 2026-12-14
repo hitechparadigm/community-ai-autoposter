@@ -417,6 +417,24 @@ def _handle_update(u, s):
         return
     who = html.escape(str(cq["from"].get("first_name") or cq["from"]["id"]))
     action, _, did = (cq.get("data") or "").partition(":")
+    if action in ("reel", "reelskip"):  # the daily Reel: publish to Telegram + Facebook, or skip
+        from .reels import publish_reel, skip_reel
+        key, _, lang = did.partition(".")
+        status = publish_reel(s, key, lang) if action == "reel" else skip_reel(s, key, lang)
+        save_state(s)
+        answer(cq, status, alert=action == "reel" and not status.startswith("Published"))
+        if status.startswith(("Published", "Skipped")):
+            try:
+                tg("editMessageReplyMarkup", chat_id=cq["message"]["chat"]["id"],
+                   message_id=cq["message"]["message_id"],
+                   reply_markup={"inline_keyboard": [[{"text": f"{'✅ ' + status if action == 'reel' else '❌ Skipped'}"
+                                                               f" · {who}", "callback_data": "noop"}]]})
+            except Exception:
+                pass
+        return
+    if action == "noop":
+        answer(cq, "")
+        return
     if action == "fbretry":  # a post Facebook refused earlier: Facebook only
         from .drafts import retry_facebook
         status = retry_facebook(s, did)

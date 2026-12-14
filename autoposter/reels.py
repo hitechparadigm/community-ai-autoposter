@@ -1,6 +1,7 @@
 """Short vertical videos (Facebook Reels) from a post: a script of short on-screen lines, a freely licensed photo
 per line moving slowly (pan and zoom), the text drawn from community/reel.html with headless Chrome, all put
-together with ffmpeg. Prototype: the video goes to the owner in Telegram, nothing is published."""
+together with ffmpeg. Every day the most liked post of the last day gets a Ukrainian and an English Reel; the
+approvers publish each to the Telegram channel and the Facebook Page with one tap (cmd_daily_reel)."""
 import html
 import json
 import os
@@ -9,13 +10,14 @@ import shutil
 import subprocess
 import tempfile
 import urllib.parse
+from datetime import timedelta
 
 from community import config
 from community.prompts import REEL_PROMPT
 
 from .ai import _json, ask_claude
 from .cards import card_photo
-from .core import ADMIN_IDS, HERE, TG_TOKEN, http, load_state, post_multipart, save_state
+from .core import ADMIN_IDS, HERE, TG_TOKEN, http, load_state, now, post_multipart, save_state, tg
 from .sources import commons_files, commons_image, outlet_name, page_title, wiki_thumb
 
 W, H, FPS = 1080, 1920, 30
@@ -406,3 +408,150 @@ def _node_text(nodes):
             if n.get("tag") in ("p", "h3", "h4", "li", "blockquote"):
                 out.append("\n")
     return "".join(out)
+
+
+# ---- The daily Reel: made from the most liked post of the last day, published on approval ----
+
+REEL_SKIP_KINDS = ("digest",)  # a list of headlines makes a poor video
+
+
+def pick_post_for_reel(s, hours=30):
+    """The published post with the most reader reactions in the last `hours` that has no Reel yet:
+    (message id, post) or (None, None)."""
+    cutoff = (now() - timedelta(hours=hours)).isoformat()
+    done = set(s.get("reels_done", []))
+    reactions = s.get("tg_reactions", {})
+    best, best_score = (None, None), -1
+    for mid, p in s.get("published_posts", {}).items():
+        if p.get("at", "") < cutoff or mid in done or p.get("kind") in REEL_SKIP_KINDS:
+            continue
+        score = sum(reactions.get(mid, {}).values())
+        if score > best_score or (score == best_score and p["at"] > best[1]["at"]):
+            best, best_score = (mid, p), score
+    return best
+
+
+def _post_text(s, p):
+    if p.get("telegraph_path"):  # a long-read: the whole article, not just the teaser
+        from .channels import telegraph
+        try:
+            page = telegraph("getPage", s, path=p["telegraph_path"], return_content=True)
+            return page["title"] + "\n\n" + _node_text(page.get("content") or [])
+        except Exception as e:
+            print(f"Reel: long-read not readable ({e}); using the teaser")
+    return html.unescape(re.sub(r"<[^>]+>", "", p.get("text", "")))
+
+
+def reel_buttons(key, lang):
+    return {"inline_keyboard": [[{"text": "✅ Telegram + Facebook", "callback_data": f"reel:{key}.{lang}"},
+                                 {"text": "❌", "callback_data": f"reelskip:{key}.{lang}"}]]}
+
+
+def cmd_daily_reel():
+    """Make Ukrainian and English Reels of the day's most liked post and send them to the approvers, each with
+    a button that publishes it to the Telegram channel and the Facebook Page."""
+    s = load_state()
+    mid, p = pick_post_for_reel(s)
+    if not p:
+        print("Reel: no published post to make one from")
+        return
+    title = (p.get("card_spec") or {}).get("title") or re.sub(r"<[^>]+>", "", (re.search(
+        r"<b>(.*?)</b>", p.get("text", ""), re.S) or [None, p["url"]])[1])
+    title = html.unescape(title)
+    tag = (p.get("card_spec") or {}).get("tag", "")
+    recent = s.get("reel_photos", [])
+    with tempfile.TemporaryDirectory() as out_dir:
+        paths, script = make_reels(_post_text(s, p), tag, [title] + config.CARD.get("fallback_photos", {}).get(
+            "news", []), out_dir=out_dir, avoid=recent)
+        if not paths:
+            print("Reel: not made")
+            return
+        key = f"r{mid}"
+        entry = {"at": now().isoformat(), "title": title, "post": mid, "videos": {}}
+        for lang, path in paths.items():
+            caption = reel_caption(lang, title, script, mid)
+            file_id = offer_reel(path, f"🎬 Reel ({lang.upper()}) · {title}", key, lang)
+            if file_id:
+                entry["videos"][lang] = {"file_id": file_id, "caption": caption}
+    s = load_state()  # the render took minutes: taps may have changed the state meanwhile
+    s.setdefault("pending_reels", {})
+    cutoff = (now() - timedelta(days=2)).isoformat()
+    for k in [k for k, v in s["pending_reels"].items() if v.get("at", "") < cutoff]:
+        del s["pending_reels"][k]
+    if entry["videos"]:
+        s["pending_reels"][key] = entry
+    s["reels_done"] = (s.get("reels_done", []) + [mid])[-60:]
+    s["reel_photos"] = (recent + script.get("photos", []))[-config.REEL_PHOTO_MEMORY:]
+    save_state(s)
+
+
+def reel_caption(lang, title, script, mid):
+    """The words under the published video: the hook, the post's title, where to read more."""
+    channel = config.CHANNEL.lstrip("@")
+    hook = script.get("hook" if lang == "uk" else "hook_en", "")
+    hook = re.sub(r"<[^>]+>", "", hook)
+    more = config.REEL_LANGUAGES[lang]["more"]
+    head = title if lang == "uk" else hook
+    lines = [head] + ([hook] if lang == "uk" and hook and hook != title else [])
+    return "\n\n".join(lines + [f"{more}: t.me/{channel}/{mid}"])
+
+
+def offer_reel(path, label, key, lang):
+    """Upload the video once (to the first approver), send the same file to the others, each with the buttons.
+    Returns Telegram's file id (used again to publish it)."""
+    if not (ADMIN_IDS and TG_TOKEN):
+        return ""
+    data = open(path, "rb").read()
+    file_id = ""
+    for admin in ADMIN_IDS:
+        fields = {"chat_id": admin, "caption": label[:1000], "supports_streaming": "true", "width": str(W),
+                  "height": str(H), "reply_markup": json.dumps(reel_buttons(key, lang))}
+        try:
+            if file_id:
+                r = post_multipart(f"https://api.telegram.org/bot{TG_TOKEN}/sendVideo", {**fields, "video": file_id},
+                                   {}, timeout=60)
+            else:
+                r = post_multipart(f"https://api.telegram.org/bot{TG_TOKEN}/sendVideo", fields,
+                                   {"video": ("reel.mp4", data, "video/mp4")}, timeout=300)
+                file_id = r["result"]["video"]["file_id"]
+        except Exception as e:
+            print(f"Could not send the Reel to an approver: {e}")
+    return file_id
+
+
+def publish_reel(s, key, lang):
+    """Publish a waiting Reel: the Telegram channel (by file id), then the Facebook Page. Returns a short status."""
+    entry = s.get("pending_reels", {}).get(key)
+    video = (entry or {}).get("videos", {}).get(lang)
+    if not video:
+        return "Already published or expired"
+    try:
+        tg("sendVideo", chat_id=config.CHANNEL, video=video["file_id"], caption=video["caption"][:1000],
+           supports_streaming=True)
+    except Exception as e:
+        return f"Telegram failed: {str(e)[:150]}"
+    status = "Published: Telegram"
+    try:
+        path = tg("getFile", file_id=video["file_id"])["file_path"]  # up to 20 MB, a Reel is well under
+        data = http(f"https://api.telegram.org/file/bot{TG_TOKEN}/{path}", timeout=120)
+        from .channels import post_reel_to_facebook
+        if post_reel_to_facebook(data, video["caption"]):
+            status += " + Facebook"
+    except Exception as e:
+        print(f"Reel to Facebook failed: {e}")
+        status += " (Facebook failed)"
+    del entry["videos"][lang]
+    if not entry["videos"]:
+        del s["pending_reels"][key]
+    from .drafts import learn
+    learn(s, "reel_published", None, text=f"{lang}: {entry.get('title', '')}")
+    return status
+
+
+def skip_reel(s, key, lang):
+    entry = s.get("pending_reels", {}).get(key)
+    if entry and lang in entry.get("videos", {}):
+        del entry["videos"][lang]
+        if not entry["videos"]:
+            del s["pending_reels"][key]
+    return "Skipped"

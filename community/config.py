@@ -18,6 +18,7 @@ SCHEDULE = {
     "news": ["09:00", "12:00", "15:00", "18:00", "21:00"],
     "history": ["11:30"],
     "tips": ["19:30"],          # 💡 Варто знати: a practical story with what readers can do
+    "reel": ["20:30"],          # 🎬 Reels (Ukrainian + English) of the day's most liked post, for approval
     "review": ["10:00"],        # 📈 monthly review (runs only on REVIEW_DAY)
 }
 REVIEW_DAY = 1                  # day of the month for the review of feedback and reader reactions

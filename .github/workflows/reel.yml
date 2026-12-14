@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       source:
-        description: "A waiting draft (its id or part of its link) or a news article link"
+        description: "daily = the daily Reel now (for approval, then published); or a waiting draft (id or part of its link) or an article link for a private prototype"
         required: true
 
 permissions:
@@ -27,7 +27,7 @@ jobs:
           path: .state
       - name: ffmpeg
         run: which ffmpeg || (sudo apt-get update -q && sudo apt-get install -y -q ffmpeg)
-      - name: Make the Reel and send it to the owner (nothing is published)
+      - name: Make the Reel and send it to the approvers
         run: python3 bot.py reel
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
