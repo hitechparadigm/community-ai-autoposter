@@ -372,6 +372,10 @@ videos (1080×1920), one in Ukrainian and one in English (`REEL_LANGUAGES`: same
 for each audience in one Claude call). Each goes to the approvers with **✅ Telegram + Facebook** and ❌: the tap
 posts the video to the channel and to the Facebook Page as a Reel (`channels.post_reel_to_facebook`; an ordinary
 Page video if the Reels API is refused), with a caption linking back to the post. A Reel waits 2 days.
+Voiceover: each scene's text is read aloud by an Azure neural voice (`autoposter/voice.py`, `REEL_VOICES`:
+Ukrainian Ostap, English Liam), and a scene lasts until its words are said. It needs the secrets
+`AZURE_SPEECH_KEY` and `AZURE_SPEECH_REGION` (Azure's free F0 tier, about 500,000 characters a month, is plenty);
+without them Reels are silent.
 Actions → **Reel** with `daily` makes the daily Reel now; with a waiting draft or an article link it makes a
 private prototype for the owner.
 `autoposter/reels.py`: Claude turns the checked post into a script (`REEL_PROMPT`: a hook of at most 9 words, 4-5

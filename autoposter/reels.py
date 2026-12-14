@@ -13,6 +13,8 @@ import urllib.parse
 from datetime import timedelta
 
 from community import config
+
+from . import voice
 from community.prompts import REEL_PROMPT
 
 from .ai import _json, ask_claude
@@ -248,8 +250,9 @@ def ffmpeg_scene(bg, ov, seconds, out, motion):
                     "-r", str(FPS), "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", out], check=True)
 
 
-def join(scenes, lengths, out):
-    """Cross-fade the scenes into one video, with a silent sound track (some players expect one)."""
+def join(scenes, lengths, out, voice=()):
+    """Cross-fade the scenes into one video. voice: [(mp3, start seconds)], each scene's voiceover laid at its
+    start; without it the sound track is silent (some players expect one)."""
     inputs, chain, offset, prev = [], [], 0.0, "0:v"
     for f in scenes:
         inputs += ["-i", f]
@@ -257,10 +260,24 @@ def join(scenes, lengths, out):
         offset += lengths[i - 1] - FADE
         chain.append(f"[{prev}][{i}:v]xfade=transition=fade:duration={FADE}:offset={offset:.2f}[v{i}]")
         prev = f"v{i}"
+    if not chain:
+        chain.append("[0:v]null[v0]")
     total = sum(lengths) - FADE * (len(scenes) - 1)
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *inputs, "-f", "lavfi", "-t", f"{total:.2f}",
-                    "-i", "anullsrc=r=44100:cl=stereo", "-filter_complex", ";".join(chain) or "[0:v]null[v0]",
-                    "-map", f"[{prev if chain else 'v0'}]", "-map", f"{len(scenes)}:a", "-shortest",
+    inputs += ["-f", "lavfi", "-t", f"{total:.2f}", "-i", "anullsrc=r=44100:cl=stereo"]
+    audio = f"{len(scenes)}:a"
+    if voice:
+        labels = []
+        for k, (mp3, start) in enumerate(voice):
+            inputs += ["-i", mp3]
+            ms = int(start * 1000)
+            chain.append(f"[{len(scenes) + 1 + k}:a]aresample=44100,aformat=channel_layouts=stereo,"
+                         f"adelay={ms}|{ms}[a{k}]")
+            labels.append(f"[a{k}]")
+        chain.append(f"[{len(scenes)}:a]{''.join(labels)}amix=inputs={len(labels) + 1}:duration=first:"
+                     f"normalize=0[aout]")
+        audio = "[aout]"
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *inputs, "-filter_complex", ";".join(chain),
+                    "-map", f"[{prev if len(scenes) > 1 else 'v0'}]", "-map", audio, "-t", f"{total:.2f}",
                     "-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-pix_fmt", "yuv420p",
                     "-c:a", "aac", "-movflags", "+faststart", out], check=True)
     return total
@@ -329,7 +346,7 @@ def render_reel(script, lang, tag, files, tmp, out):
     texts.append(("outro", outro, "outro"))
     files = files[:len(texts) - 1] + [""] * (len(texts) - len(files))  # the outro: brand background
     motions = ["in", "left", "out", "right", "in", "left", "out"]
-    scenes, lengths = [], []
+    scenes, lengths, voiced = [], [], []
     for i, (kind, content, plain) in enumerate(texts):
         png = overlay(kind, content, count=f"{i}/{n}" if kind == "beat" else "",
                       credit=f"{words['photo']}: Wikimedia Commons" if files[i] else "", lang=lang)
@@ -339,12 +356,18 @@ def render_reel(script, lang, tag, files, tmp, out):
         ov = os.path.join(tmp, f"o-{lang}-{i}.png")
         open(ov, "wb").write(png)
         seconds = 3.5 if kind == "outro" else 3.0 if kind == "hook" else scene_seconds(plain)
+        said = words.get("say_outro", "") if kind == "outro" else plain
+        mp3 = os.path.join(tmp, f"v-{lang}-{i}.mp3")
+        spoken = voice.speak(said, lang, mp3) if said else 0
+        if spoken:  # the scene lasts until its words are said, with a breath after
+            seconds = max(seconds, spoken + 0.6)
+            voiced.append((mp3, sum(lengths) - FADE * len(lengths) + FADE * 0.6))
         scene = os.path.join(tmp, f"s-{lang}-{i}.mp4")
         ffmpeg_scene(files[i], ov, seconds + FADE, scene, motions[i % len(motions)])
         scenes.append(scene)
         lengths.append(seconds + FADE)
-    total = join(scenes, lengths, out)
-    print(f"Reel ({lang}): {out}, {total:.1f} s, {len(texts)} scenes")
+    total = join(scenes, lengths, out, voiced)
+    print(f"Reel ({lang}): {out}, {total:.1f} s, {len(texts)} scenes, voice: {'yes' if voiced else 'no'}")
     if os.environ.get("REEL_SHEET"):  # a small contact sheet in the log, to check the look without the video
         import base64
         sheet = out + ".jpg"

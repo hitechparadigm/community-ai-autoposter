@@ -287,10 +287,16 @@ REEL_PHOTO_MEMORY = 400
 # Each Reel is made in these languages (same story, same photos): on-screen texts per language
 REEL_LANGUAGES = {
     "uk": {"brand": "Українська Канада", "tagline": "Новини Канади українською",
-           "more": "Новини щодня — у нашому Telegram", "photo": "Фото"},
+           "more": "Новини щодня — у нашому Telegram", "photo": "Фото",
+           "say_outro": "Українська Канада. Новини щодня — у нашому Телеграмі."},
     "en": {"brand": "Ukrainian Canada", "tagline": "Canada and its Ukrainian community",
-           "more": "Daily news on our Telegram channel", "photo": "Photo"},
+           "more": "Daily news on our Telegram channel", "photo": "Photo",
+           "say_outro": "Ukrainian Canada. Daily news on our Telegram channel."},
 }
+# Reel voiceover (Azure neural voices; needs AZURE_SPEECH_KEY and AZURE_SPEECH_REGION, otherwise Reels are silent).
+# Other choices: uk-UA-PolinaNeural; en-CA-ClaraNeural.
+REEL_VOICES = {"uk": "uk-UA-OstapNeural", "en": "en-CA-LiamNeural"}
+REEL_VOICE_RATE = "+8%"   # a little brisker than the default reading speed
 # Card labels for news regions, and a fallback photo (an English Wikipedia title) when a story has none
 REGIONS = {
     "Canada": ("Канада", "Parliament Hill"),

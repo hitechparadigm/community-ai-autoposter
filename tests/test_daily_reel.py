@@ -35,3 +35,9 @@ def test_publish_goes_to_telegram_then_facebook(monkeypatch):
     assert calls[0] == "sendVideo" and "uk" not in s["pending_reels"]["r5"]["videos"]
     assert reels.skip_reel(s, "r5", "en") == "Skipped" and "r5" not in s["pending_reels"]
     assert reels.publish_reel(s, "r5", "uk") == "Already published or expired"
+
+
+def test_voice_is_off_without_a_key(monkeypatch, tmp_path):
+    from autoposter import voice
+    monkeypatch.setattr(voice, "KEY", "")
+    assert voice.speak("Привіт", "uk", str(tmp_path / "v.mp3")) == 0
