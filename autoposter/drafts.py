@@ -67,6 +67,7 @@ def send_draft(s, url, text, stamp, image="", preview_url="", kind="news", note=
         if file_id:
             s["pending"][did]["card"] = file_id
             s["pending"][did]["card_msgs"] = card_msgs
+        if card and (file_id or card.get("photo")):  # kept even if the upload failed: drawn again at publishing
             s["pending"][did]["card_spec"] = {k: v for k, v in card.items() if k != "queries"}
     return bool(msgs)
 

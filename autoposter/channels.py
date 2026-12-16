@@ -163,9 +163,15 @@ def post_to_facebook(d):
         return None
     message = no_domains(d.get("fb") or fb_text(d["text"]))
     api = "https://graph.facebook.com"
+    png = b""
     if d.get("card"):
         path = tg("getFile", file_id=d["card"])["file_path"]
         png = http(f"https://api.telegram.org/file/bot{TG_TOKEN}/{path}")
+    elif (d.get("card_spec") or {}).get("photo"):  # the card never reached Telegram: draw it again now
+        from .cards import render_card
+        png = render_card(d["card_spec"]) or b""
+        print("Facebook card drawn again at publishing" if png else "Facebook card could not be drawn")
+    if png:
         r = post_multipart(f"{api}/{FB_PAGE_ID}/photos", {"message": message, "access_token": FB_TOKEN},
                            {"source": ("card.png", png, "image/png")})
         post_id = r.get("post_id") or r.get("id")

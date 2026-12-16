@@ -3,6 +3,7 @@ import hashlib
 import html
 import os
 import re
+import time
 import urllib.parse
 
 from community import config
@@ -100,8 +101,16 @@ def send_card(png, caption="Facebook", sent=None):
                 if sent is not None:
                     sent.append([admin_key(admin), r["message_id"]])
                 continue
-            r = post_multipart(f"https://api.telegram.org/bot{TG_TOKEN}/sendPhoto", fields,
-                               {"photo": ("card.png", png, "image/png")})
+            for attempt in range(3):  # Telegram sometimes drops the connection mid-upload
+                try:
+                    r = post_multipart(f"https://api.telegram.org/bot{TG_TOKEN}/sendPhoto", fields,
+                                       {"photo": ("card.png", png, "image/png")})
+                    break
+                except (OSError, ConnectionError) as ex:
+                    if attempt == 2:
+                        raise
+                    print(f"Card upload: connection problem ({ex}); trying again")
+                    time.sleep(3 * (attempt + 1))
             file_id = r["result"]["photo"][-1]["file_id"]
             if sent is not None:
                 sent.append([admin_key(admin), r["result"]["message_id"]])
