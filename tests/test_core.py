@@ -520,6 +520,7 @@ def test_a_long_news_post_becomes_a_teaser_with_instant_view():
             mock.patch.object(news, "write_news", lambda *a, **k: dict(post)), \
             mock.patch.object(news, "matching_referral", lambda s, p: None), \
             mock.patch.object(news, "commons_image", lambda q: ""), \
+                mock.patch("autoposter.cards.pick_card_photo", lambda card: None), \
             mock.patch.object(news, "telegraph", lambda m, s, **k: {"url": "https://telegra.ph/x", "path": "x"}), \
             mock.patch.object(news, "send_draft", lambda s, url, text, stamp, **k: sent.update(text=text, **k) or True):
         import hashlib

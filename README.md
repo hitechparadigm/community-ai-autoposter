@@ -412,6 +412,11 @@ amounts in `REFERRALS` when an offer changes.
   other kinds use their number of times in `SCHEDULE`). Going over is allowed and marked ⚠️.
 - A draft may carry notes for approvers only (never published): the reviewer's warning, or the time it will
   be published automatically when auto-publish is on.
+- **Card photos that fit the story.** The writer's photo searches plus four more from the fast model (the exact
+  subject, then something that illustrates the topic: banknotes for cash, a citizenship ceremony for citizenship)
+  give up to 10 Commons candidates; Claude looks at them and picks the one that fits the headline
+  (`cards.pick_card_photo`, the same check as for Reels). A Canadian landmark only when nothing fits, and no photo
+  is used again within the last `CARD_PHOTO_MEMORY` cards.
 - **Photo credits.** Card photos come only from Wikimedia Commons; the card and the Telegraph caption name the
   author and licence (`sources.commons_credit`), and the first Facebook comment links to the photo's licence page,
   as CC BY and CC BY-SA ask.

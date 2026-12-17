@@ -119,23 +119,61 @@ def send_card(png, caption="Facebook", sent=None):
     return file_id
 
 
+CARD_PHOTO_NOTE = """
+
+This is the photo for a news card (one picture under the headline), not a video scene. The best photo shows the
+story's subject itself (the person, company, place, building, event). If there is none, a photo that clearly
+illustrates the topic is right (Canadian banknotes for a story about cash, a citizenship ceremony for a story about
+citizenship, a satellite or a dish for a satellite company), but never a generic landmark such as Parliament Hill
+unless the story is about Parliament itself."""
+
+PHOTO_QUERIES = """A Facebook news card needs a photo from Wikimedia Commons. The headline: «{title}»
+Suggest 4 short English searches for Commons, best first: 1-2 for the story's exact subject (a named person,
+company, place, building or event), then 2 for something that clearly illustrates the topic (e.g. "Canadian
+banknotes", "Canadian citizenship ceremony", "satellite dish"). Never a generic landmark like Parliament Hill unless
+the story is about Parliament. Reply with the searches separated by " | ", nothing else."""
+
+
+def pick_card_photo(card):
+    """A photo that fits the story, not a stock landmark: the writer's searches plus a few more, then Claude looks at
+    the candidates and picks (as for Reels). No photo used on a recent card (card["avoid"]: photo keys). Falls back
+    to a Canadian landmark (not a recent one) only when nothing fits. Sets card["photo"]."""
+    from .reels import _candidates, photo_key, pick_with_eyes
+    avoid = set(card.get("avoid") or [])
+    queries = [q for q in card.get("queries", []) if q]
+    try:
+        from .ai import ask_claude
+        more = ask_claude(PHOTO_QUERIES.format(title=card.get("title", "")), fast=True)
+        queries += [q.strip().strip('"') for q in more.split("|") if q.strip()][:4]
+    except Exception as e:
+        print(f"Card photo searches: {e}")
+    cands = {}
+    for q in dict.fromkeys(queries):
+        for u in _candidates([q], avoid, per_scene=3):
+            if u not in cands.values() and len(cands) < 10:
+                cands[f"p{len(cands)}"] = u
+    print(f"Card photo: {len(cands)} candidates from {list(dict.fromkeys(queries))}")
+    picked = pick_with_eyes([f"a photo for the headline «{card.get('title', '')}»"], cands, CARD_PHOTO_NOTE)
+    if picked.get(0):
+        card["photo"] = picked[0]
+        return
+    fallback = list(config.CARD.get("fallback_photos", {}).get(card.get("kind"), []))
+    if fallback and not card.get("no_photo"):  # nothing fits: a Canadian landmark, not one used recently
+        start = int(hashlib.sha1(card.get("title", "").encode()).hexdigest(), 16) % len(fallback)
+        for q in fallback[start:] + fallback[:start]:
+            photo = card_photo(commons_image(q))
+            if photo and photo_key(photo) not in avoid:
+                card["photo"] = photo
+                print(f"Card photo: nothing fits the story; using {q}")
+                return
+
+
 def make_card(card, sent=None):
     """Render and store a card for Facebook. Only when Facebook is set up (or CARDS_ALWAYS for testing)."""
     if not card or not ((FB_PAGE_ID and FB_TOKEN) or os.environ.get("CARDS_ALWAYS")):
         return ""
-    for q in card.get("queries", []):  # find a free photo only now, when the card is really made
-        if card.get("photo"):
-            break
-        card["photo"] = card_photo(commons_image(q)) if q else ""
-    fallback = list(config.CARD.get("fallback_photos", {}).get(card.get("kind"), []))
-    if not card.get("photo") and fallback and not card.get("no_photo"):  # nothing of the subject: a Canadian landmark (varies by title)
-        start = int(hashlib.sha1(card.get("title", "").encode()).hexdigest(), 16) % len(fallback)
-        for q in fallback[start:] + fallback[:start]:
-            card["photo"] = card_photo(commons_image(q))
-            if card["photo"]:
-                card["credit"] = "Wikimedia Commons"
-                print(f"Card photo: no photo of the subject; using {q}")
-                break
+    if not card.get("photo") and not card.get("no_photo"):  # find a photo only now, when the card is really made
+        pick_card_photo(card)
     if "wikimedia.org" in card.get("photo", "") and card.get("credit", "Wikimedia Commons") == "Wikimedia Commons":
         info = commons_credit(card["photo"])  # the author and licence, as CC BY / CC BY-SA ask to be credited
         card["credit"], card["credit_page"] = info["who"], info["page"]

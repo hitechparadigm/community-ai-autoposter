@@ -477,3 +477,6 @@ EVAL = {
 # A tick keeps collecting Telegram taps for this long after it starts (Telegram drops an uncollected tap after
 # ~150 s; ticks start every 5 minutes, one at a time). Leave ~40 s for the next tick to start up.
 LISTEN_SECONDS = 255
+
+# Card photos: a photo used on one of the last this-many cards is not used again (fallback landmarks included)
+CARD_PHOTO_MEMORY = 40

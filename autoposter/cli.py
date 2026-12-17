@@ -164,11 +164,12 @@ def cmd_cards(path="community/samples/cards.json"):
     """Draw sample Facebook cards (to try changes to card.html): sends them to the approvers and saves them in cards/."""
     os.makedirs("cards", exist_ok=True)
     one = os.environ.get("CARD_JSON", "").strip()  # a single card given as JSON (e.g. for a post made earlier)
-    cards = [json.loads(one)] if one else json.load(open(path, encoding="utf-8"))
+    cards = json.loads(one) if one else json.load(open(path, encoding="utf-8"))
+    cards = cards if isinstance(cards, list) else [cards]
+    from .cards import pick_card_photo
     for i, card in enumerate(cards, 1):
-        for q in card.get("queries", []):
-            if not card.get("photo"):
-                card["photo"] = card_photo(commons_image(q))
+        if not card.get("photo"):
+            pick_card_photo(card)  # as for real drafts: a photo that fits the headline
         png = render_card(card)
         if not png:
             continue

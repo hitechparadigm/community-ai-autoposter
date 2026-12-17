@@ -126,7 +126,7 @@ def _candidates(queries, avoid, per_scene=6):
     return list(out.values())[:per_scene]
 
 
-def pick_with_eyes(scenes, cands):
+def pick_with_eyes(scenes, cands, extra=""):
     """Claude looks at the candidate photos (small copies) and picks one per scene, or none.
     scenes: ["what it must show", ...]; cands: {id: url}. Returns {scene: url}; {} if the check can't run."""
     import base64
@@ -134,7 +134,7 @@ def pick_with_eyes(scenes, cands):
     if not cands or not ANTHROPIC_KEY:
         return {}
     content = [{"type": "text", "text": PICK_PHOTOS.format(
-        scenes="\n".join(f"[{i}] {s or '(nothing specific)'}" for i, s in enumerate(scenes)))}]
+        scenes="\n".join(f"[{i}] {s or '(nothing specific)'}" for i, s in enumerate(scenes))) + extra}]
     shown = 0
     for cid, url in cands.items():
         try:

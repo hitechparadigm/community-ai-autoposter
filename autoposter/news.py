@@ -288,11 +288,9 @@ def _send_long_news(s, it, post, extra, card, stamp, mode, problems, header=""):
     """A long news post (over LONG_POST_CHARS): the whole story on a Telegraph page (Instant View), and in the
     channel a teaser (the opening paragraph) with "Read more" and the sources; Facebook gets the whole text.
     Returns True/False (sent or not), or None if Telegraph failed (the caller then sends a normal post)."""
-    for q in card.get("queries", []):  # the photo for the page; the card then uses the same one
-        card["photo"] = card_photo(commons_image(q)) if q else ""
-        if card["photo"]:
-            card["credit"] = "Wikimedia Commons"
-            break
+    from .cards import pick_card_photo
+    card.setdefault("avoid", s.get("card_photos", [])[-config.CARD_PHOTO_MEMORY:])
+    pick_card_photo(card)  # the photo for the page; the card then uses the same one
     sources = [(it["source"], it["url"])] + list(extra)
     try:
         page = telegraph("createPage", s, title=f"{post['emoji']} {post['title']}".strip()[:256],

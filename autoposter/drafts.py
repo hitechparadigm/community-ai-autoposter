@@ -63,12 +63,17 @@ def send_draft(s, url, text, stamp, image="", preview_url="", kind="news", note=
         if fb:
             s["pending"][did]["fb"] = fb
         card_msgs = []
+        if card:
+            card.setdefault("avoid", s.get("card_photos", [])[-config.CARD_PHOTO_MEMORY:])
         file_id = make_card(card, card_msgs)
+        if card and card.get("photo"):  # never the same photo on cards in a row
+            from .reels import photo_key
+            s["card_photos"] = (s.get("card_photos", []) + [photo_key(card["photo"])])[-200:]
         if file_id:
             s["pending"][did]["card"] = file_id
             s["pending"][did]["card_msgs"] = card_msgs
         if card and (file_id or card.get("photo")):  # kept even if the upload failed: drawn again at publishing
-            s["pending"][did]["card_spec"] = {k: v for k, v in card.items() if k != "queries"}
+            s["pending"][did]["card_spec"] = {k: v for k, v in card.items() if k not in ("queries", "avoid")}
     return bool(msgs)
 
 

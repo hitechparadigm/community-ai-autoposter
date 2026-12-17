@@ -49,3 +49,23 @@ def test_change_photo_to_none(monkeypatch):
     assert "Нова картка" in drafts.change_photo(s, "a", "без фото")
     assert made[0].get("no_photo") and "photo" not in made[0]
     assert s["pending"]["a"]["card"] == "FILE2"
+
+
+def test_card_photo_prefers_a_photo_that_fits_then_a_fresh_landmark(monkeypatch):
+    from autoposter import cards, reels
+    import autoposter.ai as ai
+    monkeypatch.setattr(ai, "ask_claude", lambda *a, **k: "Telesat | satellite dish")
+    monkeypatch.setattr(reels, "_candidates", lambda qs, avoid, per_scene=3:
+                        ["https://upload.wikimedia.org/wikipedia/commons/a/ab/Dish.jpg"] if "satellite dish" in qs else [])
+    monkeypatch.setattr(reels, "pick_with_eyes", lambda scenes, cands, extra="": {0: cands["p0"]})
+    card = {"title": "Telesat", "kind": "news", "queries": []}
+    cards.pick_card_photo(card)
+    assert card["photo"].endswith("Dish.jpg")
+    # nothing fits: a landmark, but not the one used on a recent card
+    monkeypatch.setattr(reels, "pick_with_eyes", lambda scenes, cands, extra="": {})
+    monkeypatch.setattr(cards, "commons_image", lambda q: f"https://upload.wikimedia.org/wikipedia/commons/a/ab/{q.replace(' ', '_')}.jpg")
+    monkeypatch.setattr(cards, "card_photo", lambda u: u)
+    monkeypatch.setattr(cards.config, "CARD", {"fallback_photos": {"news": ["Parliament Hill", "Peace Tower"]}})
+    card = {"title": "x", "kind": "news", "queries": [], "avoid": ["parliament_hill.jpg"]}
+    cards.pick_card_photo(card)
+    assert card["photo"].endswith("Peace_Tower.jpg")
