@@ -172,8 +172,9 @@ def make_card(card, sent=None):
     """Render and store a card for Facebook. Only when Facebook is set up (or CARDS_ALWAYS for testing)."""
     if not card or not ((FB_PAGE_ID and FB_TOKEN) or os.environ.get("CARDS_ALWAYS")):
         return ""
-    if not card.get("photo") and not card.get("no_photo"):  # find a photo only now, when the card is really made
-        pick_card_photo(card)
+    photo_kinds = config.CARD.get("fallback_photos", {})  # the digest card is a graphic list, never a photo
+    if not card.get("photo") and not card.get("no_photo") and (card.get("queries") or card.get("kind") in photo_kinds):
+        pick_card_photo(card)  # find a photo only now, when the card is really made
     if "wikimedia.org" in card.get("photo", "") and card.get("credit", "Wikimedia Commons") == "Wikimedia Commons":
         info = commons_credit(card["photo"])  # the author and licence, as CC BY / CC BY-SA ask to be credited
         card["credit"], card["credit_page"] = info["who"], info["page"]

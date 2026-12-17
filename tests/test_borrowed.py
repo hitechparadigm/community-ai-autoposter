@@ -69,3 +69,13 @@ def test_card_photo_prefers_a_photo_that_fits_then_a_fresh_landmark(monkeypatch)
     card = {"title": "x", "kind": "news", "queries": [], "avoid": ["parliament_hill.jpg"]}
     cards.pick_card_photo(card)
     assert card["photo"].endswith("Peace_Tower.jpg")
+
+
+def test_digest_card_stays_a_graphic(monkeypatch):
+    from autoposter import cards
+    called = []
+    monkeypatch.setattr(cards, "pick_card_photo", lambda card: called.append(card))
+    monkeypatch.setattr(cards, "render_card", lambda card: b"")
+    monkeypatch.setenv("CARDS_ALWAYS", "1")
+    cards.make_card({"kind": "digest", "title": "Головне", "items": ["a"]})
+    assert called == []
