@@ -110,6 +110,10 @@ news is what happened to them («Студентка з Монреаля має �
 headline names that process concretely, not a vague «складнощі» or a topic label: «Студентка з Монреаля має \
 виїхати з Канади після семи років очікування притулку». A person described by who they are can lead the sentence \
 in the nominative («Студентка з Монреаля…», «Родина з Вінніпега…»), as Ukrainian news writes it.
+- Say what actually happened in plain words: a fraud is «шахраї виманили», a crash is «аварія», a death is \
+«загинув». Never leave it to be guessed from irony or quotation marks («купив картки, щоб „допомогти поліції“» \
+hides that it was a scam). For a 💡 practical story the headline names the danger or the lesson.
+- A small town's residents are «мешканець Нанаймо», not an invented demonym («нанаймець»).
 - The newest and most important fact goes in the headline, not the background and not a reaction to it.
 - Verbs as news uses them: past for what happened («підписали», «скасувала», «помер»), future for what is decided \
 or announced («проведуть», «підвищить»). A forecast or claim is attributed: «…, — економісти», «…, заявив Карні».
