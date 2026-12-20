@@ -124,7 +124,10 @@ Most of the time Telegram is all you need. For extra tools, there are buttons in
 | Draft morning digest / Draft this-day post / Draft history story | Get those drafts now; history can also be written from a link or Wikipedia article you give |
 | Draft from your own text | Turn your own finished text into a draft with a Facebook card |
 | Publish approved posts | Publish a waiting draft (its link or id), or type `buttons` to get a ✅ button for every waiting draft |
-| Rewrite a published long-read | Fix a published Telegraph article in place |
+| Rewrite a published long-read | Fix a published Telegraph article in place; or fill in only **photo** (a link) and **credit** to replace its photo, text unchanged |
+| Edit a published post | Change a channel post's text; or tick **preview_only** so the channel shows a long-read's new photo (Facebook isn't touched) |
 | Check connections | Test that Telegram, Facebook and all news feeds work (posts nothing) |
+
+**A wrong photo on a published post:** send the right photo (one you're allowed to use, e.g. from the person in the story) to the maintainer. In Telegram it can be replaced: first on the Instant View page («Rewrite a published long-read» with **photo** and **credit**), then in the channel post («Edit a published post» with **preview_only**). On Facebook a post's picture can't be changed: delete the post there and publish it again by hand.
 
 If something looks wrong (taps do nothing for more than 10 minutes, posts are missing on Facebook, drafts stop arriving), message the bot's maintainer with a screenshot.

@@ -254,10 +254,10 @@ sequenceDiagram
 | Draft this-day post | `thisday.yml` | Make a "This day" draft now |
 | Draft an article on a topic | `research.yml` | A 🔎 Explainer on a topic you type, written from web sources (the same as sending the bot a topic) |
 | Draft history story | `history.yml` | Make a history long-read now (tick "Community-history story" for a Ukrainian-Canadian one), or from a source you give (a page or `wiki:Article_title`, optionally as "this day") |
-| Rewrite a published long-read | `rewrite.yml` | Rewrite a published Telegraph article in place from a source you give |
+| Rewrite a published long-read | `rewrite.yml` | Rewrite a published Telegraph article in place from a source you give; or `photo` (+ `credit`) to only replace its photo |
 | Preview Facebook cards | `cards.yml` | Draw the sample cards in `community/samples/cards.json`, one card from JSON, or redraw a waiting draft's card |
 | Draft from your own text | `post.yml` | Your own text (and optional source link) as a draft with its Facebook card; publish it with ✅ |
-| Edit a published post | `edit.yml` | Replace the text of a channel post (link, new text, optional source link) |
+| Edit a published post | `edit.yml` | Replace the text of a channel post (link, new text, optional source link); or tick `preview_only` to make Telegram reload the post's link preview (Telegram only, Facebook untouched) |
 | Monthly review | `review.yml` | Report on the last month and proposed rules (runs by itself on the 1st) |
 | Tests | `tests.yml` | Runs by itself on every code change: unit tests and an end-to-end test |
 | Reel | `reel.yml` | `daily`: the daily Reels now, for approval; or a private prototype from a waiting draft or an article link |
@@ -342,6 +342,13 @@ with photo, subheadings and the source credited at the end. The channel gets a t
   teaser and anything the reviewer still flagged.
 - Photos: the source's own picture if it is a real photo (logos and banners are rejected), otherwise a freely
   licensed photo of the subject from Wikimedia Commons.
+- To replace the photo of a published long-read (a wrong photo, or one the subject sent): put the photo in
+  `community/photos/` (it is public there) and run Actions → "Rewrite a published long-read" with the page,
+  `photo` = its raw.githubusercontent.com link and `credit` (e.g. «з архіву Лу Сахно»), source empty
+  (`channels.swap_photo`). The text stays. Then Actions → "Edit a published post" with the channel post's link and
+  `preview_only` ticked (`channels.refresh_preview`): Telegram keeps its own copy of a link preview, so this adds a
+  harmless `?v=2` to the post's long-read link and the channel shows the new photo. A Facebook post's picture can't
+  be changed: delete it there and post it again by hand.
 
 **Reviewer agent.** Before a news post or long-read reaches the approvers, a separate Claude call checks it
 against its source: on topic (not mainly about something the source only mentions), every fact supported,
@@ -417,6 +424,10 @@ amounts in `REFERRALS` when an offer changes.
   give up to 10 Commons candidates; Claude looks at them and picks the one that fits the headline
   (`cards.pick_card_photo`, the same check as for Reels). A Canadian landmark only when nothing fits, and no photo
   is used again within the last `CARD_PHOTO_MEMORY` cards.
+- **People in photos.** A photo with a recognisable person is used only if its file names the person the story is
+  about; someone else of the same kind (another artist, politician, student) never, and searches never ask for a
+  kind of person ("Ukrainian artist"), only a name, a work, a place or a topic (the Lu Sakhno story once got another
+  artist's photo that way).
 - **Photo credits.** Card photos come only from Wikimedia Commons; the card and the Telegraph caption name the
   author and licence (`sources.commons_credit`), and the first Facebook comment links to the photo's licence page,
   as CC BY and CC BY-SA ask.

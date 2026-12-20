@@ -35,7 +35,7 @@ Each module imports only from the ones above it in this table, so there are no i
 | `sources.py` | News feeds and searches, article pages, photos, Wikipedia | `fetch_news`, `parse_feed`, `fetch_page`, `commons_image`, `wiki_text` |
 | `ai.py` | Claude calls and the checks around writing | `ask_claude`, `review_post`, `edit_ok`, `parse_post`, `glossary_for` |
 | `cards.py` | Facebook picture cards from `community/card.html` | `render_card`, `make_card` |
-| `channels.py` | Destinations: Telegraph, Facebook, the Telegram post format | `telegraph`, `post_to_facebook`, `fb_text`, `format_post` |
+| `channels.py` | Destinations: Telegraph, Facebook, the Telegram post format; fixes to published posts | `telegraph`, `post_to_facebook`, `fb_text`, `format_post`, `swap_photo`, `refresh_preview`, `move_photo_down` |
 | `drafts.py` | Drafts for approval, publishing, daily counts, the learning log, Facebook-only retries, card photo changes | `send_draft`, `publish_draft`, `close_draft`, `learn`, `offer_facebook_retry`, `retry_facebook`, `change_photo` |
 | `news.py` | News, 💡 Варто знати and the morning digest | `cmd_draft`, `_draft_item`, `cmd_digest` |
 | `history.py` | 📅 This day and 🍁 history long-reads | `cmd_thisday`, `cmd_history`, `_write_history` |
