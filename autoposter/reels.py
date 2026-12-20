@@ -106,6 +106,9 @@ photo can be used for one scene only. A photo from another city or country is wr
 that place (a Holodomor commemoration in Lisbon is not the one in Winnipeg). Use the file name and what you see
 together. A scene marked "(nothing specific)" takes a photo that fits the story as a whole (its city, venue,
 community or subject) that no other scene uses: such a scene should not stay empty when a fitting photo is left.
+A photo in which a person can be recognised is right only if its file name names the person the story or scene is
+about. Someone else of the same kind (another artist, politician, student) is always "": viewers would take them
+for the person in the story. This holds for "(nothing specific)" scenes too.
 
 Scenes:
 {scenes}

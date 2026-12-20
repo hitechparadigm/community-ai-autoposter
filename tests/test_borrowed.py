@@ -79,3 +79,10 @@ def test_digest_card_stays_a_graphic(monkeypatch):
     monkeypatch.setenv("CARDS_ALWAYS", "1")
     cards.make_card({"kind": "digest", "title": "Головне", "items": ["a"]})
     assert called == []
+
+
+def test_photo_rules_forbid_other_people():
+    from autoposter import cards, reels
+    assert "never right" in cards.CARD_PHOTO_NOTE and "Lu Sakhno" in cards.CARD_PHOTO_NOTE
+    assert "kind of person" in cards.PHOTO_QUERIES
+    assert "names the person" in reels.PICK_PHOTOS

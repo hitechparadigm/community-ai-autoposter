@@ -125,13 +125,20 @@ This is the photo for a news card (one picture under the headline), not a video 
 story's subject itself (the person, company, place, building, event). If there is none, a photo that clearly
 illustrates the topic is right (Canadian banknotes for a story about cash, a citizenship ceremony for a story about
 citizenship, a satellite or a dish for a satellite company), but never a generic landmark such as Parliament Hill
-unless the story is about Parliament itself."""
+unless the story is about Parliament itself.
+PEOPLE: a photo in which a person can be recognised is allowed ONLY if its file name names the same person the story
+is about (the story about Lu Sakhno takes only a file named Lu Sakhno). A photo of someone else, even of the same
+kind (another Ukrainian artist, another politician, another student), is never right: readers would take that
+person for the one in the story. If the subject is not on Commons, choose a photo without recognisable people
+(their work, the place, the topic) or none."""
 
 PHOTO_QUERIES = """A Facebook news card needs a photo from Wikimedia Commons. The headline: «{title}»
 Suggest 4 short English searches for Commons, best first: 1-2 for the story's exact subject (a named person,
 company, place, building or event), then 2 for something that clearly illustrates the topic (e.g. "Canadian
 banknotes", "Canadian citizenship ceremony", "satellite dish"). Never a generic landmark like Parliament Hill unless
-the story is about Parliament. Reply with the searches separated by " | ", nothing else."""
+the story is about Parliament. Never a search for a kind of person ("Ukrainian artist", "student", "nurse"): it finds
+other people; search the person's own name, or their work, place or topic ("stained glass", "St. John's
+Newfoundland"). Reply with the searches separated by " | ", nothing else."""
 
 
 def pick_card_photo(card):
