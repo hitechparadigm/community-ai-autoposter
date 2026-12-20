@@ -223,6 +223,25 @@ def move_photo_down(path, s):
     return True
 
 
+def swap_photo(path, s, image, credit):
+    """On a published Telegraph page, replace the photo (every figure's picture, the first if there are several)
+    with IMAGE, credited to CREDIT; with no figure, put the photo after the first paragraph. The link stays."""
+    page = telegraph("getPage", s, path=path, return_content=True)
+    content = page.get("content") or []
+    figure = {"tag": "figure", "children": [{"tag": "img", "attrs": {"src": image}},
+                                            {"tag": "figcaption", "children": [f"{config.LABELS['photo']}: {credit}"]}]}
+    at = next((i for i, n in enumerate(content) if isinstance(n, dict) and n.get("tag") == "figure"), None)
+    if at is None:
+        at = next((i + 1 for i, n in enumerate(content) if isinstance(n, dict) and n.get("tag") == "p"), 0)
+        content.insert(at, figure)
+    else:
+        content[at] = figure
+    telegraph("editPage", s, path=path, title=page["title"], author_name=page.get("author_name", ""),
+              author_url=page.get("author_url", ""), content=json.dumps(content, ensure_ascii=False))
+    print(f"Photo replaced: {page['url']}")
+    return page["url"]
+
+
 def post_reel_to_facebook(video, description):
     """Publish a vertical video to the Facebook Page as a Reel (start → upload → finish). If the Reels API refuses
     (an app without that permission), the video goes out as an ordinary Page video. Returns the video id."""

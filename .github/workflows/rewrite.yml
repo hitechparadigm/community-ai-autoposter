@@ -12,6 +12,14 @@ on:
         description: "Source: a web page URL, or wiki:Article title (English Wikipedia). Leave empty to only move the opening photo below the first paragraph (shows it whole in Instant View)"
         required: false
         default: ""
+      photo:
+        description: "Optional: a photo link to put on the page instead of its photo (no rewriting)"
+        required: false
+        default: ""
+      credit:
+        description: "With a photo: its credit, e.g. з архіву Лу Сахно"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -26,8 +34,13 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Rewrite
-        run: if [ -z "$SOURCE" ]; then python3 bot.py move-photo "$PAGE"; else python3 bot.py rewrite "$PAGE" "$SOURCE"; fi
+        run: |
+          if [ -n "$PHOTO" ]; then python3 bot.py swap-photo "$PAGE" "$PHOTO" "$CREDIT"
+          elif [ -z "$SOURCE" ]; then python3 bot.py move-photo "$PAGE"
+          else python3 bot.py rewrite "$PAGE" "$SOURCE"; fi
         env:
+          PHOTO: ${{ inputs.photo }}
+          CREDIT: ${{ inputs.credit }}
           PAGE: ${{ inputs.page }}
           SOURCE: ${{ inputs.source }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
