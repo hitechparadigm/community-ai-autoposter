@@ -170,6 +170,9 @@ def cmd_cards(path="community/samples/cards.json"):
     for i, card in enumerate(cards, 1):
         if not card.get("photo"):
             pick_card_photo(card)  # as for real drafts: a photo that fits the headline
+        if "wikimedia.org" in card.get("photo", "") and not card.get("credit"):
+            from .sources import commons_credit
+            card["credit"] = commons_credit(card["photo"])["who"]
         png = render_card(card)
         if not png:
             continue
