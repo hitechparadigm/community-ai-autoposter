@@ -57,12 +57,12 @@ def test_card_photo_prefers_a_photo_that_fits_then_a_fresh_landmark(monkeypatch)
     monkeypatch.setattr(ai, "ask_claude", lambda *a, **k: "Telesat | satellite dish")
     monkeypatch.setattr(reels, "_candidates", lambda qs, avoid, per_scene=3:
                         ["https://upload.wikimedia.org/wikipedia/commons/a/ab/Dish.jpg"] if "satellite dish" in qs else [])
-    monkeypatch.setattr(reels, "pick_with_eyes", lambda scenes, cands, extra="": {0: cands["p0"]})
+    monkeypatch.setattr(reels, "pick_with_eyes", lambda scenes, cands, extra="", **k: {0: cands["p0"]})
     card = {"title": "Telesat", "kind": "news", "queries": []}
     cards.pick_card_photo(card)
     assert card["photo"].endswith("Dish.jpg")
     # nothing fits: a landmark, but not the one used on a recent card
-    monkeypatch.setattr(reels, "pick_with_eyes", lambda scenes, cands, extra="": {})
+    monkeypatch.setattr(reels, "pick_with_eyes", lambda scenes, cands, extra="", **k: {})
     monkeypatch.setattr(cards, "commons_image", lambda q: f"https://upload.wikimedia.org/wikipedia/commons/a/ab/{q.replace(' ', '_')}.jpg")
     monkeypatch.setattr(cards, "card_photo", lambda u: u)
     monkeypatch.setattr(cards.config, "CARD", {"fallback_photos": {"news": ["Parliament Hill", "Peace Tower"]}})
@@ -86,3 +86,27 @@ def test_photo_rules_forbid_other_people():
     assert "never right" in cards.CARD_PHOTO_NOTE and "Lu Sakhno" in cards.CARD_PHOTO_NOTE
     assert "kind of person" in cards.PHOTO_QUERIES
     assert "names the person" in reels.PICK_PHOTOS
+
+
+def test_a_person_in_a_photo_must_be_the_story_person():
+    from autoposter.reels import person_ok
+    story = "Українська художниця Лу Сахно (Lu Sakhno) з Сент-Джонса"
+    assert person_ok({"people": False}, story)
+    assert person_ok({"people": True, "named": "Lu Sakhno"}, story)
+    assert not person_ok({"people": True, "named": "Victoria Balva"}, story)   # another artist
+    assert not person_ok({"people": True, "named": ""}, story)                 # nobody named in the file
+    assert person_ok({"people": True, "named": "Mark Carney"}, "Марк Карні (Mark Carney) заявив")
+
+
+def test_photo_check_rejects_the_wrong_person(monkeypatch):
+    from autoposter import reels
+    monkeypatch.setattr(reels, "ANTHROPIC_KEY", "k", raising=False)
+    import autoposter.ai as ai
+    monkeypatch.setattr(ai, "ANTHROPIC_KEY", "k")
+    monkeypatch.setattr(reels, "_get", lambda url, tries=3: b"\xff\xd8jpeg")
+    monkeypatch.setattr(ai, "_count", lambda *a: None)
+    monkeypatch.setattr(ai, "claude_api", lambda body, timeout=0: {"content": [{"type": "tool_use", "input": {
+        "picks": [{"scene": 0, "photo": "p0", "people": True, "named": "Victoria Balva"}]}}]})
+    picks = reels.pick_with_eyes(["the artist"], {"p0": "https://upload.wikimedia.org/x/Victoria_Balva.jpg"},
+                                 story="Лу Сахно (Lu Sakhno)")
+    assert picks == {}

@@ -136,7 +136,8 @@ PHOTO_QUERIES = """A Facebook news card needs a photo from Wikimedia Commons. Th
 Suggest 4 short English searches for Commons, best first: 1-2 for the story's exact subject (a named person,
 company, place, building or event), then 2 for something that clearly illustrates the topic (e.g. "Canadian
 banknotes", "Canadian citizenship ceremony", "satellite dish"). Never a generic landmark like Parliament Hill unless
-the story is about Parliament. Never a search for a kind of person ("Ukrainian artist", "student", "nurse"): it finds
+the story is about Parliament. Prefer places, buildings, objects and events over people; search a person's name only
+for a public figure the story is about (a politician, a company head). Never a search for a kind of person ("Ukrainian artist", "student", "nurse"): it finds
 other people; search the person's own name, or their work, place or topic ("stained glass", "St. John's
 Newfoundland"). Reply with the searches separated by " | ", nothing else."""
 
@@ -160,7 +161,8 @@ def pick_card_photo(card):
             if u not in cands.values() and len(cands) < 10:
                 cands[f"p{len(cands)}"] = u
     print(f"Card photo: {len(cands)} candidates from {list(dict.fromkeys(queries))}")
-    picked = pick_with_eyes([f"a photo for the headline «{card.get('title', '')}»"], cands, CARD_PHOTO_NOTE)
+    picked = pick_with_eyes([f"a photo for the headline «{card.get('title', '')}»"], cands, CARD_PHOTO_NOTE,
+                            story=card.get("story") or card.get("title", ""))
     if picked.get(0):
         card["photo"] = picked[0]
         return

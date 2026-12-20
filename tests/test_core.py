@@ -459,7 +459,7 @@ def test_reel_photos_are_chosen_by_looking_and_never_repeat():
                         {"text": "b", "show": "", "images": []}]}
     seen = {}
 
-    def eyes(scenes, cands):  # what Claude would answer: St. Boniface rejected, nothing for the last scene
+    def eyes(scenes, cands, **k):  # what Claude would answer: St. Boniface rejected, nothing for the last scene
         seen.update(cands)
         by_name = {u.rsplit("/", 1)[-1]: cid for cid, u in cands.items()}
         return {0: cands[by_name["Holodomor_memorial_Winnipeg.jpg"]], 1: cands[by_name["Winnipeg_City_Hall.jpg"]]}
@@ -472,7 +472,7 @@ def test_reel_photos_are_chosen_by_looking_and_never_repeat():
         assert len(seen) == 3                     # every candidate was shown, St. Boniface included
         # photos of earlier Reels are never offered again
         seen.clear()
-        with mock.patch.object(reels, "pick_with_eyes", lambda s, c: seen.update(c) or {}):
+        with mock.patch.object(reels, "pick_with_eyes", lambda s, c, **k: seen.update(c) or {}):
             reels.find_photos(script, [], avoid={"winnipeg_city_hall.jpg"})
         assert not any(u.endswith("/Winnipeg_City_Hall.jpg") for u in seen.values())
 

@@ -424,10 +424,13 @@ amounts in `REFERRALS` when an offer changes.
   give up to 10 Commons candidates; Claude looks at them and picks the one that fits the headline
   (`cards.pick_card_photo`, the same check as for Reels). A Canadian landmark only when nothing fits, and no photo
   is used again within the last `CARD_PHOTO_MEMORY` cards.
-- **People in photos.** A photo with a recognisable person is used only if its file names the person the story is
-  about; someone else of the same kind (another artist, politician, student) never, and searches never ask for a
-  kind of person ("Ukrainian artist"), only a name, a work, a place or a topic (the Lu Sakhno story once got another
-  artist's photo that way).
+- **People in photos.** Places, buildings, objects and events come first. A photo with a recognisable person is used
+  only if it is the person the story is about, and code checks it, not only the model: the photo check reports
+  whether a person is in the photo and whom the file names (`people`, `named`), and `reels.person_ok` keeps it
+  only if that name also appears in the post (posts give names in Latin letters in brackets). Someone else of the
+  same kind (another artist, politician, student) is never used, and searches never ask for a kind of person
+  ("Ukrainian artist"), only a public figure's name, a work, a place or a topic (the Lu Sakhno story once got
+  another artist's photo that way). If the photo check can't run, Reels get no photos rather than unchecked ones.
 - **Photo credits.** Card photos come only from Wikimedia Commons; the card and the Telegraph caption name the
   author and licence (`sources.commons_credit`), and the first Facebook comment links to the photo's licence page,
   as CC BY and CC BY-SA ask.

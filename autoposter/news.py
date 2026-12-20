@@ -290,6 +290,7 @@ def _send_long_news(s, it, post, extra, card, stamp, mode, problems, header=""):
     Returns True/False (sent or not), or None if Telegraph failed (the caller then sends a normal post)."""
     from .cards import pick_card_photo
     card.setdefault("avoid", s.get("card_photos", [])[-config.CARD_PHOTO_MEMORY:])
+    card.setdefault("story", f"{post['title']}\n{post['body']}")  # to check people in photos
     pick_card_photo(card)  # the photo for the page; the card then uses the same one
     sources = [(it["source"], it["url"])] + list(extra)
     try:

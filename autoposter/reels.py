@@ -92,7 +92,8 @@ def photo_key(url):
 
 
 SCHEMA_PICKS = {"type": "object", "properties": {"picks": {"type": "array", "items": {"type": "object", "properties": {
-    "scene": {"type": "integer"}, "photo": {"type": "string"}, "why": {"type": "string"}},
+    "scene": {"type": "integer"}, "photo": {"type": "string"}, "why": {"type": "string"},
+    "people": {"type": "boolean"}, "named": {"type": "string"}},
     "required": ["scene", "photo"]}}}, "required": ["picks"]}
 
 PICK_PHOTOS = """You choose photos for a short news video. Below are the scenes, each with what its photo must show,
@@ -106,14 +107,17 @@ photo can be used for one scene only. A photo from another city or country is wr
 that place (a Holodomor commemoration in Lisbon is not the one in Winnipeg). Use the file name and what you see
 together. A scene marked "(nothing specific)" takes a photo that fits the story as a whole (its city, venue,
 community or subject) that no other scene uses: such a scene should not stay empty when a fitting photo is left.
-A photo in which a person can be recognised is right only if its file name names the person the story or scene is
-about. Someone else of the same kind (another artist, politician, student) is always "": viewers would take them
-for the person in the story. This holds for "(nothing specific)" scenes too.
+PEOPLE: prefer photos of places, buildings, objects and events seen from a distance. A photo in which a person can
+be recognised is right only if its file name names the person the story or scene is about. Someone else of the same
+kind (another artist, politician, student) is always "": viewers would take them for the person in the story. This
+holds for "(nothing specific)" scenes too. For every pick say "people": true if a person can be recognised in it,
+and "named": the person's name exactly as the file name gives it ("" if the file names nobody).
 
 Scenes:
 {scenes}
 
-Reply with JSON: {{"picks": [{{"scene": 0, "photo": "p3", "why": "a few words"}}, ...]}}, one entry per scene."""
+Reply with JSON: {{"picks": [{{"scene": 0, "photo": "p3", "why": "a few words", "people": false, "named": ""}}, ...]}},
+one entry per scene."""
 
 
 def _candidates(queries, avoid, per_scene=6):
@@ -129,9 +133,21 @@ def _candidates(queries, avoid, per_scene=6):
     return list(out.values())[:per_scene]
 
 
-def pick_with_eyes(scenes, cands, extra=""):
+def person_ok(pick, story):
+    """A picked photo with a recognisable person passes only if the file names that person and the story names
+    them too (posts give names in Latin letters in brackets: «Марк Карні (Mark Carney)»). Code, not the model,
+    has the last word: a photo of the wrong person must never reach a post."""
+    if not pick.get("people"):
+        return True
+    named = re.sub(r"[^\w\s-]", " ", pick.get("named") or "").split()
+    surname = next((w for w in reversed(named) if len(w) >= 3), "")
+    return bool(surname and story and surname.lower() in story.lower())
+
+
+def pick_with_eyes(scenes, cands, extra="", story=""):
     """Claude looks at the candidate photos (small copies) and picks one per scene, or none.
-    scenes: ["what it must show", ...]; cands: {id: url}. Returns {scene: url}; {} if the check can't run."""
+    scenes: ["what it must show", ...]; cands: {id: url}; story: the post's text, to check that a person in a
+    photo is the person in the story (person_ok). Returns {scene: url}; {} if the check can't run."""
     import base64
     from .ai import _count, claude_api, ANTHROPIC_KEY
     if not cands or not ANTHROPIC_KEY:
@@ -171,6 +187,10 @@ def pick_with_eyes(scenes, cands, extra=""):
     picks, used = {}, set()
     for p in data.get("picks") or []:
         url = cands.get(str(p.get("photo", "")))
+        if url and not person_ok(p, story):
+            print(f"Photo {p.get('photo')} rejected: shows a person ({p.get('named') or 'not named in the file'}) "
+                  f"who isn't the story's")
+            continue
         if url and isinstance(p.get("scene"), int) and p["scene"] not in picks and url not in used:
             picks[p["scene"]] = url
             used.add(url)
@@ -178,7 +198,7 @@ def pick_with_eyes(scenes, cands, extra=""):
     return picks
 
 
-def find_photos(script, fallback_queries, avoid=()):
+def find_photos(script, fallback_queries, avoid=(), story=""):
     """A photo for every scene (hook first) that really shows what the scene is about, never repeated in the Reel
     or from a recent one (`avoid`: photo keys). Candidates come from Wikimedia Commons searches the script gives
     per scene; Claude then looks at them and picks (pick_with_eyes): file names alone mislead (a search for
@@ -194,15 +214,9 @@ def find_photos(script, fallback_queries, avoid=()):
                 cands[f"p{n}"] = u
                 n += 1
         print(f"Reel candidates for '{show}': {n} so far")
-    picks = pick_with_eyes([s for s, _ in scenes], cands)
-    if not picks and cands:  # the check couldn't run: the first unused candidate of each scene's own searches
-        print("Reel: photo check unavailable; using search order")
-        used = set()
-        for i, (_, queries) in enumerate(scenes):
-            u = next((u for u in _candidates(queries, avoid) if photo_key(u) not in used), "")
-            if u:
-                picks[i] = u
-                used.add(photo_key(u))
+    picks = pick_with_eyes([s for s, _ in scenes], cands, story=story)
+    if not picks and cands:  # no check, no photos: an unchecked photo could show the wrong person
+        print("Reel: photo check unavailable; no photos")
     return [picks.get(i, "") for i in range(len(scenes))]
 
 
@@ -302,7 +316,7 @@ def make_reels(post_text, tag="", fallback_queries=(), out_dir=".", photo_files=
         if photo_files:
             files = list(photo_files)
         else:
-            urls = find_photos(script, fallback_queries, avoid)
+            urls = find_photos(script, fallback_queries, avoid, story=post_text)
             files = []
             for i, u in enumerate(urls):
                 path = ""
