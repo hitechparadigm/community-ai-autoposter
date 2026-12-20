@@ -352,6 +352,9 @@ def main(argv=None):
     elif cmd == "move-photo":  # move-photo PAGE: a published long-read's opening photo below its first paragraph
         s = load_state()
         move_photo_down(argv[2], s)
+    elif cmd == "refresh-preview":  # refresh-preview POST_LINK: the channel post's link preview fetched anew
+        from .channels import refresh_preview
+        refresh_preview(argv[2].strip().rstrip("/").split("/")[-1], load_state())
     elif cmd == "swap-photo":  # swap-photo PAGE IMAGE_URL CREDIT: a published long-read gets another photo
         from .channels import swap_photo
         swap_photo(argv[2], load_state(), argv[3], argv[4] if len(argv) > 4 else "")

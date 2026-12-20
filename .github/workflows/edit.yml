@@ -15,7 +15,11 @@ on:
         description: "Source article link (the source line; with no text, the post is rewritten from it)"
         required: false
       tips:
-        description: "Rewrite as a 💡 Варто знати post"
+        description: "Rewrite as a 💡 Varto znaty post"
+        type: boolean
+        default: false
+      preview_only:
+        description: "Only refresh the link preview in the channel (after the long-read's photo changed); Facebook untouched"
         type: boolean
         default: false
 
@@ -38,7 +42,7 @@ jobs:
           token: ${{ env.STATE_TOKEN }}
           path: .state
       - name: Replace the post text in the channel and on Facebook
-        run: python3 bot.py edit "$POST"
+        run: if [ "$PREVIEW_ONLY" = "true" ]; then python3 bot.py refresh-preview "$POST"; else python3 bot.py edit "$POST"; fi
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -48,3 +52,4 @@ jobs:
           EDIT_TEXT: ${{ inputs.text }}
           EDIT_SOURCE: ${{ inputs.source }}
           EDIT_MODE: ${{ inputs.tips && 'tips' || 'news' }}
+          PREVIEW_ONLY: ${{ inputs.preview_only }}

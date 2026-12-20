@@ -223,6 +223,26 @@ def move_photo_down(path, s):
     return True
 
 
+def refresh_preview(message_id, s):
+    """Make Telegram fetch a channel post's link preview again (it keeps its own copy, e.g. of a long-read's old
+    photo): the post's text stays, its long-read link gets a harmless ?v= mark so Telegram treats it as new.
+    Telegram only."""
+    p = s.get("published_posts", {}).get(str(message_id))
+    if not p:
+        raise SystemExit(f"Post {message_id} is not among the posts of the last 3 days")
+    text = p["text"]
+    links = re.findall(r'href="(https://telegra\.ph/[^"?]+)(?:\?v=(\d+))?"', text)
+    if not links:
+        raise SystemExit("The post has no long-read link")
+    url, v = links[0]
+    new_url = f"{url}?v={int(v or 1) + 1}"
+    text = re.sub(r'href="https://telegra\.ph/[^"]+"', f'href="{new_url}"', text, count=1)
+    tg("editMessageText", chat_id=config.CHANNEL, message_id=int(message_id), text=text, parse_mode="HTML",
+       link_preview_options={"url": new_url, "prefer_large_media": True})
+    p["text"] = text
+    print(f"Preview refreshed for post {message_id}: {new_url}")
+
+
 def swap_photo(path, s, image, credit):
     """On a published Telegraph page, replace the photo (every figure's picture, the first if there are several)
     with IMAGE, credited to CREDIT; with no figure, put the photo after the first paragraph. The link stays."""
