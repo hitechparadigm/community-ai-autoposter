@@ -84,7 +84,8 @@ Every function has a short docstring saying what it does; start from the main fu
    story, the bot acts on it: `LEDE_FIX` rewrites the first paragraph, the headline editor writes a new headline
    with the note, and the post is reviewed again. Majors still left are shown as a ⚠️ note; minors never.
    Last, the **language pass** (`ai.polish`): `LANGUAGE_MODEL` reads only the Ukrainian and rewrites what sounds
-   translated (`VOICE` + `HEADLINE_RULES` in `POLISH_PROMPT`). `polish_ok` and `_changed_facts` refuse changed facts;
+   translated (`VOICE` + `HEADLINE_RULES` in `POLISH_PROMPT`). `polish_ok` and `_changed_facts` refuse changed facts
+   (one retry with the reasons);
    the log shows what it found ("Language pass found: …"), and the trace keeps `polish`. A
    surviving blocker raises `ai.Blocked`: the draft isn't sent, a `held` event is logged and the owner is told.
    Card photos are Commons only; `cards.make_card` looks up the author and licence (`sources.commons_credit`) for
@@ -230,3 +231,17 @@ GitHub on every code change (`tests.yml`) and need no keys or packages. Add a te
   never swallow an error with only a log line nobody reads.
 - Readers' personal data is never stored: comments are reduced to anonymous gists.
 - Every function has a docstring; comments explain *why*, not *what*.
+
+## Changing how posts sound
+
+All wording rules are in `community/prompts.py`, in Ukrainian, because rules written in English pull the text towards
+English:
+
+- `VOICE` (inside `STYLE`): how posts sound. Every prompt that writes for readers includes it.
+- `HEADLINE_RULES`: model headlines and «було → стало» pairs. When readers or editors call a headline unnatural, add it
+  here as a new pair that shows the pattern, not as another abstract rule. `FEATURE_HEADLINE` is for long features.
+- `editorial_notes` in the state repository: short notes added to every call. Don't let them contradict the above.
+
+`tests/test_language.py` fails if a writing prompt loses these rules. To judge a change on real stories: Actions →
+Compare writing (nothing is sent). `LANGUAGE_MODEL` in `community/config.py` writes headlines, Reel scripts and the
+last language pass.

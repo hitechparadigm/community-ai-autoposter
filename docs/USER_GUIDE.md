@@ -56,6 +56,7 @@ If a draft needs changes, **reply to it** (swipe left on the draft, or long-pres
 - "не перекладай назву організації"
 - "зроби заголовок про Манітобу"
 - "заголовок: «Студентка з Монреаля має виїхати з Канади після семи років очікування притулку»" (your headline, used word for word)
+- "звучить неприродно: …" with the phrase that sounds wrong: the bot rewrites it. If the same kind of phrase keeps coming back, send a screenshot to the maintainer, so it becomes a rule
 - "фото: пам'ятник Голодомору Вінніпег" or "/image Holodomor monument Winnipeg": a new photo on the Facebook card, the text stays the same ("фото без" for a card without a photo)
 
 The bot answers "✍️ Переписую…" and within about 5 minutes sends a new version with new buttons and a new Facebook card. The old draft is marked "✏️ Переписано…". You can reply to the new version again if needed.

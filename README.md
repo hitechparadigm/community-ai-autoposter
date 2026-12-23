@@ -73,7 +73,8 @@ mention Canada (`REGIONS_NEED_CANADA`), and the story picker is told the same.
   goes to a literary editor (`ai.polish`, `POLISH_PROMPT`, the stronger `LANGUAGE_MODEL`) that sees only the
   Ukrainian text, lists what sounds translated and rewrites it. Headlines are also written from the Ukrainian post
   alone. Facts are protected: code refuses a version with a new number or name (`ai.polish_ok`), a second
-  call compares it with the checked text (`_changed_facts`), and on any doubt the reviewed text stays. About 15 cents more per post. `LANGUAGE_MODEL = ""` turns
+  call compares it with the checked text (`_changed_facts`), a refused version gets
+  one more try with the reasons, and after that the reviewed text stays. About 15 cents more per post. `LANGUAGE_MODEL = ""` turns
   it off; Actions → Compare writing shows real articles with and without it.
 - **Facts checked by code, not only by a model.** A model reviewing a model shares its blind spots, so each fact
   about the story must come with the source sentence that says it, and plain code checks that the sentence really
@@ -429,7 +430,8 @@ amounts in `REFERRALS` when an offer changes.
 - **Card photos that fit the story.** The writer's photo searches plus four more from the fast model (the exact
   subject, then something that illustrates the topic: banknotes for cash, a citizenship ceremony for citizenship)
   give up to 10 Commons candidates; Claude looks at them and picks the one that fits the headline
-  (`cards.pick_card_photo`, the same check as for Reels). A Canadian landmark only when nothing fits, and no photo
+  (`cards.pick_card_photo`, the same check as for Reels). When nothing fits, a Canadian landmark for news and
+  history, and for community posts the plain blue-and-yellow card, and no photo
   is used again within the last `CARD_PHOTO_MEMORY` cards.
 - **People in photos.** Places, buildings, objects and events come first. A photo with a recognisable person is used
   only if it is the person the story is about, and code checks it, not only the model: the photo check reports

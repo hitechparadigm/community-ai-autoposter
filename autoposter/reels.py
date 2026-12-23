@@ -42,7 +42,8 @@ def reel_script(post_text, tag=""):
     plain = html.unescape(re.sub(r"<[^>]+>", "", post_text))
     words = lambda x: len(re.sub(r"<[^>]+>", "", x or "").split())
     for _ in range(2):  # a line too long to read in a few seconds: ask once more
-        r = _json(ask_claude(REEL_PROMPT.format(post=plain, tag=tag), schema=SCHEMA_REEL), "{", "}") or {}
+        r = _json(ask_claude(REEL_PROMPT.format(post=plain, tag=tag), schema=SCHEMA_REEL,
+                             model=getattr(config, "LANGUAGE_MODEL", "")), "{", "}") or {}
         beats = [b for b in r.get("beats") or [] if isinstance(b, dict) and b.get("text") and b.get("text_en")][:5]
         if (r.get("hook") and r.get("hook_en") and beats and max(words(r["hook"]), words(r["hook_en"])) <= 11
                 and all(max(words(b["text"]), words(b["text_en"])) <= 18 for b in beats)):

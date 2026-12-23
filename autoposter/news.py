@@ -110,9 +110,8 @@ SCHEMA_HEADLINE = {"type": "object", "properties": {
 
 
 def headline(post, original, source, key_idea="", feature=False, notes=""):
-    """The headline, written once the post is final: Claude first names the article's key idea (the tension, the
-    stakes, the reaction that made it news), writes three headlines that state it, and picks the best. Headlines
-    written together with the body tend to be flat summaries. Returns "" if the answer is unusable."""
+    """The headline, written once the post is final, from the Ukrainian text alone: Claude names the main news, writes
+    three natural headlines and keeps the one that sounds best aloud. Returns "" if the answer is unusable."""
     notes = (f"\n\nThe reviewer found these problems with the current headline or opening; the new headline must "
              f"solve them:\n{notes}") if notes else ""
     # from the finished Ukrainian post alone: with the English article and headline in view, headlines came out as
@@ -175,7 +174,8 @@ def write_news(it, article, mode="news", idea=""):
     if limit and feature:
         limit += 2
     if limit and len(post["title"].split()) > limit:  # the writers sometimes run long: one short call to fix it
-        short = ask_claude(SHORTEN_TITLE.format(words=limit, title=post["title"])).strip().strip("«»\"")
+        short = ask_claude(SHORTEN_TITLE.format(words=limit, title=post["title"]),
+                           model=getattr(config, "LANGUAGE_MODEL", "")).strip().strip("«»\"")
         if short and len(short.split()) <= limit:
             post["title"] = short
     note = (f"\n\nThe desk editor's key idea for this story: {brief['key_idea']}. The body must tell it; the headline "
@@ -204,7 +204,8 @@ def write_news(it, article, mode="news", idea=""):
     if forced:  # the editor's own headline survives the review fixes
         post["title"] = forced
     elif limit and len(post["title"].split()) > limit:  # a fix can lengthen the headline again
-        short = ask_claude(SHORTEN_TITLE.format(words=limit, title=post["title"])).strip().strip("«»\"")
+        short = ask_claude(SHORTEN_TITLE.format(words=limit, title=post["title"]),
+                           model=getattr(config, "LANGUAGE_MODEL", "")).strip().strip("«»\"")
         if short and len(short.split()) <= limit:
             post["title"] = short
     if article:  # last: the Ukrainian read on its own

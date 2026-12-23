@@ -528,6 +528,8 @@ draft post with feedback. Rewrite the post to follow the feedback.
 
 """ + STYLE + """
 
+""" + HEADLINE_RULES + """
+
 Rules:
 - Change what the feedback asks for; keep everything else as it is.
 - The post is Telegram HTML: keep the same structure and the same tags (<b>, <i>, <a href="...">), and keep every
@@ -740,9 +742,11 @@ REGION_FIELD = """
 REEL_PROMPT = """Turn this post into a script for a short vertical video (a Facebook Reel) for Ukrainians in Canada.
 People scroll fast and watch on mute: the text on screen is everything.
 
-- "hook": the opening line on screen, at most 9 words: the most striking, human part of the story (what
-  happened to people, what changes for them), not an administrative detail. A statement, not a question; no
-  clickbait, nothing the post doesn't say.
+""" + VOICE + """
+
+- "hook": the opening line on screen, at most 9 words: what happened, as you would say it aloud to a friend:
+  one natural Ukrainian sentence about people, not an administrative detail, never two facts joined with «але» or a
+  label with a colon. A statement, not a question; no clickbait, nothing the post doesn't say.
 - "beats": 4 or 5 short scenes that tell the story in order. Each "text" is one fact, at most 16 words, a complete
   sentence in natural Ukrainian (names of places and people in Ukrainian, never in Latin letters). Put the key
   number, date or name of each beat in <b>...</b> (one per beat).

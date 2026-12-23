@@ -82,3 +82,13 @@ def test_a_refused_rewrite_gets_a_second_try_with_the_reason(monkeypatch):
     monkeypatch.setattr(ai, "_changed_facts", lambda o, n: ["купівля ще не відбулася"] if n == bad else [])
     assert ai.polish(OLD, ("title", "body")) == good
     assert "купівля ще не відбулася" in prompts[1]
+
+
+def test_everything_that_writes_for_readers_follows_the_voice_and_headline_rules():
+    from community import prompts as p
+    for name in ("WRITE", "TIPS_WRITE", "HISTORY_WRITE", "RESEARCH_WRITE", "DIGEST", "EDIT", "FIX", "REVISE", "REEL",
+                 "POLISH", "TIPS_CHECK"):
+        text = getattr(p, name if name == "TIPS_CHECK" else name + "_PROMPT")
+        assert p.VOICE in text, name
+    for name in ("HEADLINE_PROMPT", "SHORTEN_TITLE", "REVIEW_PROMPT", "REVISE_PROMPT", "POLISH_PROMPT"):
+        assert p.HEADLINE_RULES in getattr(p, name), name
