@@ -82,7 +82,7 @@ two or three brackets in a whole post: a text full of brackets reads like a docu
      Ukrainian words about what it is (e.g. організація Open Harbour Refugee Association з Галіфакса).
 - Typography: apostrophe ' (м'ясо), em dash with spaces " — ", quotation marks «...», no double spaces.
 - Prefer short sentences and active voice. No clichés, no filler, no exclamation marks, no clickbait \
-(a headline may be gripping, but never misleading or exaggerated).
+(a headline is a plain, natural sentence, never misleading or exaggerated).
 - No repetition: every sentence and paragraph adds something new. Don't restate the same fact in other words,
   don't repeat the title or teaser in the body, don't repeat the person's full name in every sentence (use
   "він", "дослідник", the surname), vary how sentences and paragraphs begin, and don't end with a summary of
@@ -657,7 +657,7 @@ EDITOR'S REQUEST (follow it): {topic}
 {gaps}
 The source text (given above) holds several sources, each starting with [number], its site and its address.
 
-- "title": a clear, informative headline, at most 12 words (no clickbait)
+- "title": a plain, natural headline, at most 12 words, one main fact, as a newsreader would say it (no clickbait)
 - "teaser": 2-3 sentences (at most 400 characters) for the channel post that make people want to read on
 - "body": the article, up to about 6000 characters: short paragraphs separated by blank lines, with 3-5
   subheadings on their own line starting with "## ". Explain what it is and how it works, what is checked and
