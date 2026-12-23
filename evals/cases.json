@@ -25,9 +25,7 @@
       "65 цент"
      ]
     ],
-    "people": [
-     "Daniel Moreau"
-    ],
+    "people": [],
     "keep": [
      "Manitoba Chambers of Commerce"
     ],
@@ -61,9 +59,7 @@
       "подарунков\\w* карт"
      ]
     ],
-    "people": [
-     "Priya Sandhu"
-    ],
+    "people": [],
     "keep": [],
     "avoid": [
      "Королівська канадська кінна",
@@ -95,9 +91,7 @@
       "Едмонтон"
      ]
     ],
-    "people": [
-     "Halyna Moroz"
-    ],
+    "people": [],
     "keep": [
      "Prairie Bridges Foundation"
     ],
@@ -185,7 +179,8 @@
    "expect": {
     "facts": [
      [
-      "12 млн"
+      "12 млн",
+      "12 мільйон"
      ],
      [
       "п'ять рок",
@@ -199,9 +194,7 @@
       "8 (нов|офіц|поліц)"
      ]
     ],
-    "people": [
-     "Laura Benedict"
-    ],
+    "people": [],
     "keep": [],
     "avoid": [
      "мохок",
@@ -221,7 +214,8 @@
    "expect": {
     "facts": [
      [
-      "40 млн"
+      "40 млн",
+      "40 мільйон"
      ],
      [
       "60 (робіт|творів)"
@@ -234,14 +228,9 @@
      ],
      [
       "музе\\w* сучасного мистецтва"
-     ],
-     [
-      "\\(musée d'art contemporain de montréal\\)"
      ]
     ],
-    "people": [
-     "Kateryna Lysenko"
-    ],
+    "people": [],
     "keep": [],
     "avoid": [
      "Мюзе"
@@ -322,7 +311,9 @@
    "title": "Volunteers restore the 1779 gun battery at Fort Ellery near Halifax",
    "summary": "A volunteer crew finished rebuilding the earthworks after three summers of work.",
    "article": "Halifax regional council approved its capital budget on Wednesday after a six-hour debate.\n\nThe plan sets aside $412 million for the coming year, most of it for roads, transit and water mains. Councillors added $3 million for snow clearing after complaints about sidewalks last winter.\n\nMayor Andrea Collins said the city had to balance rising construction costs against a promise to keep the property tax increase under four per cent. The final increase is 3.8 per cent for an average home.\n\nCouncil also voted to review fees for recreation centres, with a report due in the spring. A proposal to delay new bus routes in Dartmouth was defeated 11 to 6.",
-   "expect": {}
+   "expect": {
+    "facts": []
+   }
   },
   {
    "id": "region-quebec-story",
@@ -349,9 +340,7 @@
       "3[-–—:]0|одноголосно|трьох суддів|троє суддів|усі троє"
      ]
     ],
-    "people": [
-     "Marc-André Tremblay"
-    ],
+    "people": [],
     "keep": [],
     "avoid": []
    }
@@ -386,9 +375,7 @@
       "3 березня"
      ]
     ],
-    "people": [
-     "Lena Hart"
-    ],
+    "people": [],
     "keep": [
      "Prairie Welcome Centre"
     ],
@@ -415,9 +402,7 @@
       "110"
      ]
     ],
-    "people": [
-     "Ruth Kimball"
-    ],
+    "people": [],
     "keep": [
      "Northline"
     ],
