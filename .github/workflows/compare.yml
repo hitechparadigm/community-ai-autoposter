@@ -1,6 +1,6 @@
 name: Compare writing
 
-# Writes the same real articles with and without the editor's brief and shows both in the run summary.
+# Writes the same real articles with and without the language pass and shows both in the run summary.
 # Nothing is sent to Telegram or Facebook.
 on:
   workflow_dispatch:
@@ -10,6 +10,11 @@ on:
         required: true
       tips:
         description: "Write them as 💡 Варто знати"
+        type: boolean
+        default: false
+
+      only_after:
+        description: "Only the current version (skip the one without the language pass)"
         type: boolean
         default: false
 
@@ -35,5 +40,6 @@ jobs:
         run: python3 bot.py compare
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          COMPARE_ONLY_AFTER: ${{ inputs.only_after && '1' || '' }}
           COMPARE_URLS: ${{ inputs.urls }}
           COMPARE_MODE: ${{ inputs.tips && 'tips' || 'news' }}

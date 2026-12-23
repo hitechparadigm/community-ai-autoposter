@@ -1,0 +1,57 @@
+"""The language pass: better Ukrainian, same facts; and editorial notes that stay changed."""
+import json
+
+import pytest
+
+from autoposter import ai, core
+
+
+@pytest.fixture(autouse=True)
+def model(monkeypatch):
+    monkeypatch.setattr(ai.config, "LANGUAGE_MODEL", "m", raising=False)
+
+
+def answer(monkeypatch, new, claims=lambda p, k, a: ([], 5)):
+    monkeypatch.setattr(ai, "ask_claude", lambda *a, **k: json.dumps({"awkward": ["x"], **new}, ensure_ascii=False))
+    monkeypatch.setattr(ai, "unsupported_claims", claims)
+
+
+OLD = {"title": "США схвалили продаж 16 Black Hawk, але угоди ще немає",
+       "body": "США схвалили запит Канади на купівлю 16 гелікоптерів Black Hawk приблизно за 1,8 млрд доларів."}
+
+
+def test_better_wording_is_kept(monkeypatch):
+    new = {"title": "США дозволили продати Канаді 16 гелікоптерів Black Hawk",
+           "body": "США дозволили продати Канаді 16 гелікоптерів Black Hawk. Коштуватимуть вони близько 1,8 млрд доларів."}
+    answer(monkeypatch, new)
+    assert ai.polish(OLD, ("title", "body"), "src") == new
+
+
+@pytest.mark.parametrize("body", [
+    "США дозволили продати Канаді 18 гелікоптерів Black Hawk приблизно за 1,8 млрд доларів, повідомив уряд.",   # number
+    "США дозволили продати Канаді 16 гелікоптерів Black Hawk компанії Sikorsky за 1,8 млрд доларів, це так.",  # name
+])
+def test_changed_facts_are_refused(monkeypatch, body):
+    answer(monkeypatch, {"title": OLD["title"], "body": body})
+    assert ai.polish(OLD, ("title", "body"), "src") == OLD
+
+
+def test_unsupported_claim_is_refused_and_errors_cost_nothing(monkeypatch):
+    new = {"title": "Канада купує гелікоптери Black Hawk", "body": OLD["body"].replace("схвалили", "підтримали")}
+    answer(monkeypatch, new, lambda p, k, a: (["угоду підписано"], 5) if p["title"] == new["title"] else ([], 5))
+    assert ai.polish(OLD, ("title", "body"), "src") == OLD
+
+    def boom(*a, **k):
+        raise RuntimeError("overloaded")
+    monkeypatch.setattr(ai, "ask_claude", boom)
+    assert ai.polish(OLD, ("title", "body"), "src") == OLD
+
+
+def test_numbers_written_differently_are_the_same():
+    assert ai._numbers("25 605 і 99,4") == ai._numbers("25605 і 99.4")
+
+
+def test_an_older_run_does_not_bring_old_notes_back():
+    base = {"editorial_notes": ["old"]}
+    assert core.merge_state(base, {"editorial_notes": ["old"]}, {"editorial_notes": ["new"]})["editorial_notes"] == ["new"]
+    assert core.merge_state(base, {"editorial_notes": ["mine"]}, {"editorial_notes": ["old"]})["editorial_notes"] == ["mine"]

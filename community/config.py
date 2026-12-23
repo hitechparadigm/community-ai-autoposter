@@ -237,6 +237,7 @@ FAST_MODEL = "claude-haiku-5-5"    # simple choices: picking stories, search que
 # Haiku 5.5's rates are for prompts up to 100,000 tokens (the bot's are far smaller).
 PRICES = {
     "claude-sonnet-5-5": {"input": 2.00, "cache_write": 2.50, "cache_read": 0.10, "output": 10.00},
+    "claude-opus-5-6": {"input": 4.00, "cache_write": 5.00, "cache_read": 0.20, "output": 20.00},  # Opus 5.5's rates
     "claude-haiku-5-5": {"input": 0.10, "cache_write": 0.125, "cache_read": 0.01, "output": 0.50},
 }
 DIGEST_SHORTLIST = 150             # the digest writer sees this many headlines, shortlisted by FAST_MODEL
@@ -480,3 +481,7 @@ LISTEN_SECONDS = 255
 
 # Card photos: a photo used on one of the last this-many cards is not used again (fallback landmarks included)
 CARD_PHOTO_MEMORY = 40
+
+# The last pass over every post: a literary editor who sees only the Ukrainian text (POLISH_PROMPT). A stronger model
+# than the writer's, because natural Ukrainian is what readers judge first. "" switches the pass off.
+LANGUAGE_MODEL = "claude-opus-5-6"

@@ -13,7 +13,7 @@ from community.prompts import (COMMUNITY_FOCUS, DATE_WORDS, EDIT_PROMPT, HISTORY
 
 from .core import alert, ADMIN_IDS, LOCAL, load_state, now, save_state
 from .sources import commons_image, covers, fetch_page, harvest, people_of_the_day, split_queries, wiki_on_this_day, wiki_text
-from .ai import TRACE, Blocked, take_trace, SCHEMA_IDS, SOURCE_REF, ask_claude, edit_ok, parse_picks, parse_post, review_note, review_post, schema_post, write_long
+from .ai import TRACE, Blocked, take_trace, SCHEMA_IDS, SOURCE_REF, ask_claude, edit_ok, parse_picks, parse_post, polish, review_note, review_post, schema_post, write_long
 from .cards import card_photo
 from .channels import fb_long, format_post, telegraph, telegraph_nodes
 from .drafts import learn, send_draft
@@ -61,6 +61,7 @@ def _write_history(topic, source, article, opening, header, source_name, url, s,
     better = headline({"title": post["title"], "body": post["teaser"] + "\n\n" + post["body"]}, topic, article)
     if better:
         post["title"] = better
+    post = polish(post, keys, article)  # last: the Ukrainian read on its own, without the source
     credit = source_name
     if not image:  # the source has no usable photo: look for a freely licensed one
         image = commons_image(query)
@@ -269,6 +270,7 @@ def cmd_rewrite(path, source):
         sys.exit(f"Not rewritten, the check found a blocker: {e}")
     if problems:
         print("Still flagged by the reviewer:", "; ".join(problems))
+    post = polish(post, keys, article)
     credit = source_name
     if not image:
         image, credit = commons_image(query) or commons_image(topic), "Wikimedia Commons"

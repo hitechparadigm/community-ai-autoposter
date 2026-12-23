@@ -14,7 +14,7 @@ from community.prompts import (COVERAGE_SEARCH_PROMPT, EDITOR_BRIEF_PROMPT, FEAT
 
 from .core import alert, ADMIN_IDS, LOCAL, http, load_state, now, save_state, visible_length
 from .sources import commons_image, fetch_article, fetch_news, outlet, outlet_name, page_title, split_queries
-from .ai import TRACE, claude_search, Blocked, take_trace, SCHEMA_DIGEST, SCHEMA_IDS, SCHEMA_TIPS, SOURCE_REF, _json, ask_claude, claude_fetch, edit_ok, parse_picks, parse_post, review_note, review_post, schema_post
+from .ai import TRACE, claude_search, Blocked, take_trace, SCHEMA_DIGEST, SCHEMA_IDS, SCHEMA_TIPS, SOURCE_REF, _json, ask_claude, claude_fetch, edit_ok, parse_picks, parse_post, polish, review_note, review_post, schema_post
 from .cards import card_photo
 from .channels import fb_footer, format_post, telegraph, telegraph_nodes
 from .drafts import learn, matching_referral, send_draft
@@ -115,12 +115,12 @@ def headline(post, original, source, key_idea="", feature=False, notes=""):
     written together with the body tend to be flat summaries. Returns "" if the answer is unusable."""
     notes = (f"\n\nThe reviewer found these problems with the current headline or opening; the new headline must "
              f"solve them:\n{notes}") if notes else ""
-    prompt = HEADLINE_PROMPT.format(original=original, key_idea=key_idea or "(find it yourself)", notes=notes,
-                                    post=f"{post['title']}\n\n{post['body']}")
+    # from the finished Ukrainian post alone: with the English article and headline in view, headlines came out as
+    # translations of the original
+    prompt = HEADLINE_PROMPT.format(notes=notes, post=post["body"])
     if feature:  # featured long stories may lead with the people, the stakes or a quote
         prompt += "\n\n" + FEATURE_HEADLINE
-    r = _json(ask_claude(prompt,
-                         source=source, schema=SCHEMA_HEADLINE), "{", "}") or {}
+    r = _json(ask_claude(prompt, schema=SCHEMA_HEADLINE, model=getattr(config, "LANGUAGE_MODEL", "")), "{", "}") or {}
     best = str(r.get("best", "")).strip().strip('"').strip()  # «quotes» may be part of the headline
     print(f"Headline: key idea: {str(r.get('key_idea', ''))[:160]} -> {best}")
     limit = (getattr(config, "TITLE_MAX_WORDS", 12) or 12) + (2 if feature else 0)
@@ -178,8 +178,8 @@ def write_news(it, article, mode="news", idea=""):
         short = ask_claude(SHORTEN_TITLE.format(words=limit, title=post["title"])).strip().strip("«»\"")
         if short and len(short.split()) <= limit:
             post["title"] = short
-    note = (f"\n\nThe desk editor's key idea for this story: {brief['key_idea']}. Check the headline and the "
-            "opening tell it; a post that buries it is \"major\".") if brief else ""
+    note = (f"\n\nThe desk editor's key idea for this story: {brief['key_idea']}. The body must tell it; the headline "
+            "needs only the main fact.") if brief else ""
     if feature:
         note += "\nThis is a featured long story: its headline follows FEATURE_HEADLINE:\n" + FEATURE_HEADLINE
     if brief.get("format") == "feature":
@@ -207,6 +207,8 @@ def write_news(it, article, mode="news", idea=""):
         short = ask_claude(SHORTEN_TITLE.format(words=limit, title=post["title"])).strip().strip("«»\"")
         if short and len(short.split()) <= limit:
             post["title"] = short
+    if article:  # last: the Ukrainian read on its own
+        post = polish(post, ("body",) if forced else ("title", "body"), article, FEATURE_HEADLINE if feature else "")
     if advice:  # general advice, not from the article: checked separately for accuracy and invented details
         checked = _json(ask_claude(TIPS_CHECK.format(story=post["body"], tips=advice), source=src_text,
                                    schema=SCHEMA_TIPS), "{", "}") or {}  # with the article: its own specifics stay
@@ -268,7 +270,10 @@ def _draft_item(s, it, stamp, mode="news", idea=""):
     card = {"kind": "community" if community else "news", "title": post["title"],
             "tag": (re.sub(r"^\W+", "", config.LABELS["tips_header"]).strip() if tips
                     else config.CARD.get("community_tag", region) if community else region),
-            "queries": [*split_queries(photo_query), fallback]}
+            "queries": [*split_queries(photo_query), fallback],
+            # who may be in the photo: the post, plus the outlet's own headline and summary, which give names in
+            # Latin letters (posts no longer do for well-known people)
+            "story": "\n".join((post["title"], post["body"], it["title"], it.get("summary", "")))}
     limit = getattr(config, "LONG_POST_CHARS", 0)
     if limit and len(post["body"]) > limit and not ref:  # long: a teaser here, the whole story in Instant View
         sent = _send_long_news(s, it, post, extra, card, stamp, mode, problems, header)
@@ -411,6 +416,22 @@ def _shortlist(items):
     return short if len(short) >= 20 else items  # a failed shortlist: use everything
 
 
+def _polish_digest(digest):
+    """The language pass over every line of the digest at once; a line keeps its [link phrase] or stays as it was."""
+    entries = [en for en in [*digest.get("national", []), *(i for r in digest.get("regions", []) for i in r.get("items", [])),
+                             *(digest.get("community") or []), *(digest.get("today") or [])] if isinstance(en, dict)]
+    flat = {f"{name}{i}": en[name] for i, en in enumerate(entries) for name in ("text", "short") if en.get(name)}
+    new = polish(flat, tuple(flat), extra="Це ранковий дайджест: кожне поле — окрема новина в 1-2 реченнях (short — одне "
+                 "речення до 80 знаків). Рівно одна фраза в [квадратних дужках] у кожному полі text.")
+    for i, en in enumerate(entries):
+        t = new.get(f"text{i}", "")
+        if len(re.findall(r"\[[^\]]+\]", t)) == 1:
+            en["text"] = t
+        if 0 < len(new.get(f"short{i}", "")) <= 90:
+            en["short"] = new[f"short{i}"]
+    return digest
+
+
 def cmd_digest():
     """The morning digest: everything the feeds published since yesterday, grouped by Claude into national
     news, a few rotating regions, the community and today's events; each item links to its outlet."""
@@ -445,6 +466,7 @@ def cmd_digest():
         schema=SCHEMA_DIGEST), "{", "}")
     if isinstance(edited, dict) and edited.get("national"):
         digest = edited
+    digest = _polish_digest(digest)
 
     e = html.escape
 

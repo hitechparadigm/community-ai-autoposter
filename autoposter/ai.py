@@ -10,7 +10,7 @@ import time
 import urllib.error
 
 from community import config
-from community.prompts import AUDIENCE, CLAIMS_PROMPT, SYSTEM, FIX_PROMPT, REVIEW_PROMPT, STYLE
+from community.prompts import AUDIENCE, CLAIMS_PROMPT, SYSTEM, FIX_PROMPT, POLISH_PROMPT, REVIEW_PROMPT, STYLE
 
 from .core import ANTHROPIC_KEY, HERE, STATE_FILE, HTTPStatusError, http
 
@@ -160,7 +160,7 @@ def glossary_for(text):
     return found
 
 
-def ask_claude(prompt, source=None, schema=None, fast=False):
+def ask_claude(prompt, source=None, schema=None, fast=False, model=""):
     """One Claude call. With `source`, the source text goes first as a cached block: the writer, copy editor,
     reviewer and fixer all send the same source within a minute, so later calls read it from the cache at a
     fraction of the price (prompts then refer to it with SOURCE_REF instead of repeating it)."""
@@ -184,7 +184,7 @@ def ask_claude(prompt, source=None, schema=None, fast=False):
                    {"type": "text", "text": prompt}]
     else:
         content = prompt
-    model = (getattr(config, "FAST_MODEL", "") or config.MODEL) if fast else config.MODEL
+    model = model or ((getattr(config, "FAST_MODEL", "") or config.MODEL) if fast else config.MODEL)
     body = {"model": model, "max_tokens": 12000, "system": SYSTEM, "messages": [{"role": "user", "content": content}]}
     if schema:  # structured answer through tool use: always well-formed JSON, no parsing guesswork
         body["tools"] = [{"name": "answer", "description": "Return the answer in this structure.",
@@ -371,6 +371,71 @@ def _problems(r):
         else:
             out.append(("major", str(x)))
     return out
+
+
+def _numbers(text):
+    """Every number in a text, written one way: 1 250,5 and 1250.5 are the same."""
+    text = re.sub(r"(?<=\d)[\s\u00a0\u202f](?=\d{3}\b)", "", text)
+    return {n.replace(",", ".") for n in re.findall(r"\d+(?:[.,]\d+)?", text)}
+
+
+def polish_ok(old, new):
+    """The literary editor may change words, never facts: no new number or Latin-letter name may appear, and the
+    text mustn't lose much. Returns the reason to refuse, or ""."""
+    before, after = " ".join(old.values()), " ".join(new.values())
+    extra = _numbers(after) - _numbers(before)
+    if extra:
+        return f"new numbers {sorted(extra)}"
+    latin = lambda t: {w.lower() for w in re.findall(r"[A-Za-zÀ-ÿ]{3,}", t)}
+    if latin(after) - latin(before):
+        return f"new names {sorted(latin(after) - latin(before))}"
+    if len(after) > 1.15 * len(before):
+        return "longer than the draft"
+    for tag in ("## ", "• ", "▪️"):
+        if before.count(tag) != after.count(tag):
+            return f"lost or added «{tag.strip()}» lines"
+    return ""
+
+
+def polish(post, keys, article="", extra=""):
+    """The last pass: a literary editor reads only the Ukrainian text, without the English source, and rewrites what
+    sounds translated. Kept only if the facts survive: polish_ok in code, then the quote check against the source.
+    On any doubt the reviewed text stays."""
+    model = getattr(config, "LANGUAGE_MODEL", "")
+    draft = {k: post[k] for k in keys if post.get(k)}
+    if not model or not draft:
+        return post
+    schema = schema_post(tuple(draft))
+    schema = {**schema, "properties": {"awkward": {"type": "array", "items": {"type": "string"}}, **schema["properties"]}}
+    try:
+        raw = ask_claude(POLISH_PROMPT.format(draft=json.dumps(draft, ensure_ascii=False),
+                                              extra=f"\n{extra}\n" if extra else ""), schema=schema, model=model)
+    except Exception as e:  # the pass improves a finished post; it must never cost us the post
+        print(f"Language pass failed: {str(e)[:150]}")
+        return post
+    new = parse_post(raw, tuple(draft))
+    if not new or not all(isinstance(new.get(k), str) and new[k].strip() for k in draft):
+        print("Language pass: unusable answer; keeping the reviewed text")
+        return post
+    new = {k: new[k].strip() for k in draft}
+    awkward = (_json(raw, "{", "}") or {}).get("awkward") or []
+    print("Language pass found:", " | ".join(map(str, awkward))[:900] or "nothing")
+    why = "" if edit_ok(draft, new, min_ratio=0.5) else "cut short or broken"
+    why = why or polish_ok(draft, new)
+    if not why and article:
+        bad, _ = unsupported_claims(new, tuple(draft), article)
+        if bad:  # was it there before? only new problems are the language pass's fault
+            was, _ = unsupported_claims(draft, tuple(draft), article)
+            if len(bad) > len(was):
+                why = "facts not in the source: " + "; ".join(bad)[:200]
+    if why:
+        print(f"Language pass refused ({why}); keeping the reviewed text")
+        TRACE["polish"] = "refused"
+        return post
+    TRACE["polish"] = len(awkward)
+    if draft.get("title") != new.get("title"):
+        print(f"Language pass headline: {draft.get('title')} -> {new.get('title')}")
+    return {**post, **new}
 
 
 def review_post(post, keys, article, topic, note=""):

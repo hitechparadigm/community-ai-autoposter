@@ -230,7 +230,7 @@ def cmd_edit(link):
 
 
 def cmd_compare(urls, mode="news"):
-    """Write the same articles with and without the editor's brief and print both, side by side (nothing is sent).
+    """Write the same articles with and without the language pass and print both, side by side (nothing is sent).
     For judging a change in how posts are written on real stories."""
     from .news import more_coverage, read_article, write_news
     out = []
@@ -243,18 +243,21 @@ def cmd_compare(urls, mode="news"):
         it = {"url": url, "title": page_title(url), "summary": "", "source": outlet_name(url), "region": "Canada",
               "community": any(w.lower() in f"{url} {page_title(url)}".lower() for w in config.COMMUNITY_WORDS)}
         article, _ = more_coverage(it, article)
-        for label, off in (("BEFORE (no brief)", "1"), ("AFTER (editor's brief)", "")):
-            os.environ["NO_BRIEF"] = off
+        for label, model in (("BEFORE (no language pass)", ""), ("AFTER (with it)", config.LANGUAGE_MODEL)):
+            if label.startswith("BEFORE") and os.environ.get("COMPARE_ONLY_AFTER"):
+                continue
+            keep, config.LANGUAGE_MODEL = config.LANGUAGE_MODEL, model
             try:
                 p = write_news(it, article, mode)
             except Exception as e:  # a held draft is a result too
                 p = {"title": f"(not written: {e})", "body": "", "problems": []}
+            finally:
+                config.LANGUAGE_MODEL = keep
             block = f"### {label}: {it['title']}\n\n**{p['title']}**\n\n{p['body']}\n"
             if p.get("problems"):
                 block += "\n⚠️ " + "; ".join(p["problems"]) + "\n"
             print(block)
             out.append(block)
-    os.environ.pop("NO_BRIEF", None)
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:
         with open(summary, "a", encoding="utf-8") as f:

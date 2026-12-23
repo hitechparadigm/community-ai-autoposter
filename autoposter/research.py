@@ -13,7 +13,7 @@ from community.prompts import (EDIT_PROMPT, RESEARCH_COVERAGE_PROMPT, RESEARCH_P
 
 from .core import now
 from .sources import commons_image, fetch_article, outlet_name, split_queries, web_search
-from .ai import (Blocked, SCHEMA_IDS, claude_fetch, claude_search, SOURCE_REF, _json, ask_claude, edit_ok, parse_picks, parse_post, review_note,
+from .ai import (Blocked, SCHEMA_IDS, claude_fetch, claude_search, SOURCE_REF, _json, ask_claude, edit_ok, parse_picks, parse_post, polish, review_note,
                  review_post, schema_post, write_long)
 from .channels import fb_long, telegraph, telegraph_nodes
 from .drafts import send_draft
@@ -186,6 +186,7 @@ def research_topic(s, topic, feedback=""):
         post, problems = review_post(post, keys, source, topic[:300], note=RESEARCH_REVIEW_NOTE)
     except Blocked as e:  # the approver who asked hears why
         raise NotCovered(str(e)) from None
+    post = polish(post, keys, source)  # last: the Ukrainian read on its own, without the sources
     header = config.LABELS["research_header"]
     image = commons_image(query) if query else ""
     names = list(dict.fromkeys(name for name, _, _ in sources))

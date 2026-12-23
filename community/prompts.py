@@ -19,7 +19,28 @@ mention them only as part of the story). Report only what the material and the t
 names, numbers or quotes."""
 
 
-STYLE = """Language standard: literary Ukrainian at the level of a professional news editor \
+# How the channel sounds. Written in Ukrainian on purpose: rules given in English pull the text towards English.
+VOICE = """ЯК МИ ПИШЕМО. Уяви, що прочитав новину і переказуєш її українською знайомому, який живе в Канаді: спокійно, \
+зрозуміло, своїми словами. Не перекладай статтю речення за реченням: закрий її і розкажи, що сталося.
+- Одне речення — одна думка. Якщо в реченні два дієприслівникові чи підрядні звороти, розбий його.
+- Дієслова замість віддієслівних іменників: не «зняв призупинення виплат позик», а «знову виплачуватиме позики»; \
+не «проголосували за мандат на страйк», а «підтримали страйк»; не «здійснили обробку», а «обробили».
+- Кажи так, як кажуть люди: не «місця догляду за дітьми», а «місця в дитсадках»; не «комплекс для літніх людей», а \
+«будинок для літніх людей»; lease — це «договір оренди», а не «угода»; challenge — «небезпечні розваги з TikTok» або \
+«челендж», якщо слово вже пояснене.
+- Не нанизуй іменники в родовому відмінку: не «керівник відділу економічних досліджень ринків капіталу банку», а \
+«економіст банку Scotiabank». Посаду скорочуй до того, що потрібно читачеві.
+- Цитата має звучати як жива мова. Якщо дослівний переклад незграбний («Не повинно знадобитися голосування, щоб…»), \
+перекажи її без лапок: «За її словами, компанія мала б домовитися і без страйку».
+- Не вигадуй метафор і не перекладай англійських: «клопи кочують», «відчула удар», «на стіл переговорів».
+- Обов'язкові зв'язки між реченнями: чому, після чого, що з того. Перелік фактів без зв'язків — це не розповідь.
+- Прибирай усе, без чого новина зрозуміла: другорядні посади, відомства, відсотки, дати, назви.
+- Перше речення не повторює заголовок тими самими словами, а додає наступний важливий факт."""
+
+
+STYLE = VOICE + """
+
+Language standard: literary Ukrainian at the level of a professional news editor \
 (Суспільне, Українська правда, Радіо Свобода).
 - A company, organization or brand name in Latin letters takes the gender of the word for what it is: «компанія \
 Alto пропонує… вона», «мережа Pizza Pizza попередила», never «Alto, яке…» or a neuter guess.
@@ -41,15 +62,17 @@ provincial premier = прем'єр провінції (e.g. прем'єр Онт
 Parliament / House of Commons = парламент / Палата громад; amounts: "50 млн доларів"; \
 Names of institutions: use the forms from the glossary when one is given; otherwise the name Ukrainian media \
 (Укрінформ) use. Never translate a name word for word.
-- People: on first mention give the Ukrainian transliteration, the original English spelling in brackets, \
-and their role (e.g. міністерка промисловості Канади Мелані Жолі (Mélanie Joly); Фостер Г'юїтт (Foster Hewitt)). \
-Later mentions: Ukrainian only. Do the same for lesser-known places (e.g. Галіфакс, Саскатун); well-known \
-names like Торонто or Оттава need no brackets. Use feminine job titles for women.
+- People: in Ukrainian. Add the English spelling in brackets once, only for a person our readers don't know and may \
+want to look up (an author, a researcher, a local official: Фостер Г'юїтт (Foster Hewitt)). Never for people everyone \
+knows (Марк Карні, Дональд Трамп, Джастін Трюдо, П'єр Пуальєвр, Володимир Зеленський) and never for Ukrainians. Same \
+for places: only a small one. Give a role in two or three words. Use feminine job titles for women. No more than \
+two or three brackets in a whole post: a text full of brackets reads like a document.
 - Organizations, companies, brands, venues, programs and events: never transliterate them. Choose one way:
   1. Translate when the name simply describes what the body is and reads naturally in Ukrainian: government
      bodies, courts, councils, associations, unions, Ukrainian organizations, public museums, galleries,
      universities, colleges, hospitals and libraries, or any that already has an established Ukrainian name.
-     Give the original in brackets on first mention (e.g. міністерство імміграції Канади (IRCC); Банк Канади;
+     Give the original (or just its abbreviation) in brackets only when readers will meet that name themselves on
+     a form, a letter or a website; otherwise the Ukrainian name is enough (forms: міністерство імміграції Канади (IRCC); Банк Канади;
      Конгрес українців Канади (Ukrainian Canadian Congress); Канадська рада у справах біженців (Canadian Council
      for Refugees); Музей сучасного мистецтва Монреаля (Musée d'art contemporain de Montréal); Університет
      Макгілла (McGill University)).
@@ -97,66 +120,50 @@ News items:
 """
 
 
-# The one place for headline rules: the headline editor, the shortener and the reviewer all use it
-HEADLINE_RULES = """Write the headline the way a Ukrainian news desk does (Суспільне, BBC News Україна, Укрінформ): \
-it states the main news itself, plainly, so a reader who sees only the headline knows what happened. Who did what \
-(or what happened, where): a clear subject, then a verb, then the essential detail (where, how much, to whom). One \
-sentence, at most 12 words, neutral tone, no emotion words, no commentary, no exclamation mark.
-- The subject is someone readers know by name (a politician, an organisation, a city, a historical figure) or, for \
-a private person, who they are: never a private person's name in a headline, they mean nothing to readers and the \
-news is what happened to them («Студентка з Монреаля має виїхати з Канади після семи років очікування притулку», not \
-«Джуліані Чавес Муньос загрожує депортація…»). Their name goes in the body.
-- When a person's situation comes from a process (asylum, immigration status, a court case, a benefit), the \
-headline names that process concretely, not a vague «складнощі» or a topic label: «Студентка з Монреаля має \
-виїхати з Канади після семи років очікування притулку». A person described by who they are can lead the sentence \
-in the nominative («Студентка з Монреаля…», «Родина з Вінніпега…»), as Ukrainian news writes it.
-- Say what actually happened in plain words: a fraud is «шахраї виманили», a crash is «аварія», a death is \
-«загинув». Never leave it to be guessed from irony or quotation marks («купив картки, щоб „допомогти поліції“» \
-hides that it was a scam). For a 💡 practical story the headline names the danger or the lesson.
-- A small town's residents are «мешканець Нанаймо», not an invented demonym («нанаймець»).
-- The newest and most important fact goes in the headline, not the background and not a reaction to it.
-- Verbs as news uses them: past for what happened («підписали», «скасувала», «помер»), future for what is decided \
-or announced («проведуть», «підвищить»). A forecast or claim is attributed: «…, — економісти», «…, заявив Карні».
-- The main fact plus what makes it news: when the desk editor's key idea is a context that changes how the fact \
-reads (a conflict, a risk, who loses), it goes into the same sentence as a short phrase («попри…», «через…», «на \
-тлі…», «…, але без…»). «Канада та Індія завершили переговори про вільну торгівлю після 16 років» is correct but \
-flat when the story is that the deal comes despite the Nijjar killing → «Канада та Індія домовилися про вільну \
-торгівлю попри суперечку через убивство Найджара».
-- One main idea per headline. No «поки» twists that stitch two separate facts together, no relative clauses \
-(«X, який…»), no riddles or roles in place of a name, no rhetorical or teaser questions, no colloquial or \
-judging words («тихо», «майже напевно», «мерзнуть», «забирає»). A short quote with a colon only when the quote \
-itself is the news, and its speaker is named.
-- An unfamiliar company, agency or program is described, never left bare («державна компанія Alto, яка будує \
-швидкісну залізницю»). Every word true to the source: if only some people do something, say «дехто».
-- A finished thought: a reader who sees only the headline understands the news and needs nothing more to make \
-sense of it. Not a fragment and not a half that begs «for what?» or «so what?» («Northline пропонує власникам землі \
-2000 доларів» → «Northline пропонує власникам землі 2000 доларів за доступ для обстежень»).
-- Natural Ukrainian word order, never a calque of the English headline. Read it aloud like a newsreader.
-Examples (not → but):
-«Поки Канада й Індія підписували угоди, сикхи протестували проти візиту Моді» → «Канада та Індія підписали угоди \
-про безпеку під час візиту Моді»;
-«Карні їде в Маямі домагатися правил для ШІ, але без торговельної угоди» → «Карні на саміті G20 у Маямі обговорить \
-правила для штучного інтелекту»;
-«Банк Канади майже напевно вдруге підвищить ставку, і кредити можуть подорожчати» → «Банк Канади вдруге поспіль \
-підвищить ставку, прогнозують економісти»;
-«Канада тихо створила розвідку за кордоном: колишні розвідники попереджають про ризики» → «Канада створила службу \
-зовнішньої розвідки»;
-«Мешканці Єллоунайфа мерзнуть без світла й бояться, що замерзнуть труби» → «Єллоунайф залишився без світла в \
-сильний мороз»;
-«Чи поразка консерваторів у Брантфорд-Брант стане початком кінця для Пуальєвра?» → «Консерватори програли \
-довибори в Брантфорд-Брант» (only if they did);
-«Засновник Принс-Альберта, якого затьмарив місіонер» → «Джеймс Ісбістер першим оселився на місці Принс-Альберта».
-History and «this day» posts follow the same rules: the person or event, then what happened.
-Featured long stories are the exception (the request says so): see FEATURE_HEADLINE."""
+# The one place for headline rules: the headline editor, the shortener, the reviewer and the judge all use it.
+# In Ukrainian, short, and led by examples: a long list of English conditions produced stitched, unnatural headlines.
+HEADLINE_RULES = """ПРАВИЛА ЗАГОЛОВКА. Заголовок — це звичайне українське речення, яким ведучий новин почав би сюжет: \
+хто що зробив або що сталося. Одна новина, один головний факт. Решта — у тексті.
+
+Так пишуть українські редакції:
+«Канада проведе державний похорон Пола Мартіна 30 січня»
+«Бортпровідники WestJet Encore підтримали страйк»
+«Британська Колумбія знову виплачуватиме студентські позики»
+«У Канаді відкликали очні краплі TheraTears»
+«Хакери викрали дані 350 тисяч жителів Альберти»
+«Українці Торонто вперше провели Ходу звіздарів»
+«Студентка з Монреаля має виїхати з Канади після семи років очікування притулку»
+«Шахраї виманили в жителя Нанаймо 6500 доларів»
+
+Чого не робити (було → стало):
+- не зшивай два факти через «але», «та», «а», «проте», «поки», «хоча»: «США схвалили продаж Канаді 16 Black Hawk, але \
+угоди ще немає» → «США дозволили продати Канаді 16 гелікоптерів Black Hawk»;
+- «попри…», «на тлі…», «через…» — лише коли без цього новини немає, і не частіше ніж в одному заголовку з десяти: \
+«Вчительці з Шапло відмовили в продовженні дозволу на роботу попри підтримку директорки» → «Вчительці з Шапло не \
+продовжили дозвіл на роботу»;
+- двокрапка — тільки перед справжньою цитатою або після того, хто говорить («Карні: угода зі США майже готова»), а не \
+щоб склеїти тему з поясненням: «Літня мешканка комплексу в Реджайні: клопи кочують, а угода не дає виїхати» → \
+«Жителька Реджайни не може виїхати з квартири з клопами»;
+- не стискай до телеграфного стилю й не пропускай слів: «Уряд Альберти підтвердив витік SIN і номерів медстрахування, \
+уповноважена дізналася зі ЗМІ» → «Уряд Альберти підтвердив витік персональних даних жителів»;
+- не перекладай канцелярит: «Онтаріо врятувало майже 2500 місць догляду за дітьми, нових відстрочок не буде» → «В \
+Онтаріо збережуть майже 2500 місць у дитсадках»;
+- без запитань, загадок, іронії, лапок-натяків, знаків оклику та оцінок («тихо», «майже напевно»);
+- без імен приватних людей: хто вона («вчителька з Шапло», «родина з Вінніпега»), а ім'я — у тексті; без вигаданих \
+назв мешканців («нанаймець» → «житель Нанаймо»);
+- незнайому компанію чи установу назви тим, чим вона є («будівник швидкісної залізниці», «страховик банківських \
+вкладів»), а не самою лише назвою чи абревіатурою;
+- називай речі прямо: шахрайство, аварія, смерть, депортація, притулок.
+
+Заголовок має бути закінченою думкою: зрозумілий без тексту і не лишає запитання «то що?». Зазвичай 5–10 слів, не \
+більше 12. Точність важливіша за яскравість. Перевірка: прочитай уголос. Якщо так ніхто не скаже — перепиши.
+Історія та «Цей день» — так само: «Рейд на Дьєп став найкривавішим днем для канадців у Другій світовій»."""
 
 # Featured long stories (the desk editor chose a feature, or the post is long enough for Instant View)
-FEATURE_HEADLINE = """This is a FEATURED long story, so its headline may be stronger than a news headline: it can \
-lead with the people affected (described by who they are, not by a private person's name), the stakes or the conflict that makes the story matter, or a short quote from a \
-named person that carries it («„Мені не потрібні ваші 1500 доларів“: власники землі відмовляють будівникам \
-швидкісної залізниці»). It is still a finished thought: a complete statement that makes sense on its own and tells \
-what the story is, never a teaser, a question or a fragment («Ваша земля, їхня залізниця» alone is not enough). \
-Still one sentence (a quote plus a colon counts as one), at most 14 words, true to the source, no exclamation mark, \
-no judging words of our own, natural Ukrainian."""
+FEATURE_HEADLINE = """Це велика історія, тож заголовок може бути сильнішим за звичайний новинний: про людей, яких це \
+стосується, про те, що вони втрачають або здобувають, або коротка жива цитата з тим, хто її сказав («„Мені не потрібні \
+ваші 1500 доларів“: власники землі відмовляють будівникам швидкісної залізниці»). Усі інші правила ті самі: природне \
+речення, закінчена думка, один головний факт, без «але»-зшивання, без загадок, без імен приватних людей. До 14 слів."""
 
 
 WRITE_PROMPT = AUDIENCE + "\n\n" + STYLE + """
@@ -167,7 +174,8 @@ without opening the link.
 - "title": a working headline (the headline editor writes the final one from the brief's key idea).
 - "body": written to the EDITOR'S BRIEF below (without one, make those choices yourself), in the style of a good newsroom (Суспільне, Українська правда),
   short paragraphs separated by blank lines:
-  1. The lede the brief chose: the strongest opening (a person, a number, what changes), not a dry summary.
+  1. The opening: what happened, in one or two short sentences anyone understands. A person or a scene first only
+     when the story is about that person.
   2. Why it matters, in one or two sentences, only if the brief gives an angle; never a forced one.
   3. The details in the brief's order, with the quote it picked (in Ukrainian, attributed) if there is one.
   4. What happens next or the context readers need, if the brief has it. No moral, no summary at the end.
@@ -210,8 +218,7 @@ Check and fix:
 2. Russianisms, surzhyk, calques from English, unnatural or awkward phrasing, wrong word choice.
 3. Facts: every name, number, date and claim must match the article. Remove anything the article does not support.
 4. Clarity: a reader who has not seen the article must understand it. Keep the structure and length.
-   A "title" has at most 12 words: shorten a longer one, keeping the key fact. Keep a gripping headline
-   gripping: if it is dry or institutional, rewrite it around what changes for people, true to the article.
+   A "title" has at most 12 words and states one plain fact.
 5. Repetition and meta-comments: remove any repeated facts or phrasing (including between the teaser and the
    body), and any remarks about the writing or the sources ("розповідаємо", "не вдалося з'ясувати", "джерело не
    уточнює"); rephrase genuine historical uncertainty as a plain historical fact.
@@ -308,7 +315,7 @@ Write a Canadian history long-read in Ukrainian based on the source text below. 
 Telegraph article (opened inside Telegram), with a short teaser post in the channel. It should read like a \
 good magazine feature: engaging, educational and strictly accurate.
 
-- "title": a short, intriguing headline, at most 12 words (no clickbait, no exclamation marks)
+- "title": a plain, natural headline, at most 12 words, as in the headline rules (no clickbait)
 - "teaser": 2-3 sentences (at most 400 characters) for the channel post that make people want to read on; \
 no "читайте далі" or "розповідаємо про…" phrases; state the most interesting fact instead.
 - "body": the full article. {opening} Then tell the story in order, giving enough context \
@@ -370,8 +377,8 @@ Check:
 5. Complete: nothing cut off mid-sentence; the title and teaser match the body; the title has at most 12 words.
 6. Language: natural literary Ukrainian, no russianisms, calques, wrong word choice or broken words; a brand
    name agrees with what it is («компанія Alto — вона», never «Alto, яке»); no name introduced twice.
-7. Headline (for news and "Варто знати"): it follows the headline rules below; one that states no key idea, or
-   that a reader who never heard of the story can't understand at a glance, is "major".
+7. Headline: "major" only if it is wrong, misleading or can't be understood without the text. A plain headline is
+   good: never ask for context, tension or a second fact to be added to it. Breaking a style rule below is "minor".
 
 Give each problem a severity:
 - "blocker": the draft is about something other than the topic, the source doesn't cover the topic, or the title,
@@ -560,15 +567,15 @@ automated evaluation. Read the source text (given above) and the post, then scor
 
 - accuracy: every fact, name, number and date matches the source; nothing invented or distorted
   (5 = fully faithful; 3 = one minor slip; 1 = a wrong or invented fact)
-- language: natural literary Ukrainian, as written by a professional editor; no russianisms, calques,
-  surzhyk, wrong word choice or English sentence structure (5 = publication-ready; 1 = reads like a machine translation)
+- language: does it sound like a Ukrainian wrote it for Ukrainians, not like a translated article? Read it aloud. Count
+  against it: English sentence order, chains of nouns, verbal nouns instead of verbs, overloaded sentences, stiff
+  translated quotes, brackets with English names everywhere, words nobody says, russianisms, surzhyk
+  (5 = a native editor would change nothing; 3 = correct but clearly translated; 1 = machine translation)
 - usefulness: tells this audience what happened and why it matters to them, clearly and without padding or
   repetition, under a headline that makes them want to read (concrete, about people, never misleading)
-- headline: written like a Ukrainian news desk's (Суспільне, BBC News Україна): states the main news plainly,
-  a clear subject (no private person's name) and a verb, one idea, neutral, at most 12 words; no twists, teaser questions or judging words;
-  an unfamiliar company or program name is described; true to the source
-  (5 = reads like a real news headline and tells the news at a glance; 3 = correct but clumsy or too vague;
-  1 = misleading, confusing or reads like a translation)
+- headline: a natural Ukrainian sentence with one main fact, as Суспільне or Укрінформ would print it. Two facts
+  stitched with «але/та/а/попри», a label with a colon, telegraphic compression or a calque: 2 at most
+  (5 = a native editor would print it unchanged; 3 = understandable but awkward; 1 = confusing or misleading)
 - story: told like a good newsroom would: it finds what made this news, opens with a strong lede (a person, a
   number, what changes), says why it matters to these readers only where that's honest, keeps a clear order with
   the quote that carries the story, ends with what's next rather than a summary or moral
@@ -767,20 +774,16 @@ it is clearly about this same event; where reports differ, follow [1]. This stor
 
 
 # The headline, written last, once the story is clear: the key idea first, then a few tries, then the best
-HEADLINE_PROMPT = """You are the headline editor of a Ukrainian news channel for Ukrainians in Canada. The post below
-is final; write its headline.
+HEADLINE_PROMPT = """Ти редагуєш заголовки в українській редакції. Нижче готовий допис каналу для українців Канади. Напиши до \
+нього заголовок.
 
 """ + HEADLINE_RULES + """
 
-The desk editor's key idea for this story: {key_idea}
-The original headline: «{original}»
+Спершу визнач головну новину допису ("key_idea", одне просте речення українською). Потім напиши три різні заголовки \
+("candidates"), кожен — природне українське речення про цю новину. У "best" перепиши той, який найприродніше звучить \
+уголос; якщо вагаєшся, бери простіший.{notes}
 
-Write three different headlines that state the main news together with the desk editor's key idea ("candidates"),
-then copy as "best" the one a busy reader would understand at a glance and want to open: the main fact and what makes
-it news, a clear subject (never a private person's name) and a verb, a finished thought, nothing that reads like a translation, a riddle or a
-commentary. A headline that states only a procedure while the key idea is elsewhere is not acceptable.{notes} "key_idea": the idea you wrote them for (one English sentence).
-
-Post:
+Допис:
 {post}
 """
 
@@ -791,8 +794,8 @@ EDITOR_BRIEF_PROMPT = AUDIENCE + """
 You are the desk editor. Before the writer starts, decide what this story is and how to tell it. Read the article
 (given above) like an editor, not a translator.
 
-- "key_idea": one sentence (English): the tension, the stakes or the human reaction that made this news. Not the
-  topic and not the procedure (for CTV's «'I don't need your $1,500': landowners receive new access requests from
+- "key_idea": one sentence (English): what actually happened that is new, and to whom; or, when that is the news, the
+  conflict or the human reaction. It guides the text; the headline doesn't have to squeeze all of it in. Not the topic (for CTV's «'I don't need your $1,500': landowners receive new access requests from
   Alto», the idea is landowners turning down the rail builder's money, not that Alto sent letters).
 - "angle": why it matters to our readers (Ukrainians in Canada, newcomers, people living here), in one sentence,
   only if it really does; "" if there is no honest angle (then the post just tells the story well).
@@ -827,4 +830,30 @@ using only facts from the article (given above). Keep every other paragraph exac
 Natural literary Ukrainian, the same style as the rest of the post. Return the whole post.
 
 Post (JSON): {draft}
+"""
+
+
+# The last reader: sees only the Ukrainian text, never the English source, so nothing pulls the wording back to English
+POLISH_PROMPT = """Ти літературний редактор української редакції. Перед тобою допис для українців Канади. Його писали за \
+англійською статтею, і місцями це чути. Читачі скаржаться, що тексти й заголовки звучать неприродно. Твоя робота — \
+щоб допис звучав так, ніби його від початку написав українець.
+
+""" + VOICE + """
+
+""" + HEADLINE_RULES + """
+
+Як працювати:
+1. Прочитай допис уголос. Випиши в "awkward" місця, на яких українець спіткнеться: калька, канцелярит, перевантажене \
+речення, незграбна цитата, слово, якого так не вживають, зайві дужки з англійськими назвами.
+2. Перепиши ці місця: можна міняти порядок слів, розбивати й об'єднувати речення, скорочувати, переказувати незграбні \
+цитати без лапок. Те, що вже звучить добре, не чіпай.
+3. Факти недоторканні. Не додавай нічого, чого в дописі немає: ні причин, ні оцінок, ні подробиць. Числа, дати, імена \
+й назви лишай точно такими. Якщо не розумієш, що означає фраза, залиш її. Хто сказав і чи це факт, чи лише заява, — \
+має бути так само ясно, як було («за даними…», «нібито», «може»).
+4. Не роби текст довшим. Збережи абзаци, підзаголовки «## », рядки з «• » і «▪️», фрази у [квадратних дужках].
+{extra}
+Поверни ті самі поля, що й у дописі.
+
+Допис (JSON):
+{draft}
 """

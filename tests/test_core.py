@@ -226,6 +226,7 @@ class Research(unittest.TestCase):
                 mock.patch.object(research, "fetch_article", lambda u, limit=0: read.append(u) or "текст " * 200), \
                 mock.patch.object(research, "write_long", lambda *a, **k: dict(post)), \
                 mock.patch.object(research, "review_post", lambda p, keys, src, topic, note="": (p, [])), \
+                mock.patch.object(research, "polish", lambda p, keys, src="": p), \
                 mock.patch.object(research, "telegraph", lambda *a, **k: {"url": "https://telegra.ph/x", "path": "x"}), \
                 mock.patch.object(research, "commons_image", lambda q: ""), \
                 mock.patch.object(research, "send_draft", send), \
@@ -297,7 +298,7 @@ class Reviewer(unittest.TestCase):
         claims = iter(claims or [])
         calls = []
 
-        def fake(prompt, source=None, schema=None, fast=False):
+        def fake(prompt, source=None, schema=None, fast=False, model=""):
             calls.append(schema)
             if schema is ai.SCHEMA_REVIEW:
                 return json.dumps(next(verdicts))
@@ -574,7 +575,7 @@ def test_the_writer_works_from_the_editors_brief():
              "next": "", "leave_out": "route history", "length": "short"}
     prompts = []
 
-    def fake(prompt, source=None, schema=None, fast=False):
+    def fake(prompt, source=None, schema=None, fast=False, model=""):
         prompts.append(prompt)
         if schema is news.SCHEMA_BRIEF:
             return _json.dumps(brief)

@@ -163,8 +163,8 @@ def merge_state(base, ours, theirs):
     for day, kinds in ours.get("published_log", {}).items():
         for kind, n in kinds.items():
             log.setdefault(day, {})[kind] = max(log.get(day, {}).get(kind, 0), n)
-    if len(ours.get("editorial_notes", [])) >= len(out.get("editorial_notes", [])):
-        out["editorial_notes"] = ours.get("editorial_notes", [])
+    if ours.get("editorial_notes") != base.get("editorial_notes"):  # only if this run changed them: a run that
+        out["editorial_notes"] = ours.get("editorial_notes", [])     # started earlier must not bring old notes back
     handled = {"seen", "pending", "reel_photos", "history_done", "tg_offset", "digest_regions", "ref_index",
                "schedule_done", "ref_news", "thisday_last", "learn", "tg_comments", "tg_reactions",
                "lessons_pending", "tg_comment_count", "published_log", "editorial_notes", "telegraph_token"}
