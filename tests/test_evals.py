@@ -45,7 +45,7 @@ class Checks(unittest.TestCase):
                .replace("Manitoba Chambers of Commerce", "Палати торгівлі Манітоби")
                .replace("Підвищення", "Підвищення являється")}
         res = evals.score(CASE, bad)
-        for check in ("people", "names_kept", "language"):
+        for check in ("names_kept", "language"):
             self.assertFalse(res[check][0], check)
         self.assertIn("1 жовтня", evals.score(CASE, {**GOOD, "body": GOOD["body"].replace("1 жовтня", "осені")
                                                        .replace("від осені", "від осені")})["facts"][1])

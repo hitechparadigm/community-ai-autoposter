@@ -11,9 +11,9 @@ def model(monkeypatch):
     monkeypatch.setattr(ai.config, "LANGUAGE_MODEL", "m", raising=False)
 
 
-def answer(monkeypatch, new, claims=lambda p, k, a: ([], 5)):
+def answer(monkeypatch, new, changed=()):
     monkeypatch.setattr(ai, "ask_claude", lambda *a, **k: json.dumps({"awkward": ["x"], **new}, ensure_ascii=False))
-    monkeypatch.setattr(ai, "unsupported_claims", claims)
+    monkeypatch.setattr(ai, "_changed_facts", lambda old, new_: changed)
 
 
 OLD = {"title": "США схвалили продаж 16 Black Hawk, але угоди ще немає",
@@ -24,7 +24,7 @@ def test_better_wording_is_kept(monkeypatch):
     new = {"title": "США дозволили продати Канаді 16 гелікоптерів Black Hawk",
            "body": "США дозволили продати Канаді 16 гелікоптерів Black Hawk. Коштуватимуть вони близько 1,8 млрд доларів."}
     answer(monkeypatch, new)
-    assert ai.polish(OLD, ("title", "body"), "src") == new
+    assert ai.polish(OLD, ("title", "body")) == new
 
 
 @pytest.mark.parametrize("body", [
@@ -33,18 +33,19 @@ def test_better_wording_is_kept(monkeypatch):
 ])
 def test_changed_facts_are_refused(monkeypatch, body):
     answer(monkeypatch, {"title": OLD["title"], "body": body})
-    assert ai.polish(OLD, ("title", "body"), "src") == OLD
+    assert ai.polish(OLD, ("title", "body")) == OLD
 
 
-def test_unsupported_claim_is_refused_and_errors_cost_nothing(monkeypatch):
+def test_a_changed_meaning_is_refused_and_errors_cost_nothing(monkeypatch):
     new = {"title": "Канада купує гелікоптери Black Hawk", "body": OLD["body"].replace("схвалили", "підтримали")}
-    answer(monkeypatch, new, lambda p, k, a: (["угоду підписано"], 5) if p["title"] == new["title"] else ([], 5))
-    assert ai.polish(OLD, ("title", "body"), "src") == OLD
+    for changed in (["угоду підписано"], None):   # a changed fact, or no answer: the checked text stays
+        answer(monkeypatch, new, changed)
+        assert ai.polish(OLD, ("title", "body")) == OLD
 
     def boom(*a, **k):
         raise RuntimeError("overloaded")
     monkeypatch.setattr(ai, "ask_claude", boom)
-    assert ai.polish(OLD, ("title", "body"), "src") == OLD
+    assert ai.polish(OLD, ("title", "body")) == OLD
 
 
 def test_numbers_written_differently_are_the_same():

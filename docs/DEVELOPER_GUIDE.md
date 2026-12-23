@@ -84,7 +84,7 @@ Every function has a short docstring saying what it does; start from the main fu
    story, the bot acts on it: `LEDE_FIX` rewrites the first paragraph, the headline editor writes a new headline
    with the note, and the post is reviewed again. Majors still left are shown as a ⚠️ note; minors never.
    Last, the **language pass** (`ai.polish`): `LANGUAGE_MODEL` reads only the Ukrainian and rewrites what sounds
-   translated (`VOICE` + `HEADLINE_RULES` in `POLISH_PROMPT`). `polish_ok` and the quote check refuse changed facts;
+   translated (`VOICE` + `HEADLINE_RULES` in `POLISH_PROMPT`). `polish_ok` and `_changed_facts` refuse changed facts;
    the log shows what it found ("Language pass found: …"), and the trace keeps `polish`. A
    surviving blocker raises `ai.Blocked`: the draft isn't sent, a `held` event is logged and the owner is told.
    Card photos are Commons only; `cards.make_card` looks up the author and licence (`sources.commons_credit`) for

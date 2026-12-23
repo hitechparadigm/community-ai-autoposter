@@ -10,7 +10,7 @@ import time
 import urllib.error
 
 from community import config
-from community.prompts import AUDIENCE, CLAIMS_PROMPT, SYSTEM, FIX_PROMPT, POLISH_PROMPT, REVIEW_PROMPT, STYLE
+from community.prompts import AUDIENCE, CLAIMS_PROMPT, SYSTEM, FIX_PROMPT, POLISH_PROMPT, REVIEW_PROMPT, SAME_FACTS_PROMPT, STYLE
 
 from .core import ANTHROPIC_KEY, HERE, STATE_FILE, HTTPStatusError, http
 
@@ -397,10 +397,26 @@ def polish_ok(old, new):
     return ""
 
 
-def polish(post, keys, article="", extra=""):
+SCHEMA_CHANGES = {"type": "object", "properties": {"changes": {"type": "array", "items": {"type": "string"}}},
+                  "required": ["changes"]}
+
+
+def _changed_facts(old, new):
+    """What the rewritten text says differently from the checked one (a list; None if the check can't run)."""
+    try:
+        r = _json(ask_claude(SAME_FACTS_PROMPT.format(old=json.dumps(old, ensure_ascii=False),
+                                                      new=json.dumps(new, ensure_ascii=False)),
+                             schema=SCHEMA_CHANGES), "{", "}")
+    except Exception as e:
+        print(f"Language pass: comparison failed: {str(e)[:150]}")
+        return None
+    return [str(c) for c in r["changes"]] if isinstance(r, dict) and isinstance(r.get("changes"), list) else None
+
+
+def polish(post, keys, extra=""):
     """The last pass: a literary editor reads only the Ukrainian text, without the English source, and rewrites what
-    sounds translated. Kept only if the facts survive: polish_ok in code, then the quote check against the source.
-    On any doubt the reviewed text stays."""
+    sounds translated. Kept only if the facts survive: polish_ok in code, then a comparison with the checked text
+    (_changed_facts). On any doubt the reviewed text stays."""
     model = getattr(config, "LANGUAGE_MODEL", "")
     draft = {k: post[k] for k in keys if post.get(k)}
     if not model or not draft:
@@ -422,12 +438,12 @@ def polish(post, keys, article="", extra=""):
     print("Language pass found:", " | ".join(map(str, awkward))[:900] or "nothing")
     why = "" if edit_ok(draft, new, min_ratio=0.5) else "cut short or broken"
     why = why or polish_ok(draft, new)
-    if not why and article:
-        bad, _ = unsupported_claims(new, tuple(draft), article)
-        if bad:  # was it there before? only new problems are the language pass's fault
-            was, _ = unsupported_claims(draft, tuple(draft), article)
-            if len(bad) > len(was):
-                why = "facts not in the source: " + "; ".join(bad)[:200]
+    if not why:  # the draft was already checked against its source: now only "does it still say the same?"
+        changed = _changed_facts(draft, new)
+        if changed is None:
+            why = "the comparison couldn't run"
+        elif changed:
+            why = "facts changed: " + "; ".join(changed)[:300]
     if why:
         print(f"Language pass refused ({why}); keeping the reviewed text")
         TRACE["polish"] = "refused"

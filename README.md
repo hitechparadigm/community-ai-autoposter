@@ -72,8 +72,8 @@ mention Canada (`REGIONS_NEED_CANADA`), and the story picker is told the same.
   article in view, and the text drifts towards it. So a finished post (news, history, topic articles, digest lines)
   goes to a literary editor (`ai.polish`, `POLISH_PROMPT`, the stronger `LANGUAGE_MODEL`) that sees only the
   Ukrainian text, lists what sounds translated and rewrites it. Headlines are also written from the Ukrainian post
-  alone. Facts are protected: code refuses a version with a new number or name (`ai.polish_ok`), the quote check
-  runs again, and on any doubt the reviewed text stays. About 15 cents more per post. `LANGUAGE_MODEL = ""` turns
+  alone. Facts are protected: code refuses a version with a new number or name (`ai.polish_ok`), a second
+  call compares it with the checked text (`_changed_facts`), and on any doubt the reviewed text stays. About 15 cents more per post. `LANGUAGE_MODEL = ""` turns
   it off; Actions → Compare writing shows real articles with and without it.
 - **Facts checked by code, not only by a model.** A model reviewing a model shares its blind spots, so each fact
   about the story must come with the source sentence that says it, and plain code checks that the sentence really

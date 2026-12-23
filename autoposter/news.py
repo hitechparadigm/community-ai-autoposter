@@ -208,7 +208,7 @@ def write_news(it, article, mode="news", idea=""):
         if short and len(short.split()) <= limit:
             post["title"] = short
     if article:  # last: the Ukrainian read on its own
-        post = polish(post, ("body",) if forced else ("title", "body"), article, FEATURE_HEADLINE if feature else "")
+        post = polish(post, ("body",) if forced else ("title", "body"), FEATURE_HEADLINE if feature else "")
     if advice:  # general advice, not from the article: checked separately for accuracy and invented details
         checked = _json(ask_claude(TIPS_CHECK.format(story=post["body"], tips=advice), source=src_text,
                                    schema=SCHEMA_TIPS), "{", "}") or {}  # with the article: its own specifics stay

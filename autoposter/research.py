@@ -186,7 +186,7 @@ def research_topic(s, topic, feedback=""):
         post, problems = review_post(post, keys, source, topic[:300], note=RESEARCH_REVIEW_NOTE)
     except Blocked as e:  # the approver who asked hears why
         raise NotCovered(str(e)) from None
-    post = polish(post, keys, source)  # last: the Ukrainian read on its own, without the sources
+    post = polish(post, keys)  # last: the Ukrainian read on its own, without the sources
     header = config.LABELS["research_header"]
     image = commons_image(query) if query else ""
     names = list(dict.fromkeys(name for name, _, _ in sources))

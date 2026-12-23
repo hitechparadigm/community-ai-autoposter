@@ -860,3 +860,21 @@ POLISH_PROMPT = """Ти літературний редактор українс
 Допис (JSON):
 {draft}
 """
+
+
+# After the language pass: the reviewed text against the rewritten one (both Ukrainian), facts only
+SAME_FACTS_PROMPT = """Text A was fact-checked. Text B is the same post with better wording. Compare them and list only
+real changes of meaning in B: a fact, cause, number, name, date or detail that A doesn't have; a claim that became
+certain, stronger or lost who said it; a statement that now says something else; or a fact readers need (an amount, a
+deadline, a requirement, a warning, what to do) that disappeared.
+
+Not changes: other words for the same thing, a quote retold without quotation marks but still attributed, a split or
+merged sentence, a shortened job title, a dropped English name in brackets, a well-known abbreviation spelled out, a
+minor detail left out. If the meaning is the same, return an empty list.
+
+A:
+{old}
+
+B:
+{new}
+"""

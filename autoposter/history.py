@@ -61,7 +61,7 @@ def _write_history(topic, source, article, opening, header, source_name, url, s,
     better = headline({"title": post["title"], "body": post["teaser"] + "\n\n" + post["body"]}, topic, article)
     if better:
         post["title"] = better
-    post = polish(post, keys, article)  # last: the Ukrainian read on its own, without the source
+    post = polish(post, keys)  # last: the Ukrainian read on its own, without the source
     credit = source_name
     if not image:  # the source has no usable photo: look for a freely licensed one
         image = commons_image(query)
@@ -270,7 +270,7 @@ def cmd_rewrite(path, source):
         sys.exit(f"Not rewritten, the check found a blocker: {e}")
     if problems:
         print("Still flagged by the reviewer:", "; ".join(problems))
-    post = polish(post, keys, article)
+    post = polish(post, keys)
     credit = source_name
     if not image:
         image, credit = commons_image(query) or commons_image(topic), "Wikimedia Commons"

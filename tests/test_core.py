@@ -226,7 +226,7 @@ class Research(unittest.TestCase):
                 mock.patch.object(research, "fetch_article", lambda u, limit=0: read.append(u) or "текст " * 200), \
                 mock.patch.object(research, "write_long", lambda *a, **k: dict(post)), \
                 mock.patch.object(research, "review_post", lambda p, keys, src, topic, note="": (p, [])), \
-                mock.patch.object(research, "polish", lambda p, keys, src="": p), \
+                mock.patch.object(research, "polish", lambda p, keys: p), \
                 mock.patch.object(research, "telegraph", lambda *a, **k: {"url": "https://telegra.ph/x", "path": "x"}), \
                 mock.patch.object(research, "commons_image", lambda q: ""), \
                 mock.patch.object(research, "send_draft", send), \
@@ -586,7 +586,7 @@ def test_the_writer_works_from_the_editors_brief():
     it = {"url": "u", "title": "T", "summary": "", "source": "S", "region": "Ontario"}
     with mock.patch.object(news, "ask_claude", fake), \
             mock.patch.object(news, "review_post", lambda p, k, a, t, note="": (p, [])), \
-            mock.patch.object(news, "polish", lambda p, k, a="", e="": p):
+            mock.patch.object(news, "polish", lambda p, k, e="": p):
         post = news.write_news(it, "article text " * 100)
         assert post["title"] == "Фермерка відмовилась"
         assert any("EDITOR'S BRIEF" in p and "Ruth refuses $2,000" in p for p in prompts)  # the writer saw the brief
