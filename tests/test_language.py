@@ -55,3 +55,15 @@ def test_an_older_run_does_not_bring_old_notes_back():
     base = {"editorial_notes": ["old"]}
     assert core.merge_state(base, {"editorial_notes": ["old"]}, {"editorial_notes": ["new"]})["editorial_notes"] == ["new"]
     assert core.merge_state(base, {"editorial_notes": ["mine"]}, {"editorial_notes": ["old"]})["editorial_notes"] == ["mine"]
+
+
+def test_digest_lines_keep_their_links(monkeypatch):
+    from autoposter import news
+    digest = {"national": [{"id": 1, "text": "Партія [обрала лідера].", "short": "Партія обрала лідера."}],
+              "regions": [{"region": "Манітоба", "items": [{"id": 2, "text": "Місто [зняло обмеження]."}]}],
+              "community": [], "today": []}
+    monkeypatch.setattr(news, "polish", lambda flat, keys, extra="": {
+        "text0": "У партії [новий лідер].", "short0": "У партії новий лідер.", "text1": "Обмежень більше немає."})
+    out = news._polish_digest(digest)
+    assert out["national"][0]["text"] == "У партії [новий лідер]."
+    assert out["regions"][0]["items"][0]["text"] == "Місто [зняло обмеження]."   # the new line lost its link phrase

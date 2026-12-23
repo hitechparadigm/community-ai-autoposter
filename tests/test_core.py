@@ -585,7 +585,8 @@ def test_the_writer_works_from_the_editors_brief():
                             "emoji": "🚄", "image_query": "", "region": "Ontario"})
     it = {"url": "u", "title": "T", "summary": "", "source": "S", "region": "Ontario"}
     with mock.patch.object(news, "ask_claude", fake), \
-            mock.patch.object(news, "review_post", lambda p, k, a, t, note="": (p, [])):
+            mock.patch.object(news, "review_post", lambda p, k, a, t, note="": (p, [])), \
+            mock.patch.object(news, "polish", lambda p, k, a="", e="": p):
         post = news.write_news(it, "article text " * 100)
         assert post["title"] == "Фермерка відмовилась"
         assert any("EDITOR'S BRIEF" in p and "Ruth refuses $2,000" in p for p in prompts)  # the writer saw the brief

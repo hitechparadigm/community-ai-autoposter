@@ -68,9 +68,9 @@ Every function has a short docstring saying what it does; start from the main fu
    and hashtags to the brief (`WRITE_PROMPT`). The article is sent once as a cached block and reused by the next
    steps. Switch the brief off with `EDITOR_BRIEF = False` (or `NO_BRIEF=1` to compare).
 5. **Copy-edit** (`EDIT_PROMPT`), then `ai.edit_ok` rejects a version that came back cut short or garbled. Then the
-   **headline** (`news.headline`, `HEADLINE_PROMPT`): three headlines stating the main fact plus the brief's key
-   idea, the plainest kept. All headline rules live in `HEADLINE_RULES` (used by the headline editor, the shortener,
-   the reviewer and the judge): Ukrainian news-desk style, a finished thought, one main idea, a clear subject but
+   **headline** (`news.headline`, `HEADLINE_PROMPT`): three headlines from the finished Ukrainian post alone
+   (no English source), the most natural kept. All headline rules live in `HEADLINE_RULES` (used by the headline editor, the shortener,
+   the reviewer and the judge): in Ukrainian, led by examples; a natural sentence, one main fact, a clear subject but
    never a private person's name (who they are instead), a process named concretely (asylum, status, a court
    case). A featured long story (brief format "feature", or a body over `LONG_POST_CHARS`) adds `FEATURE_HEADLINE`
    (may lead with the people, the stakes or a quote; 14 words). History and "this day" posts use the same
@@ -82,7 +82,10 @@ Every function has a short docstring saying what it does; start from the main fu
    blocker). Then the fixer (`FIX_PROMPT`) and another round, up to `REVIEW_FIX_ROUNDS`; it stops early when only
    minors remain or a blocker survives a rewrite. If a remaining major says the headline or opening misses the
    story, the bot acts on it: `LEDE_FIX` rewrites the first paragraph, the headline editor writes a new headline
-   with the note, and the post is reviewed again. Majors still left are shown as a ⚠️ note; minors never. A
+   with the note, and the post is reviewed again. Majors still left are shown as a ⚠️ note; minors never.
+   Last, the **language pass** (`ai.polish`): `LANGUAGE_MODEL` reads only the Ukrainian and rewrites what sounds
+   translated (`VOICE` + `HEADLINE_RULES` in `POLISH_PROMPT`). `polish_ok` and the quote check refuse changed facts;
+   the log shows what it found ("Language pass found: …"), and the trace keeps `polish`. A
    surviving blocker raises `ai.Blocked`: the draft isn't sent, a `held` event is logged and the owner is told.
    Card photos are Commons only; `cards.make_card` looks up the author and licence (`sources.commons_credit`) for
    the card, and `channels.fb_comment` adds the photo's licence page to the first Facebook comment.

@@ -62,12 +62,19 @@ mention Canada (`REGIONS_NEED_CANADA`), and the story picker is told the same.
   none), the lede, the order, the quote that carries it, what's next, and whether it deserves a short or a full
   post. The writer writes to the brief, a headline editor writes three headlines from its key idea and keeps the
   best, and the reviewer checks the headline and opening tell that story. Headline rules live in one place
-  (`HEADLINE_RULES`): news-desk style (the main fact plus what makes it news, a clear subject and a verb, one idea, a finished thought;
+  (`HEADLINE_RULES`): written in Ukrainian and led by examples: one natural sentence, one main fact, a finished thought (no «X, але Y», no label with a colon;
   never a private person's name, a process such as asylum named concretely). When the reviewer says the headline or
   opening misses the story, the bot rewrites them with its note and reviews again.
   Featured long stories (a feature, or long enough for Instant View) get a stronger headline (`FEATURE_HEADLINE`):
   it may lead with the people, the stakes or a quote, and is still a complete statement. Measured on the evaluation set (same code, with and without the brief): headline 3.08 → 3.25,
   story 3.25 → 3.42, usefulness 3.58 → 3.67, language 4.00 → 4.08 (judge, out of 5), about 3 cents more per post.
+- **Natural Ukrainian: a last reader who never sees the English.** Every earlier step works with the English
+  article in view, and the text drifts towards it. So a finished post (news, history, topic articles, digest lines)
+  goes to a literary editor (`ai.polish`, `POLISH_PROMPT`, the stronger `LANGUAGE_MODEL`) that sees only the
+  Ukrainian text, lists what sounds translated and rewrites it. Headlines are also written from the Ukrainian post
+  alone. Facts are protected: code refuses a version with a new number or name (`ai.polish_ok`), the quote check
+  runs again, and on any doubt the reviewed text stays. About 15 cents more per post. `LANGUAGE_MODEL = ""` turns
+  it off; Actions → Compare writing shows real articles with and without it.
 - **Facts checked by code, not only by a model.** A model reviewing a model shares its blind spots, so each fact
   about the story must come with the source sentence that says it, and plain code checks that the sentence really
   is in the source. Unbacked facts go back to the fixer; when most of them are unbacked, the post isn't telling
