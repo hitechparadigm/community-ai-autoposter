@@ -273,7 +273,8 @@ CARD = {
     # Wikipedia article titles whose lead photo is on Wikimedia Commons, by card kind (one picked per post).
     "fallback_photos": {
         "news": ["Parliament Hill", "Centre Block", "Library of Parliament", "Peace Tower"],
-        "community": ["St. Vladimir and Olga Cathedral", "Ukrainian Cultural Heritage Village", "Pier 21"],
+        "community": [],  # nothing fits: the plain blue-and-yellow card, not an unrelated place (Pier 21 once
+                          # illustrated a story about Ukraine's awards)
         "history": ["Library and Archives Canada", "Canadian Museum of History", "Pier 21", "Library of Parliament"],
         "thisday": ["Library and Archives Canada", "Canadian Museum of History", "Library of Parliament"],
         "research": ["Pier 21", "Parliament Hill", "Library of Parliament", "Centre Block"],

@@ -68,3 +68,17 @@ def test_digest_lines_keep_their_links(monkeypatch):
     out = news._polish_digest(digest)
     assert out["national"][0]["text"] == "У партії [новий лідер]."
     assert out["regions"][0]["items"][0]["text"] == "Місто [зняло обмеження]."   # the new line lost its link phrase
+
+
+def test_a_refused_rewrite_gets_a_second_try_with_the_reason(monkeypatch):
+    good = {"title": "США дозволили продати Канаді 16 гелікоптерів Black Hawk", "body": OLD["body"]}
+    bad = {"title": "Канада купила 16 гелікоптерів Black Hawk", "body": OLD["body"]}
+    prompts, answers = [], iter([bad, good])
+
+    def fake(prompt, **k):
+        prompts.append(prompt)
+        return json.dumps(next(answers), ensure_ascii=False)
+    monkeypatch.setattr(ai, "ask_claude", fake)
+    monkeypatch.setattr(ai, "_changed_facts", lambda o, n: ["купівля ще не відбулася"] if n == bad else [])
+    assert ai.polish(OLD, ("title", "body")) == good
+    assert "купівля ще не відбулася" in prompts[1]

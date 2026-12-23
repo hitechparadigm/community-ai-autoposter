@@ -416,11 +416,30 @@ def _changed_facts(old, new):
 def polish(post, keys, extra=""):
     """The last pass: a literary editor reads only the Ukrainian text, without the English source, and rewrites what
     sounds translated. Kept only if the facts survive: polish_ok in code, then a comparison with the checked text
-    (_changed_facts). On any doubt the reviewed text stays."""
+    (_changed_facts). A refused version gets one more try with the reasons; after that the reviewed text stays."""
     model = getattr(config, "LANGUAGE_MODEL", "")
     draft = {k: post[k] for k in keys if post.get(k)}
     if not model or not draft:
         return post
+    why = ""
+    for attempt in range(2):
+        more = extra + (f"\nПопередню спробу відхилено, бо змінився зміст: {why}\nЦього разу збережи ці факти точно, а "
+                        "решту однаково зроби природною." if why else "")
+        new, why, awkward = _polish_once(draft, more, model)
+        if new:
+            TRACE["polish"] = awkward
+            if draft.get("title") != new.get("title"):
+                print(f"Language pass headline: {draft.get('title')} -> {new.get('title')}")
+            return {**post, **new}
+        if not why:  # the call itself failed: the reviewed text is good enough
+            return post
+        print(f"Language pass refused ({why}); " + ("trying again" if attempt == 0 else "keeping the reviewed text"))
+    TRACE["polish"] = "refused"
+    return post
+
+
+def _polish_once(draft, extra, model):
+    """One try of the language pass: (new fields or None, why it was refused or "", number of places it fixed)."""
     schema = schema_post(tuple(draft))
     schema = {**schema, "properties": {"awkward": {"type": "array", "items": {"type": "string"}}, **schema["properties"]}}
     try:
@@ -428,11 +447,11 @@ def polish(post, keys, extra=""):
                                               extra=f"\n{extra}\n" if extra else ""), schema=schema, model=model)
     except Exception as e:  # the pass improves a finished post; it must never cost us the post
         print(f"Language pass failed: {str(e)[:150]}")
-        return post
+        return None, "", 0
     new = parse_post(raw, tuple(draft))
     if not new or not all(isinstance(new.get(k), str) and new[k].strip() for k in draft):
         print("Language pass: unusable answer; keeping the reviewed text")
-        return post
+        return None, "", 0
     new = {k: new[k].strip() for k in draft}
     awkward = (_json(raw, "{", "}") or {}).get("awkward") or []
     print("Language pass found:", " | ".join(map(str, awkward))[:900] or "nothing")
@@ -443,15 +462,8 @@ def polish(post, keys, extra=""):
         if changed is None:
             why = "the comparison couldn't run"
         elif changed:
-            why = "facts changed: " + "; ".join(changed)[:300]
-    if why:
-        print(f"Language pass refused ({why}); keeping the reviewed text")
-        TRACE["polish"] = "refused"
-        return post
-    TRACE["polish"] = len(awkward)
-    if draft.get("title") != new.get("title"):
-        print(f"Language pass headline: {draft.get('title')} -> {new.get('title')}")
-    return {**post, **new}
+            why = "; ".join(changed)[:600]
+    return (None, why, 0) if why else (new, "", len(awkward))
 
 
 def review_post(post, keys, article, topic, note=""):
