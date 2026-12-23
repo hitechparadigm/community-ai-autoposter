@@ -1,13 +1,13 @@
 # Evaluation results
 
-2026-12-23 · model `claude-sonnet-5-5` · prompts `0dc9771e` · 5/5 posts written · 0/0 bad sources held back · **1/5 passed every check** · 60 Claude calls · $0.96 ($0.193 per post)
+2026-12-23 · model `claude-sonnet-5-5` · prompts `c3dcfdfb` · 5/5 posts written · 0/0 bad sources held back · **0/5 passed every check** · 57 Claude calls · $0.93 ($0.187 per post)
 
 | Check | Pass rate |
 | --- | --- |
 | facts | 80% |
-| glossary | 80% |
+| glossary | 100% |
 | people | 100% |
-| names_kept | 80% |
+| names_kept | 100% |
 | language | 100% |
 | form | 100% |
 | reviewer | 80% |
@@ -15,110 +15,129 @@
 
 | Judge (1-5) | Average |
 | --- | --- |
-| accuracy | 4.20 |
+| accuracy | 3.80 |
 | language | 4.00 |
-| usefulness | 3.60 |
-| headline | 3.80 |
-| story | 3.40 |
+| usefulness | 3.20 |
+| headline | 3.60 |
+| story | 3.00 |
 
 ## Cases
 
 | Case | facts | glossary | people | names_kept | language | form | reviewer | grounded | Judge (acc/lang/use) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| min-wage-mb | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | 5/4/4 |
-| rcmp-deepfake | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | 3/4/4 |
+| rcmp-deepfake | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | 3/4/4 |
 | statcan-population | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 4/4/3 |
 | akwesasne-policing | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 4/4/3 |
-| whole-story | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 5/4/4 |
+| quebec-museum | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 4/4/3 |
+| whole-story | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 4/4/3 |
 
 ## Details
 
-### min-wage-mb
-
-**Мінімальна зарплата в Манітобі зросте до 16,50 долара на годину**
-
-З 1 жовтня найменша ставка в провінції збільшиться на 65 центів. Про це уряд Манітоби оголосив у вівторок.
-
-Мінімальна зарплата в провінції залежить від місцевої інфляції. Так вимагає закон, ухвалений у 2023 році.
-
-За словами міністра праці Деніела Моро, мінімальну зарплату отримують близько 40 тисяч працівників, здебільшого в магазинах і закладах харчування. На пресконференції у Вінніпезі він сказав, що родинам і досі непросто через ціни на продукти та оренду. Тому ставку підвищують, щоб зарплати встигали за цінами.
-
-У Торгово-промисловій палаті Манітоби зазначили, що нові витрати ляжуть на малий бізнес. Палата попросила владу в наступні роки попереджати роботодавців завчасно. За її словами, багато підприємців, які до неї входять, і так платять більше за мінімум, щоб залучити працівників.
-
-Мінімальна зарплата в Манітобі й надалі буде нижчою, ніж у Британській Колумбії, але вищою, ніж у Саскачевані.
-
-Роботодавці мають платити за новою ставкою за всі відпрацьовані години. Це стосується і студентів, і тих, хто працює неповний робочий день.
-
-Failed checks: names_kept: translated: Manitoba Chambers of Commerce
-
-Judge: Facts match the source. Minor language issues: "залежить від місцевої інфляції" is a bit loose and bureaucratic (the source says the increase is tied to inflation); "платять більше за мінімум" is slightly awkward; "Про це уряд… оголосив" is a bit stiff. The minister's quote is paraphrased and not used as a vivid quote. The headline is clear but has no date (1 жовтня) or people angle. The lede restates the headline, and the post doesn't say who gains (about 40,000 workers) up front. The ending is a practical rule about employers, not what's next, and the "from October 1" point is not repeated there.
-
 ### rcmp-deepfake
 
-**Любовні шахраї виманили в жителів Метро Ванкувера 2,3 млн доларів**
+**Любовні шахраї виманили в жителів Метро-Ванкувера 2,3 мільйона доларів**
 
-Вісімдесят п'ять жителів Метро Ванкувера цього року втратили через любовні шахрайства 2,3 млн доларів. Про це попередила поліція RCMP.
+Канадська королівська кінна поліція (RCMP) попереджає мешканців Метро-Ванкувера про любовних шахраїв. Вони видають себе за реальних людей за допомогою відео, яке створює штучний інтелект.
 
-Здебільшого шахрай знайомиться з жертвою в застосунку для знайомств або в соцмережах. Потім вони влаштовують короткі відеодзвінки, у яких за допомогою штучного інтелекту підмінюють обличчя і голос. Підроблені обличчя й голос виглядають переконливо, тож людина вірить, що спілкується з реальною особою.
+Цього року про втрату грошей повідомили 85 людей у регіоні. Разом вони віддали шахраям 2,3 млн доларів.
 
-«Дзвінки виглядають справжніми, і саме через це такі шахрайства так добре працюють», — сказала сержантка Прія Сандгу з відділу фінансових злочинів RCMP у Саррі. За її словами, коли довіра вже є, злочинці просять гроші. Причини бувають різні: термінове лікування, заблокований банківський рахунок або вигідне вкладення грошей.
+Здебільшого шахрай знайомився з жертвою в застосунку для побачень або в соцмережах. Потім вони спілкувалися в коротких відеодзвінках. Вигадана особа здавалася справжньою завдяки дипфейку — підробленим обличчю і голосу.
 
-Поліція назвала ознаки, на які варто зважати:
-— співрозмовник не може зустрітися наживо;
-— він різко завершує дзвінок, коли його просять повернути голову;
-— він просить криптовалюту або подарункові картки.
+Пріа Сандгу з відділу фінансових злочинів RCMP у Саррі каже, що такі дзвінки виглядають справжніми, тому ці шахрайства й спрацьовують так добре. За словами Сандгу, шахрай спершу здобуває довіру, а потім просить гроші. Причини він називає різні: термінове лікування, заблокований банківський рахунок або вигідне вкладення.
 
-Тим, хто вже надіслав гроші, поліція радить негайно звернутися до свого банку. Також треба повідомити місцеву поліцію і Канадський антишахрайський центр (Canadian Anti-Fraud Centre).
+Поліція радить насторожитися, якщо:
+▪️ співрозмовник не може зустрітися наживо;
+▪️ дзвінок раптом обривається, коли ви просите повернути голову;
+▪️ людина просить надіслати криптовалюту або подарункові картки.
 
-Failed checks: facts: missing: 85; glossary: not used: Канадська королівська кінна поліція (RCMP); reviewer: Немає в джерелі: Priya Sandhu is a woman (the draft uses the feminine form «сержантка»).; grounded: 1 of 13 facts not found in the source
+Якщо ви вже переказали гроші, негайно зв'яжіться з банком. Також повідомте місцеву поліцію та Канадський антишахрайський центр.
 
-Judge: Accuracy: the surname is changed. The source says Sandhu, and the post has «Сандгу», which is a wrong transliteration (it should be «Сандгу» or «Сандху»). Calling it an error is borderline, but the name is rendered unreliably. The post also says "Здебільшого шахрай... Потім вони" (singular, then plural), which is a minor slip. "Любовні шахраї виманили" in the headline is slightly loose. The source says 85 people reported losing money "so far this year", and the post says "втратили", which drops the fact that these are reported cases. Glossary: the RCMP is not given as «Канадська королівська кінна поліція (RCMP)» on first mention. The post only says "поліція RCMP", which is a glossary error. The «Canadian Anti-Fraud Centre» in brackets is an unneeded English name, and it isn't clear whether it should be given in Ukrainian. Language: mostly natural, but "зважати", "вигідне вкладення грошей" and "підмінюють обличчя" sound a little translated. The sentence "Підроблені обличчя й голос виглядають переконливо..." repeats the previous one. Story: the lede is a number, which is good. The post ends with advice, which is acceptable, but it has no clear "what's next" and the explanation is somewhat repetitive. The headline is one fact and natural, but "виманили" and "Любовні шахраї" are somewhat colloquial, and it doesn't mention deepfakes or the fact that the figures are reports to police.
+Failed checks: reviewer: Немає в джерелі: RCMP stands for Royal Canadian Mounted Police (Канадська королівська кінна поліція).; grounded: 1 of 16 facts not found in the source
+
+Judge: Accuracy: "Priya Sandhu" is rendered "Пріа Сандгу" — the name is transliterated in an odd way (should be Прія Сандгу/Сандху); the rank "Sgt." (сержант) is dropped. "Виманили" in the headline implies all 2.3M was taken by deception, which is OK, but "so far this year" is turned into "цього року" fine. "Термінове лікування" for "medical emergency" is a slight narrowing. "Вигідне вкладення" is a mild distortion of "investment opportunity". Source says "most cases"; post says "здебільшого шахрай..." fine. Language: mostly natural, but the quote is paraphrased, which is acceptable; "вигадана особа" and "вигідне вкладення" are slightly stiff. Headline: one fact and natural, but it omits the warning/deepfake angle and the "виманили" framing says nothing on AI; "любовні шахраї" is a bit odd, and it doesn't say 85 people. Story: the lede is a standard retelling, with the police warning first and the number second; the quote that carries the story is turned into indirect speech; the ending with advice is useful but no what's-next. Glossary name used correctly once in the sentence.
 
 ### statcan-population
 
-**Населення Канади у третьому кварталі зросло найповільніше з 2020 року**
+**Населення Канади за третій квартал зросло лише на 0,2 %**
 
-За третій квартал населення Канади зросло на 0,2 %. Так повільно за цей період воно не росло з 2020 року. Про це в середу повідомило Статистичне управління Канади (Statistics Canada). Станом на 1 жовтня в країні жили 41,7 млн людей.
+Для третього кварталу це найповільніше зростання з 2020 року, повідомило Статистичне управління Канади (Statistics Canada). Станом на 1 жовтня в країні жили 41,7 млн людей.
 
-Зростання майже повністю забезпечили нові постійні резиденти. Тимчасових резидентів, зокрема іноземних студентів і працівників, стало на 65 тисяч менше.
+Населення зросло майже винятково завдяки тим, хто отримав постійне резидентство (PR). А от тимчасових резидентів стало на 65 тисяч менше. Це, зокрема, іноземні студенти й тимчасові іноземні працівники.
 
-Це сталося після рішень Оттави за останні два роки. Уряд обмежив кількість дозволів на навчання і змінив програми тимчасової праці. Федеральна влада хоче, щоб тимчасові резиденти становили меншу частку населення.
+Так сталося після того, як федеральний уряд за останні два роки обмежив кількість дозволів на навчання і змінив правила програм тимчасової праці. Оттава хоче, щоб частка тимчасових резидентів серед населення була меншою.
 
-Економісти кажуть, що повільніше зростання послабить тиск на оренду житла у великих містах. Водночас у медицині та будівництві працівників може бракувати ще більше.
+Економісти кажуть, що через повільніше зростання населення оренда у великих містах може дорожчати не так стрімко. Водночас у медицині та будівництві може стати ще складніше знайти працівників.
 
-Серед провінцій найшвидше зросла Альберта — на 0,5 %. В Онтаріо та Британській Колумбії приріст був меншим за 0,1 %.
+Серед провінцій найшвидше зросло населення Альберти — на 0,5 %. В Онтаріо та Британській Колумбії воно збільшилося менш ніж на 0,1 %.
 
-Judge: Facts match the source. Minor issues: (1) "нові постійні резиденти" doesn't use the glossary form (постійне резидентство (PR)), so a reviewer may flag it. (2) "Так повільно за цей період воно не росло з 2020 року" is slightly clumsy and could read as ambiguous. (3) The post is a straight retelling with no angle for Ukrainians in Canada, such as students, workers or renters. It gives no explanation of what the change means for them. (4) It ends on provincial figures, not on what comes next. The source gives nothing on that, but the ending feels like a list. (5) The headline is natural and has one fact, but it is abstract and has no human angle. (6) "Це сталося після рішень Оттави" is fine, but the order could be tighter.
+Judge: Accuracy: mostly faithful. "Новоприбулі/ті, хто отримав постійне резидентство" is a slight reinterpretation of "new permanent residents" (source says growth came from new permanent residents, not those who got status inside Canada). "Оттава" is used for the federal government, fine. "Зокрема" for "which includes" is OK. Rent "may rise less sharply" is a small softening of "ease pressure on rents". Language: fairly natural; "(PR)" and "(Statistics Canada)" follow the glossary, but "PR" is used where the glossary asks for "постійне резидентство (PR)", which is correct. "Оттава" is the less standard spelling (Оттава is acceptable, but "Оттава" is the common form). "Так сталося після того, як" is slightly stiff/translated. Usefulness: states the facts but never explains what this means for Ukrainians in Canada (students, workers, renters, those seeking PR); no forward look or "what's next". Headline: one clear fact, natural, but dry, with no human angle, and "лише" adds a slight editorial tone not in the source. Story: correct retelling in source order, with a flat lede and no quote or next step. It ends on a provincial detail, not on what comes next. Province detail is placed last and reads as a list.
 
 ### akwesasne-policing
 
-**Поліція могавків Аквесасне спільно з поліцією Онтаріо патрулюватиме річку й траси**
+**Провінційна поліція Онтаріо патрулюватиме річку й дороги разом із поліцейськими-могавками**
 
 Рада могавків Аквесасне та Провінційна поліція Онтаріо (OPP) підписали п'ятирічну угоду на 12 млн доларів. Про це в понеділок повідомила рада.
 
-Поліціянти Аквесасне й OPP разом патрулюватимуть річку та траси поблизу громади, яка розташована на межі Онтаріо, Квебеку та штату Нью-Йорк.
+Тепер поліція Аквесасне й OPP спільно патрулюватимуть річку та дороги поблизу громади. Сама громада лежить на межі Онтаріо, Квебеку та штату Нью-Йорк.
 
-За ці гроші також збудують новий відділок поліції на острові Корнуолл і навчать вісьмох нових поліцейських.
+За ці гроші також облаштують новий відділок поліції на острові Корнуолл і навчать вісьмох нових поліцейських.
 
-Велика вождиня Лора Бенедикт каже, що угода визнає: на виклики в громаді першою приїжджає саме поліція могавків. «Наші поліцейські знають ці води й ці родини. Тепер вони мають усе потрібне, щоб робити свою справу», — сказала вона.
+Велика вождиня Лора Бенедикт пояснила, що на виклики в громаді першими приїжджають саме поліцейські-могавки, і угода це враховує. За її словами, вони знають ці води й місцеві родини, а тепер матимуть і ресурси для своєї роботи.
 
-В OPP повідомили, що спільні патрулі насамперед боротимуться з контрабандою, а влітку ще й дбатимуть про безпеку на воді.
+В OPP повідомили, що спільні патрулі насамперед боротимуться з контрабандою та дбатимуть про безпеку на воді влітку.
 
-Judge: Accuracy: mostly faithful. Minor slips: "Поліція Онтаріо" in the headline is imprecise (the source says OPP, a provincial police force; glossary name is Провінційна поліція Онтаріо). "Велика вождиня" is an acceptable rendering of Grand Chief. The quote "Тепер вони мають усе потрібне" slightly rephrases "This gives them the resources", which is acceptable. The addition "на виклики першою приїжджає" paraphrases "first responders" with a small interpretive shift. The "Поліціянти Аквесасне" wording is fine. Language: reads naturally; "Рада могавків Аквесасне" is a bit ambiguous (it should be Mohawk Council of Akwesasne), and "дбатимуть про безпеку на воді" is fine. Headline: one fact and natural, but uses a short form of the OPP name and omits the money, the concrete number. Usefulness and story: a faithful retelling, but the lede is generic, with no number or concrete change up front (the $12 million and five years come only in the second paragraph). There is no explanation of why it matters to Ukrainians in Canada, and there is no "what next" ending (the post ends on the OPP's focus). The structure is a plain retelling of the article.
+Judge: Accuracy: the post turns "highways" into "дороги", which is acceptable. "Mohawk Council of Akwesasne" is rendered as "Рада могавків Аквесасне", which is fine. The headline says OPP will patrol "разом із поліцейськими-могавками", which is faithful. Small slips: "Велика вождиня" is the usual rendering of Grand Chief, but "Лора Бенедикт" has no title in the lede. "Тепер ... патрулюватимуть" implies the patrols have already started, while the source says only that the deal has been signed. The quote is paraphrased, so the strongest line, "Our officers know these waters and these families", is lost as a direct quote. The OPP's smuggling focus is correctly stated, but "насамперед боротимуться" is slightly stronger than "focus on".
+Language: mostly natural. "Облаштують відділок" is acceptable. "Дбатимуть про безпеку на воді" is a little stiff. "Навчать вісьмох нових поліцейських" is fine. The phrase "на виклики ... першими приїжджають" is a free rendering of "first responders" and is natural.
+Usefulness: the post says what was agreed, but it gives no reason this matters to Ukrainians in Canada. It also gives no next step, such as when the station will be built or when the patrols start. The source doesn't say, so that omission is honest.
+Headline: it is clear and has one fact, but it leaves out the $12 million and the Akwesasne community. "Патрулюватиме річку й дороги" is a bit vague, and it doesn't say where.
+Story: the lede is the agreement, with no number or person up front. The order is correct. It ends with the OPP's focus rather than with what happens next. The quote that carries the story is paraphrased. It is a correct retelling, not a strong newsroom piece.
+
+### quebec-museum
+
+**Музей сучасного мистецтва Монреаля відкриється після ремонту виставкою художниці з Харкова**
+
+Музей сучасного мистецтва Монреаля знову прийматиме відвідувачів із суботи. Будівлю на Place des Arts реконструювали чотири роки, а ремонт коштував 40 млн доларів. Першу виставку присвятили художниці з Харкова Катерині Лисенко, яка живе в Монреалі з 1998 року.
+
+Після ремонту галереї музею стали більшими на 2000 квадратних метрів. З боку вулиці Сент-Катрін з'явився новий вхід. Крім того, музей облаштував терасу, на яку можна зайти безкоштовно.
+
+Безкоштовним буде й вхід до самого музею, але лише в першу неділю кожного місяця.
+
+На виставці покажуть 60 робіт Лисенко з різних років. Серед них — серія великих полотен, які художниця написала після поїздки до рідного міста у 2023 році.
+
+На попередньому показі в четвер Лисенко сказала: «Я хотіла, щоб люди побачили Харків як місто світла, студентів і музики, а не лише як місце з новин».
+
+Виставка триватиме до 12 квітня.
+
+Judge: Accuracy: facts match. Minor: "галереї стали більшими на 2000 м²" slightly distorts "added 2,000 sq m of gallery space". "Першу виставку присвятили" and "з різних років" ("з різних років" is not in the source, a small invention). "Музей знову прийматиме відвідувачів із суботи" is fine. The date of the opening Saturday is not given, which the source also omits.
+Language: mostly natural. "Облаштував терасу" is OK. "На попередньому показі" is a bit stiff. "Place des Arts" is left in Latin script, and "Сент-Катрін" is acceptable. "Лисенко сказала" is fine. The post is a bit choppy, with a one-sentence paragraph on free entry.
+Usefulness: the post is clear, but it doesn't say why it matters to Ukrainians in Canada beyond the Kharkiv link. It doesn't highlight the free Sunday or the Kharkiv theme as practical info. The "Крім того" connector is filler.
+Headline: one natural sentence with one fact, but it is long and combines the reopening and the exhibition. The name is not in the headline, which complies with the rules. Fine overall.
+Story: the lede is a generic reopening, not the strongest angle for this audience (a Kharkiv-born artist's exhibition). The quote sits near the end, and the post ends with the exhibition's closing date, which is acceptable. It is a correct retelling but not a reframed story.
 
 ### whole-story
 
 **Близько 300 українців у Вінніпезі втратять вечірні курси англійської**
 
-Центр Prairie Welcome Centre у Вінніпезі, який допомагає новоприбулим, з 31 березня припиняє вечірні курси англійської. Федеральні кошти тепер розподіляють інакше, і цього року центр отримав грант на 18 відсотків менший. Денні курси та семінари з пошуку роботи триватимуть, як і раніше.
+З 31 березня агенція Prairie Welcome Centre у Вінніпезі закриває вечірні курси англійської. Серед студентів, які на них навчаються, близько 300 українців, що приїхали до Канади за програмою CUAET.
 
-На вечірні заняття ходили переважно ті, хто вдень працює. Директорка центру Лена Гарт каже, що саме вони постраждають найбільше:
+Директорка агенції Лена Гарт каже, що цього року їм скоротили грант на 18 %, бо федеральні кошти на підтримку новоприбулих тепер розподіляють інакше. Торік агенція допомогла близько 2400 людям.
 
-«Це студенти, які мають дві роботи і дітей удома. Саме їх ми й втратимо».
+Увечері вчилися здебільшого ті, хто вдень працює.
 
-Торік центр допоміг близько 2400 новоприбулим. Приблизно 1100 із них приїхали з України за програмою CUAET, і близько 300 із цих людей ходять на вечірні курси.
+«Це студенти, які мають дві роботи й дітей удома. Саме їх ми й втратимо», — сказала Гарт.
 
-Студенти можуть перейти на онлайн-курс, який веде провінція. Записатися на нього можна буде з 3 березня, а заняття почнуться 7 квітня. Інший варіант — стати в чергу на денні курси.
+Денні курси та семінари з пошуку роботи триватимуть і далі. Студенти вечірніх груп можуть перейти на онлайн-курс, який проводить провінція. Він почнеться 7 квітня, а зареєструватися можна буде з 3 березня. Є й інший варіант — записатися в чергу на денні заняття.
 
-Judge: Facts, numbers and dates match the source, and the CUAET glossary term is used correctly. Minor issues: (1) The headline stresses 300 Ukrainians, but the cut hits all evening students, not only Ukrainians. The post does not say how many students in total attend evening classes, because the source doesn't say. (2) The opening paragraph packs three facts together (the end date, the funding change and the continuing daytime classes), so it is a bit heavy. (3) The lede starts with the agency, not the people affected. (4) Some phrasing is slightly stiff: «Федеральні кошти тепер розподіляють інакше», «стати в чергу на денні курси». (5) It does not say who to contact to join the daytime waiting list, but the source gives no contact either, so nothing is invented.
+Що поки невідомо:
+▪️ Чи досить швидко рухатиметься черга на денні курси для тих, хто не може вчитися в робочий час?
+▪️ Скільки українців обере онлайн-курс, а скільки стане в чергу на денні заняття?
+▪️ Чи відновлять агенції грант і чи повернуться вечірні курси?
+
+Failed checks: facts: missing: 1 ?100
+
+Judge: Accuracy: the facts match the source (18%, 2,400, 300, 31 March, 7 April, 3 March). Small stretch: "бо федеральні кошти тепер розподіляють інакше" states a direct cause that the source only implies. "Втратять" slightly overstates, since students can move online or join a waitlist. The 1,100 CUAET figure is left out, so the 300 lacks context.
+Language: mostly natural. "Серед студентів, які на них навчаються, близько 300 українців, що приїхали…" is clumsy and translated. The one-line paragraph "Увечері вчилися здебільшого…" is abrupt. "Агенція допомогла 2400 людям" is a bit bureaucratic.
+Usefulness: the post gives the options and dates, but they are buried mid-text. The closing "Що поки невідомо" list is speculation and padding. None of those questions come from the source, and the third is not supported by it. The post has no practical advice, such as who to contact or what to do before 3 March.
+Headline: natural, one fact, no private name, and it is about people. It does not mention that alternatives exist.
+Story: the lede is decent and the quote carries the story. The ending is a list of open questions, not what happens next (registration and class dates). The order could be better: the options for affected students should come before the speculation.
 
