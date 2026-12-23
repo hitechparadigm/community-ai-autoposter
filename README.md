@@ -379,9 +379,10 @@ calques, Canadian terms, original English names in brackets on first mention, Uk
 through the copy-edit pass and the reviewer. Look-alike Latin letters inside Ukrainian words (a common AI slip)
 are corrected automatically. Still read drafts before approving; add recurring mistakes to the style guide.
 
-## Reels
+## Reels (switched off)
 
-Every day at 20:30 (`SCHEDULE["reel"]`) the bot takes the published post of the last 30 hours with the most reader
+The daily Reels are switched off since December 23, 2026: `SCHEDULE["reel"]` is empty. To bring them back, set it to
+`["20:30"]`. `autoposter/reels.py` stays: the picture cards use its photo check. When switched on, the bot takes the published post of the last 30 hours with the most reader
 reactions (not the digest; published posts are kept 3 days in `published_posts`) and makes 30-45 second vertical
 videos (1080×1920), one in Ukrainian and one in English (`REEL_LANGUAGES`: same story, same photos, texts written
 for each audience in one Claude call). Each goes to the approvers with **✅ Telegram + Facebook** and ❌: the tap
