@@ -74,7 +74,8 @@ mention Canada (`REGIONS_NEED_CANADA`), and the story picker is told the same.
   Ukrainian text, lists what sounds translated and rewrites it. Headlines are also written from the Ukrainian post
   alone. Facts are protected: code refuses a version with a new number or name (`ai.polish_ok`), a second
   call compares it with the checked text (`_changed_facts`), a refused version gets
-  one more try with the reasons, and after that the reviewed text stays. About 15 cents more per post. `LANGUAGE_MODEL = ""` turns
+  one more try with the reasons, and after that the reviewed text stays. Then a duty editor (`desk_check`) reads
+  the result in Ukrainian only: verb aspect, the news in the first sentence, calques. What it sends back is fixed once. About 15 cents more per post. `LANGUAGE_MODEL = ""` turns
   it off; Actions → Compare writing shows real articles with and without it.
 - **Facts checked by code, not only by a model.** A model reviewing a model shares its blind spots, so each fact
   about the story must come with the source sentence that says it, and plain code checks that the sentence really

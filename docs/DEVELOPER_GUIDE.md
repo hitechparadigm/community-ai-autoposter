@@ -240,6 +240,10 @@ English:
 - `VOICE` (inside `STYLE`): how posts sound. Every prompt that writes for readers includes it.
 - `HEADLINE_RULES`: model headlines and «було → стало» pairs. When readers or editors call a headline unnatural, add it
   here as a new pair that shows the pattern, not as another abstract rule. `FEATURE_HEADLINE` is for long features.
+- `DESK_PROMPT` (`ai.desk_check`): the duty editor. After the language pass it reads the finished post in Ukrainian
+  only (never the English source, never a translation), and `ai.polish` applies what it sends back, with the same
+  fact comparison. The evaluation takes its language and headline scores from the same Ukrainian-only check.
+  Don't validate Ukrainian wording by translating it into English: that is how calques got through before.
 - `editorial_notes` in the state repository: short notes added to every call. Don't let them contradict the above.
 
 `tests/test_language.py` fails if a writing prompt loses these rules. To judge a change on real stories: Actions →
