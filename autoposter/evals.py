@@ -16,7 +16,7 @@ from community import config
 from community.prompts import JUDGE_PROMPT
 
 from .core import HERE, now
-from .ai import BROKEN_WORD, GLOSSARY, _json, _usage, ask_claude
+from .ai import BROKEN_WORD, GLOSSARY, _json, _usage, ask_claude, desk_check
 from .news import write_news
 from .ai import TRACE, Blocked, take_trace
 
@@ -95,7 +95,15 @@ def judge(case, post):
     """An independent Claude call grades the post against the source (1-5 per criterion, with notes)."""
     r = _json(ask_claude(JUDGE_PROMPT.format(post=f"{post['title']}\n\n{post['body']}"),
                          source=f"{case['title']}\n\n{case['article']}", schema=SCHEMA_JUDGE), "{", "}") or {}
-    return {k: int(r.get(k) or 0) for k in JUDGED} | {"notes": str(r.get("notes", "")).strip()}
+    out = {k: int(r.get(k) or 0) for k in JUDGED} | {"notes": str(r.get("notes", "")).strip()}
+    # language and headline: graded in Ukrainian from the Ukrainian text alone, never against the English
+    desk = desk_check({"title": post["title"], "body": post["body"]})
+    for k in ("language", "headline"):
+        if desk.get(k):
+            out[k] = int(desk[k])
+    if desk.get("fixes"):
+        out["notes"] = (out["notes"] + " Випусковий редактор: " + "; ".join(map(str, desk["fixes"]))).strip()
+    return out
 
 
 def cost(usage):

@@ -20,8 +20,13 @@ names, numbers or quotes."""
 
 
 # How the channel sounds. Written in Ukrainian on purpose: rules given in English pull the text towards English.
-VOICE = """ЯК МИ ПИШЕМО. Уяви, що прочитав новину і переказуєш її українською знайомому, який живе в Канаді: спокійно, \
-зрозуміло, своїми словами. Не перекладай статтю речення за реченням: закрий її і розкажи, що сталося.
+VOICE = """ЯК МИ ПИШЕМО. Ти досвідчений журналіст української редакції (рівень Суспільного, Української правди, Радіо Свобода). Прочитай статтю, закрий її і напиши власну новину: точно, стисло, спокійно. Не перекладай речення за реченням і не переказуй по-приятельськи.
+- Перше речення — це сама новина: хто що зробив, вирішив або що сталося, де й коли. Воно має бути зрозумілим без заголовка: можна повторити факт із заголовка, але повніше, з датою, числом, причиною чи наслідком. Не починай з «Ідеться про…», «Про це…», «Це сталося…», з реакції чи передісторії. Не так: «Усі працівники в безпеці, повідомила міністерка». А так: «Російський дрон увечері 22 грудня влучив у київський будинок, де розташована резиденція посла Канади. Ніхто з канадських працівників не постраждав».
+- Далі за важливістю: головна подробиця, хто це повідомив, причина й наслідки, цитата, контекст. Те, що читач може пропустити, — у кінці.
+- Про те, що вже сталося, — минулий час доконаного виду: «обговорив», «вирішив», «підвищила», «закрили». Недоконаний вид («обговорював», «розглядали») — лише коли дія тривала або повторювалася і саме це важливо.
+- Пиши про результат, а не про процес: що вирішили, що змінилося, кого це стосується. Якщо результату немає, скажи це прямо, а не вигадуй його.
+- Джерело назви один раз і точно: «повідомила міністерка…», «за даними поліції». Не чіпляй «за його словами» до кожного речення, але думку чи твердження однієї сторони завжди познач як її слова.
+- Без розмовних зворотів, порожніх слів («поки що», «саме», «просто», якщо без них зміст той самий) і без оцінок від себе.
 - Одне речення — одна думка. Якщо в реченні два дієприслівникові чи підрядні звороти, розбий його.
 - Дієслова замість віддієслівних іменників: не «зняв призупинення виплат позик», а «знову виплачуватиме позики»; \
 не «проголосували за мандат на страйк», а «підтримали страйк»; не «здійснили обробку», а «обробили».
@@ -34,8 +39,7 @@ VOICE = """ЯК МИ ПИШЕМО. Уяви, що прочитав новину 
 перекажи її без лапок: «За її словами, компанія мала б домовитися і без страйку».
 - Не вигадуй метафор і не перекладай англійських: «клопи кочують», «відчула удар», «на стіл переговорів».
 - Обов'язкові зв'язки між реченнями: чому, після чого, що з того. Перелік фактів без зв'язків — це не розповідь.
-- Прибирай усе, без чого новина зрозуміла: другорядні посади, відомства, відсотки, дати, назви.
-- Перше речення не повторює заголовок тими самими словами, а додає наступний важливий факт."""
+- Прибирай усе, без чого новина зрозуміла: другорядні посади, відомства, відсотки, дати, назви."""
 
 
 STYLE = VOICE + """
@@ -84,7 +88,7 @@ two or three brackets in a whole post: a text full of brackets reads like a docu
 - Prefer short sentences and active voice. No clichés, no filler, no exclamation marks, no clickbait \
 (a headline is a plain, natural sentence, never misleading or exaggerated).
 - No repetition: every sentence and paragraph adds something new. Don't restate the same fact in other words,
-  don't repeat the title or teaser in the body, don't repeat the person's full name in every sentence (use
+  don't repeat the teaser in the body (the opening sentence may state the headline's news again, more fully), don't repeat the person's full name in every sentence (use
   "він", "дослідник", the surname), vary how sentences and paragraphs begin, and don't end with a summary of
   what was already said. After an institution's first mention, use a short form (CRA, міністерство, агенція),
   not the full name with brackets again.
@@ -134,6 +138,8 @@ HEADLINE_RULES = """ПРАВИЛА ЗАГОЛОВКА. Заголовок — ц
 «Українці Торонто вперше провели Ходу звіздарів»
 «Студентка з Монреаля має виїхати з Канади після семи років очікування притулку»
 «Шахраї виманили в жителя Нанаймо 6500 доларів»
+
+Дієслово вирішує все. Для події, яка вже сталася, — минулий час доконаного виду («обговорив», «дозволив», «скасували»); для того, що вирішено, — майбутній («підвищать», «закриють»); теперішній — лише для того, що триває зараз. Бери дієслово дії, а не процесу, а тему називай іменником, а не підрядним «чи…», «як…»: «Банк Канади обговорював, чи слабкий найм пов'язаний зі штучним інтелектом» → «Банк Канади обговорив вплив штучного інтелекту на ринок праці».
 
 Чого не робити (було → стало):
 - не зшивай два факти через «але», «та», «а», «проте», «поки», «хоча»: «США схвалили продаж Канаді 16 Black Hawk, але \
@@ -191,8 +197,9 @@ without opening the link.
 - "title": a working headline (the headline editor writes the final one from the brief's key idea).
 - "body": written to the EDITOR'S BRIEF below (without one, make those choices yourself), in the style of a good newsroom (Суспільне, Українська правда),
   short paragraphs separated by blank lines:
-  1. The opening: what happened, in one or two short sentences anyone understands. A person or a scene first only
-     when the story is about that person.
+  1. The opening: the news itself, in one or two short sentences: who did what, where, when. It must stand alone:
+     on long posts readers see only this paragraph in the channel. Never background or a reaction. A person or a
+     scene first only when the story is about that person.
   2. Why it matters, in one or two sentences, only if the brief gives an angle; never a forced one.
   3. The details in the brief's order, with the quote it picked (in Ukrainian, attributed) if there is one.
   4. What happens next or the context readers need, if the brief has it. No moral, no summary at the end.
@@ -388,7 +395,8 @@ Check:
 1. Topic: the draft is about "{topic}" itself, not mainly about something related (e.g. a company, a place or a
    person the source only mentions).
 2. Facts: every name, date, number and claim is supported by the source text.
-3. Repetition: no fact or phrase repeated (also between teaser and body); no padding with unrelated background.
+3. Repetition: no fact or phrase repeated (also between teaser and body; an opening sentence that states the
+   headline's news more fully is right, not a repetition); no padding with unrelated background.
 4. No remarks about the writing or the sources ("розповідаємо", "не вдалося з'ясувати", "джерело не уточнює"),
    no forced moral at the end.
 5. Complete: nothing cut off mid-sentence; the title and teaser match the body; the title has at most 12 words.
@@ -801,8 +809,9 @@ HEADLINE_PROMPT = """Ти редагуєш заголовки в українс�
 """ + HEADLINE_RULES + """
 
 Спершу визнач головну новину допису ("key_idea", одне просте речення українською). Потім напиши три різні заголовки \
-("candidates"), кожен — природне українське речення про цю новину. У "best" перепиши той, який найприродніше звучить \
-уголос; якщо вагаєшся, бери простіший.{notes}
+("candidates"), кожен — природне українське речення про цю новину. Перевір \
+у кожному дієслово: чи доконаний вид, якщо подія сталася, і чи сказано про результат, а не про процес. У "best" \
+перепиши той, який випусковий редактор поставив би без правок; якщо вагаєшся, бери простіший.{notes}
 
 Допис:
 {post}
@@ -815,13 +824,17 @@ EDITOR_BRIEF_PROMPT = AUDIENCE + """
 You are the desk editor. Before the writer starts, decide what this story is and how to tell it. Read the article
 (given above) like an editor, not a translator.
 
-- "key_idea": one sentence (English): what actually happened that is new, and to whom; or, when that is the news, the
-  conflict or the human reaction. It guides the text; the headline doesn't have to squeeze all of it in. Not the topic (for CTV's «'I don't need your $1,500': landowners receive new access requests from
+Write every field in natural Ukrainian, as you would say it to a Ukrainian reporter (not a translation); only
+"quote" stays exactly as in the article.
+
+- "key_idea": one sentence: what actually happened that is new, and to whom; or, when that is the news, the
+  conflict or the human reaction. Look for the result: a decision, a change, a number, a consequence. "They discussed / considered" is the
+  news only when there was no result; then say exactly that and claim no more. It guides the text; the headline doesn't have to squeeze all of it in. Not the topic (for CTV's «'I don't need your $1,500': landowners receive new access requests from
   Alto», the idea is landowners turning down the rail builder's money, not that Alto sent letters).
 - "angle": why it matters to our readers (Ukrainians in Canada, newcomers, people living here), in one sentence,
   only if it really does; "" if there is no honest angle (then the post just tells the story well).
-- "lede": the opening the writer should use: the strongest fact, person or moment from the article (one sentence,
-  English).
+- "lede": the opening the writer should use: the news itself, complete without the headline (who did what,
+  where, when), with its strongest fact (one sentence).
 - "outline": 3-6 points in the order the post should tell them, each with the concrete facts to use (numbers,
   names, dates, who said what).
 - "quote": the one quote from the article that carries the story, copied exactly, with who said it; "" if none.
@@ -842,15 +855,39 @@ Original headline: {title}
 
 
 # When the reviewer says the opening misses the story: rewrite the opening, keep the rest
-LEDE_FIX = """The reviewer says this post's opening doesn't tell what makes the story news:
+LEDE_FIX = """Редактор каже, що вступ цього допису не передає новини:
 {problems}
-The desk editor's key idea: {key_idea}
+Головна думка матеріалу: {key_idea}
 
-Rewrite only the first paragraph of the body so it opens with the main fact and what makes it news (the key idea),
-using only facts from the article (given above). Keep every other paragraph exactly as it is, and keep the title.
-Natural literary Ukrainian, the same style as the rest of the post. Return the whole post.
+Перепиши лише перший абзац: він має починатися з самої новини (хто що зробив або що сталося, де й коли) і бути \
+зрозумілим без заголовка. Бери тільки факти зі статті (вона вище). Решту абзаців і заголовок лиши точно такими. \
+Пиши як журналіст української редакції, а не перекладай. Поверни весь допис.
 
-Post (JSON): {draft}
+Допис (JSON): {draft}
+"""
+
+
+# The duty editor: reads the finished Ukrainian alone (no English source, no translation) and says what to redo
+DESK_PROMPT = """Ти випусковий редактор української редакції. Перед тобою готовий допис для українців Канади. \
+Оціни його лише як український текст: думай українською, нічого не перекладай і не здогадуйся, як це було англійською. \
+Факти вже перевірено, тож їх не обговорюй і нових не проси.
+
+""" + VOICE + """
+
+""" + HEADLINE_RULES + """
+
+Перевір по черзі:
+1. Заголовок (якщо є): чи поставив би ти його без правок? Вид і час дієслова, результат чи процес, один факт, природність.
+2. Перше речення: чи це сама новина і чи зрозуміла вона без заголовка?
+3. Кожне речення: вид і час дієслів, керування, порядок слів, калька, канцелярит, розмовне слово, незрозумілий займенник.
+{extra}
+"fixes": лише те, що справді повернув би журналістові, кожне одним рядком: «цитата» → як треба. Порожній список, якщо \
+правок немає. Не вигадуй зауважень і не став смакових.
+"language": оцінка мови 1–5 (5 — друкуй без правок, 3 — правильно, але чути переклад, 1 — машинний переклад).
+"headline": оцінка заголовка 1–5 за тією самою шкалою (5, якщо заголовка немає).
+
+Допис (JSON):
+{draft}
 """
 
 

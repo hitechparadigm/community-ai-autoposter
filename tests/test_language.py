@@ -92,3 +92,22 @@ def test_everything_that_writes_for_readers_follows_the_voice_and_headline_rules
         assert p.VOICE in text, name
     for name in ("HEADLINE_PROMPT", "SHORTEN_TITLE", "REVIEW_PROMPT", "REVISE_PROMPT", "POLISH_PROMPT"):
         assert p.HEADLINE_RULES in getattr(p, name), name
+
+
+def test_posts_open_with_the_news_and_use_the_perfective():
+    from community import prompts as p
+    assert "Перше речення не повторює" not in p.VOICE  # it pushed the news out of the opening
+    assert "Перше речення — це сама новина" in p.VOICE and "доконаного виду" in p.VOICE
+    assert "обговорив вплив" in p.HEADLINE_RULES
+
+
+def test_the_duty_editor_sees_only_ukrainian_and_sends_fixes_back(monkeypatch):
+    calls = []
+    monkeypatch.setattr(ai.config, "LANGUAGE_MODEL", "m")
+    monkeypatch.setattr(ai, "_polish", lambda post, keys, extra="": calls.append(extra) or {**post, "title": f"v{len(calls)}"})
+    seen = {}
+    monkeypatch.setattr(ai, "ask_claude", lambda prompt, **k: seen.update(k, prompt=prompt) or
+                        '{"fixes": ["«обговорював» → «обговорив»"], "language": 3, "headline": 2}')
+    out = ai.polish({"title": "т", "body": "б"}, ("title", "body"))
+    assert out["title"] == "v2" and "«обговорив»" in calls[1]
+    assert not seen.get("source") and '"body"' in seen["prompt"]

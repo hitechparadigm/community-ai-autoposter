@@ -10,7 +10,7 @@ import time
 import urllib.error
 
 from community import config
-from community.prompts import AUDIENCE, CLAIMS_PROMPT, SYSTEM, FIX_PROMPT, POLISH_PROMPT, REVIEW_PROMPT, SAME_FACTS_PROMPT, STYLE
+from community.prompts import AUDIENCE, CLAIMS_PROMPT, SYSTEM, FIX_PROMPT, DESK_PROMPT, POLISH_PROMPT, REVIEW_PROMPT, SAME_FACTS_PROMPT, STYLE
 
 from .core import ANTHROPIC_KEY, HERE, STATE_FILE, HTTPStatusError, http
 
@@ -413,7 +413,43 @@ def _changed_facts(old, new):
     return [str(c) for c in r["changes"]] if isinstance(r, dict) and isinstance(r.get("changes"), list) else None
 
 
+SCHEMA_DESK = {"type": "object", "properties": {
+    "fixes": {"type": "array", "items": {"type": "string"}}, "language": {"type": "integer"},
+    "headline": {"type": "integer"}}, "required": ["fixes", "language", "headline"]}
+
+
+def desk_check(draft, extra=""):
+    """The duty editor's verdict on the finished text, from the Ukrainian alone (no source, no translation):
+    {"fixes": [...], "language": 1-5, "headline": 1-5}, or {} if it can't run."""
+    try:
+        r = _json(ask_claude(DESK_PROMPT.format(draft=json.dumps(draft, ensure_ascii=False),
+                                                extra=f"\n{extra}\n" if extra else ""),
+                             schema=SCHEMA_DESK, model=getattr(config, "LANGUAGE_MODEL", "")), "{", "}")
+    except Exception as e:  # it improves a finished post; it must never cost us the post
+        print(f"Desk check failed: {str(e)[:150]}")
+        return {}
+    return r if isinstance(r, dict) and isinstance(r.get("fixes"), list) else {}
+
+
 def polish(post, keys, extra=""):
+    """The language pass, then the duty editor (desk_check) reads the result, and what they send back is fixed once.
+    Both see only the Ukrainian text."""
+    post = _polish(post, keys, extra)
+    draft = {k: post[k] for k in keys if post.get(k)}
+    if not getattr(config, "LANGUAGE_MODEL", "") or not draft:
+        return post
+    verdict = desk_check(draft, extra)
+    fixes = [str(f) for f in verdict.get("fixes", [])]
+    print(f"Desk check: language {verdict.get('language')}, headline {verdict.get('headline')}; "
+          + (" | ".join(fixes)[:1200] or "no changes"))
+    TRACE["desk"] = len(fixes)
+    if not fixes:
+        return post
+    return _polish(post, keys, extra + "\nВипусковий редактор повернув допис із правками. Внеси їх, решту не чіпай:\n- "
+                   + "\n- ".join(fixes))
+
+
+def _polish(post, keys, extra=""):
     """The last pass: a literary editor reads only the Ukrainian text, without the English source, and rewrites what
     sounds translated. Kept only if the facts survive: polish_ok in code, then a comparison with the checked text
     (_changed_facts). A refused version gets one more try with the reasons; after that the reviewed text stays."""
