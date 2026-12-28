@@ -85,7 +85,7 @@ To publish your own finished text, use **Draft from your own text** in GitHub (s
 
 | Post | In the Telegram channel |
 | --- | --- |
-| News | Topic emoji + headline, 2-3 short paragraphs, "🔗 Джерело" link |
+| News | Topic emoji + headline, 2-3 short paragraphs, "🔗 Джерело" link, and the source article's preview with its photo. A long story: the opening paragraph with "📖 Читати повністю", and a preview that opens our full Ukrainian text |
 | 💡 Варто знати | A short real story, then "Що можна зробити:" with 3-4 tips |
 | 🗞 Digest | National news, 3-4 provinces, the community, today; each item links to its outlet; one referral link at the end |
 | 📅 Цей день / 🍁 Історія | A short teaser with "📖 Читати повністю": the full article opens on Telegraph, with a photo |
@@ -124,8 +124,10 @@ Most of the time Telegram is all you need. For extra tools, there are buttons in
 | Draft from your own text | Turn your own finished text into a draft with a Facebook card |
 | Publish approved posts | Publish a waiting draft (its link or id), or type `buttons` to get a ✅ button for every waiting draft |
 | Rewrite a published long-read | Fix a published Telegraph article in place; or fill in only **photo** (a link) and **credit** to replace its photo, text unchanged |
-| Edit a published post | Change a channel post's text; or tick **preview_only** so the channel shows a long-read's new photo (Facebook isn't touched) |
+| Edit a published post | Change a channel post's text; or tick **preview_only** to bring back a missing photo, or show a long-read's new one (one or more post links, last 3 days; Facebook isn't touched) |
 | Check connections | Test that Telegram, Facebook and all news feeds work (posts nothing) |
+
+**No photo on a post in the channel:** give it a minute. After you publish, the bot checks that the photo shows and repairs it: it reloads the preview, or attaches the photo to the post (then there is no Instant View button, but "Читати повністю" still works). If the photo is still missing, run «Edit a published post» with the post's link and **preview_only**, or tell the maintainer.
 
 **A wrong photo on a published post:** send the right photo (one you're allowed to use, e.g. from the person in the story) to the maintainer. In Telegram it can be replaced: first on the Instant View page («Rewrite a published long-read» with **photo** and **credit**), then in the channel post («Edit a published post» with **preview_only**). On Facebook a post's picture can't be changed: delete the post there and publish it again by hand.
 

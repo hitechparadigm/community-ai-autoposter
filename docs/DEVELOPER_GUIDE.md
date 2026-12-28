@@ -35,7 +35,7 @@ Each module imports only from the ones above it in this table, so there are no i
 | `sources.py` | News feeds and searches, article pages, photos, Wikipedia | `fetch_news`, `parse_feed`, `fetch_page`, `commons_image`, `wiki_text` |
 | `ai.py` | Claude calls and the checks around writing | `ask_claude`, `review_post`, `edit_ok`, `parse_post`, `glossary_for` |
 | `cards.py` | Facebook picture cards from `community/card.html` | `render_card`, `make_card` |
-| `channels.py` | Destinations: Telegraph, Facebook, the Telegram post format; fixes to published posts | `telegraph`, `post_to_facebook`, `fb_text`, `format_post`, `swap_photo`, `refresh_preview`, `move_photo_down` |
+| `channels.py` | Destinations: Telegraph, Facebook, the Telegram post format; fixes to published posts | `telegraph`, `post_to_facebook`, `fb_text`, `format_post`, `ensure_photo`, `swap_photo`, `refresh_preview`, `move_photo_down` |
 | `drafts.py` | Drafts for approval, publishing, daily counts, the learning log, Facebook-only retries, card photo changes | `send_draft`, `publish_draft`, `close_draft`, `learn`, `offer_facebook_retry`, `retry_facebook`, `change_photo` |
 | `news.py` | News, 💡 Варто знати and the morning digest | `cmd_draft`, `_draft_item`, `cmd_digest` |
 | `history.py` | 📅 This day and 🍁 history long-reads | `cmd_thisday`, `cmd_history`, `_write_history` |
@@ -90,7 +90,8 @@ Every function has a short docstring saying what it does; start from the main fu
    surviving blocker raises `ai.Blocked`: the draft isn't sent, a `held` event is logged and the owner is told.
    Card photos are Commons only; `cards.make_card` looks up the author and licence (`sources.commons_credit`) for
    the card, and `channels.fb_comment` adds the photo's licence page to the first Facebook comment.
-7. **Send** (`drafts.send_draft`): the draft goes to every approver with ✅/❌ buttons and the daily count; if
+7. **Send** (`drafts.send_draft`): for a long story `channels.warm` first opens its Telegraph page, so
+   Telegram gets the page quickly; the draft goes to every approver with ✅/❌ buttons and the daily count; if
    Facebook is set up, `cards.make_card` draws the picture card and sends it too. The draft is stored in
    `state["pending"]`.
 8. **Approve** (next tick, `approval.cmd_approve`): Telegram reports the tap, a reply "опублікувати"
@@ -101,6 +102,10 @@ Every function has a short docstring saying what it does; start from the main fu
    is marked `publishing` and saved; a draft found with that mark (a run died mid-publish) is closed, not posted
    again, and the owner is asked to check the channel. The decision is saved before the cosmetic steps (updating
    approvers' copies), the count goes up, and the event is logged with the draft's `trace`.
+9. **Check the photo** (`channels.ensure_photo`, called by `approval.decide` once the decision is saved): it reads the
+   public post (`preview_state`). No picture although the card has one → `refresh_preview` → still none →
+   `attach_photo` (Telegram's `editMessageMedia`, texts up to 1,024 characters). It never raises. Posts published by
+   `AUTO_PUBLISH` (switched off) don't go through `decide`, so they aren't checked.
 
 A topic sent without a link goes to `research.research_topic`:
 1. `research.find_sources`: `ai.claude_search` lets Claude search the web with Anthropic's web search tool and
@@ -215,12 +220,14 @@ Keep cases fictional: real articles are copyrighted.
 ## Tests
 
 ```
-python3 -m unittest discover -s tests -v
+pip install pytest
+python3 -m pytest -q
 ```
 
 `tests/test_evals.py` covers the evaluation checks; `tests/test_core.py` covers parsing, merging, writing checks, Facebook text, cards, counts and approvers'
-messages; `tests/test_flow.py` runs a whole draft → approval → publish cycle with the network faked. They run on
-GitHub on every code change (`tests.yml`) and need no keys or packages. Add a test with every fix.
+messages; `tests/test_flow.py` runs a whole draft → approval → publish cycle with the network faked; `tests/test_language.py` guards the writing rules and
+`tests/test_channel_photo.py` the photo check. They run on GitHub on every code change (`tests.yml`) and need pytest but
+no keys. Add a test with every fix.
 
 ## Conventions
 

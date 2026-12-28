@@ -266,7 +266,7 @@ sequenceDiagram
 | Rewrite a published long-read | `rewrite.yml` | Rewrite a published Telegraph article in place from a source you give; or `photo` (+ `credit`) to only replace its photo |
 | Preview Facebook cards | `cards.yml` | Draw the sample cards in `community/samples/cards.json`, one card from JSON, or redraw a waiting draft's card |
 | Draft from your own text | `post.yml` | Your own text (and optional source link) as a draft with its Facebook card; publish it with ✅ |
-| Edit a published post | `edit.yml` | Replace the text of a channel post (link, new text, optional source link); or tick `preview_only` to make Telegram reload the post's link preview (Telegram only, Facebook untouched) |
+| Edit a published post | `edit.yml` | Replace the text of a channel post (link, new text, optional source link); or tick `preview_only` to bring back a missing or outdated photo in the channel (one or more post links from the last 3 days; Telegram only, Facebook untouched) |
 | Monthly review | `review.yml` | Report on the last month and proposed rules (runs by itself on the 1st) |
 | Tests | `tests.yml` | Runs by itself on every code change: unit tests and an end-to-end test |
 | Reel | `reel.yml` | `daily`: the daily Reels now, for approval; or a private prototype from a waiting draft or an article link |
@@ -351,15 +351,20 @@ with photo, subheadings and the source credited at the end. The channel gets a t
   teaser and anything the reviewer still flagged.
 - Photos: the source's own picture if it is a real photo (logos and banners are rejected), otherwise a freely
   licensed photo of the subject from Wikimedia Commons.
-- A photo on every channel post: the bot opens a new Telegraph page itself before Telegram does (`channels.warm`; the
-  first visit can take 20 seconds, and Telegram then gives up on the preview). After publishing it looks at the public
-  post (`ensure_photo`): no picture → the preview is fetched again → still none → the card's photo is attached.
+- A photo on every channel post. Short posts preview the source article (the outlet's own picture); long ones preview
+  their Telegraph page, so the big preview opens the Ukrainian text. That second kind of preview sometimes fails:
+  a new page can take 20 seconds to answer its first visitor, and at times Telegram shows nothing even when the page
+  is quick (the exact cause isn't known). So the bot opens the page itself first (`channels.warm`), and after an
+  approver publishes it looks at the public post (`channels.ensure_photo`): no picture → the preview is fetched
+  again → still none → the card's photo is attached to the post (no Instant View button then; the "Читати повністю"
+  link stays). Texts over 1,024 characters can't take an attached photo (Telegram's caption limit).
+  To repair older posts (up to 3 days): Actions → "Edit a published post", one or more links, `preview_only`.
 - To replace the photo of a published long-read (a wrong photo, or one the subject sent): put the photo in
   `community/photos/` (it is public there) and run Actions → "Rewrite a published long-read" with the page,
   `photo` = its raw.githubusercontent.com link and `credit` (e.g. «з архіву Лу Сахно»), source empty
   (`channels.swap_photo`). The text stays. Then Actions → "Edit a published post" with the channel post's link and
   `preview_only` ticked (`channels.refresh_preview`): Telegram keeps its own copy of a link preview, so this adds a
-  harmless `?v=2` to the post's long-read link and the channel shows the new photo. A Facebook post's picture can't
+  harmless `?v=…` to the post's long-read link and the channel shows the new photo. A Facebook post's picture can't
   be changed: delete it there and post it again by hand.
 
 **Reviewer agent.** Before a news post or long-read reaches the approvers, a separate Claude call checks it
