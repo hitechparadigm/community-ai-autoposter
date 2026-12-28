@@ -607,7 +607,7 @@ fine-grained token with Contents read/write on just that repository, and save it
 | Run times (local time) | `community/config.py` → `SCHEDULE` |
 | API keys, bot token, approver IDs, Telegraph and Facebook keys | GitHub → Settings → Secrets and variables → Actions |
 | The program itself | `autoposter/` (no settings inside); `bot.py` is the command line |
-| Tests | `tests/` (`python3 -m unittest discover -s tests`) |
+| Tests | `tests/` (`python3 -m pytest -q`) |
 | Evaluation set (test stories) and its results | `evals/cases.json`, `evals/results/`; settings in `community/config.py` → `EVAL` |
 | Production numbers | `docs/RESULTS.md` (written by the Results workflow) |
 | Guide for approvers | `docs/USER_GUIDE.md` |
