@@ -2,12 +2,13 @@
 import html
 import json
 import re
+import time
 import urllib.parse
 import urllib.request
 
 from community import config
 
-from .core import FB_PAGE_ID, FB_TOKEN, TELEGRAPH_TOKEN, TG_TOKEN, http, post_multipart, tg
+from .core import FB_PAGE_ID, FB_TOKEN, TELEGRAPH_TOKEN, TG_TOKEN, http, post_multipart, tg, visible_length
 
 FB_API_VERSION = "v21.0"
 
@@ -223,6 +224,31 @@ def move_photo_down(path, s):
     return True
 
 
+def warm(url):
+    """Open a page once and wait for it. A new Telegraph page can take 20 seconds to answer its first visitor; when
+    that was Telegram, it gave up and the post went out with no preview and no photo (Dec 27-28, 2026)."""
+    start = time.time()
+    try:
+        http(urllib.parse.quote(url, safe=":/?=&%"), timeout=45)
+        print(f"Page opened in {time.time() - start:.1f} s: {url}")
+    except Exception as e:
+        print(f"Could not open {url}: {str(e)[:120]}")
+
+
+def preview_state(message_id):
+    """What readers see on a channel post: "image", "text" (a preview without a picture), "none", or "" (unknown)."""
+    try:
+        page = http(f"https://t.me/{config.CHANNEL.lstrip('@')}/{message_id}?embed=1&mode=tme").decode("utf-8", "replace")
+    except Exception as e:
+        print(f"Could not check post {message_id}: {str(e)[:120]}")
+        return ""
+    if "tgme_widget_message_text" not in page and "tgme_widget_message_photo" not in page:
+        return ""  # not the post (an error page): don't act on it
+    if re.search(r"link_preview_(?:right_)?image|link_preview_video|tgme_widget_message_photo_wrap", page):
+        return "image"
+    return "text" if "tgme_widget_message_link_preview" in page else "none"
+
+
 def refresh_preview(message_id, s):
     """Make Telegram fetch a channel post's link preview again (it keeps its own copy, e.g. of a long-read's old
     photo): the post's text stays, its long-read link gets a harmless ?v= mark so Telegram treats it as new.
@@ -231,16 +257,56 @@ def refresh_preview(message_id, s):
     if not p:
         raise SystemExit(f"Post {message_id} is not among the posts of the last 3 days")
     text = p["text"]
-    links = re.findall(r'href="(https://telegra\.ph/[^"?]+)(?:\?v=(\d+))?"', text)
+    links = re.findall(r'href="(https://telegra\.ph/[^"?]+)(?:\?v=\d+)?"', text)
     if not links:
         raise SystemExit("The post has no long-read link")
-    url, v = links[0]
-    new_url = f"{url}?v={int(v or 1) + 1}"
+    new_url = f"{links[0]}?v={int(time.time()) % 10**7}"
+    warm(new_url)
     text = re.sub(r'href="https://telegra\.ph/[^"]+"', f'href="{new_url}"', text, count=1)
     tg("editMessageText", chat_id=config.CHANNEL, message_id=int(message_id), text=text, parse_mode="HTML",
-       link_preview_options={"url": new_url, "prefer_large_media": True})
+       link_preview_options={"url": new_url, "prefer_large_media": True, "show_above_text": True})
     p["text"] = text
     print(f"Preview refreshed for post {message_id}: {new_url}")
+
+
+def attach_photo(message_id, p):
+    """Put the card's photo into a published channel post itself (the text becomes its caption)."""
+    from .sources import wiki_thumb
+    if visible_length(p["text"]) > 1024:  # Telegram's limit for a caption
+        print(f"Post {message_id} is too long for a photo caption")
+        return False
+    data = http(wiki_thumb(p["card_spec"]["photo"]), timeout=40)
+    r = post_multipart(f"https://api.telegram.org/bot{TG_TOKEN}/editMessageMedia",
+                       {"chat_id": config.CHANNEL, "message_id": str(message_id),
+                        "media": json.dumps({"type": "photo", "media": "attach://photo", "caption": p["text"],
+                                             "parse_mode": "HTML"}, ensure_ascii=False)},
+                       {"photo": ("photo.jpg", data, "image/jpeg")})
+    print(f"Photo attached to post {message_id}" if r.get("ok") else f"Photo not attached to {message_id}: {r}")
+    return bool(r.get("ok"))
+
+
+def ensure_photo(message_id, s, wait=6):
+    """After publishing: a post whose card has a photo must show a picture in the channel too. If its link preview
+    has none, fetch the preview again; if that doesn't help, attach the photo. Never raises."""
+    p = s.get("published_posts", {}).get(str(message_id))
+    if not p or not (p.get("card_spec") or {}).get("photo"):
+        return ""
+    try:
+        time.sleep(wait)  # Telegram builds the preview a moment after the post
+        state = preview_state(message_id)
+        if state in ("", "image"):
+            return state
+        print(f"Post {message_id} shows no photo in the channel (preview: {state})")
+        if "https://telegra.ph/" in p["text"]:
+            refresh_preview(message_id, s)
+            time.sleep(wait)
+            state = preview_state(message_id)
+            if state in ("", "image"):
+                return state
+        return "image" if attach_photo(message_id, p) else state
+    except (Exception, SystemExit) as e:
+        print(f"Could not fix the photo of post {message_id}: {str(e)[:200]}")
+        return ""
 
 
 def swap_photo(path, s, image, credit):

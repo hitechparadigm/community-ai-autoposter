@@ -11,7 +11,7 @@ from community.prompts import DATE_WORDS, REVISE_PROMPT
 from .core import alert, ADMIN_IDS, admin_key, answer, load_state, now, save_state, tg, visible_length
 from .sources import fetch_page, wiki_text
 from .ai import SCHEMA_REVISED, SOURCE_REF, _json, ask_claude, fix_homoglyphs
-from .channels import retire_telegraph
+from .channels import ensure_photo, retire_telegraph
 from .drafts import resend_drafts, auto_publish_on, close_draft, learn, publish_draft, send_draft
 from .news import draft_from_link, read_article
 from .history import _history_from, _write_history
@@ -58,6 +58,9 @@ def decide(s, did, d, action, who):
             retire_telegraph(d, s)
     except Exception as e:
         print(f"(could not close the draft message: {e})")
+    if action == "pub" and d.get("channel_id"):  # the post is out and saved: does it show its photo?
+        ensure_photo(d["channel_id"], s)
+        save_state(s)
     return result
 
 

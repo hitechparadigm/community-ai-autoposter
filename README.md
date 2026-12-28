@@ -351,6 +351,9 @@ with photo, subheadings and the source credited at the end. The channel gets a t
   teaser and anything the reviewer still flagged.
 - Photos: the source's own picture if it is a real photo (logos and banners are rejected), otherwise a freely
   licensed photo of the subject from Wikimedia Commons.
+- A photo on every channel post: the bot opens a new Telegraph page itself before Telegram does (`channels.warm`; the
+  first visit can take 20 seconds, and Telegram then gives up on the preview). After publishing it looks at the public
+  post (`ensure_photo`): no picture → the preview is fetched again → still none → the card's photo is attached.
 - To replace the photo of a published long-read (a wrong photo, or one the subject sent): put the photo in
   `community/photos/` (it is public there) and run Actions → "Rewrite a published long-read" with the page,
   `photo` = its raw.githubusercontent.com link and `credit` (e.g. «з архіву Лу Сахно»), source empty

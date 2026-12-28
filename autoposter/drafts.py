@@ -10,7 +10,7 @@ from community.prompts import REFERRAL_MATCH_PROMPT
 from .core import ADMIN_IDS, LOCAL, admin_key, alert, now, tg
 from .ai import SCHEMA_REFERRAL, _json, ask_claude, take_trace
 from .cards import make_card
-from .channels import buttons, post_to_facebook, preview
+from .channels import buttons, post_to_facebook, preview, warm
 
 
 def close_draft(d, status):
@@ -39,6 +39,8 @@ def send_draft(s, url, text, stamp, image="", preview_url="", kind="news", note=
     With an image, the picture is shown above the post (via an invisible link) instead of the source preview."""
     did = hashlib.sha1(url.encode()).hexdigest()[:10]
     if preview_url:
+        if preview_url.startswith("https://telegra.ph/"):
+            warm(preview_url)  # the slow first visit is ours, so Telegram gets the page (and its photo) at once
         lp = {"url": preview_url, "prefer_large_media": True, "show_above_text": True}
     elif image:
         text = f'<a href="{html.escape(image, quote=True)}">&#8203;</a>' + text
@@ -131,6 +133,7 @@ def publish_draft(d, s):
     n, limit = daily_count(s, kind, add=1)
     learn(s, "published", d, tg=sent.get("message_id"), fb=fb_id if isinstance(fb_id, str) else None)
     print(f"Published {d['url']}")
+    d["channel_id"] = sent.get("message_id")  # for the photo check once the decision is saved (approval.decide)
     return fb + f" · {n}/{limit}" + (" ⚠️" if n > limit else "")
 
 

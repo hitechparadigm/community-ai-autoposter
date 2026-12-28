@@ -19,7 +19,7 @@ on:
         type: boolean
         default: false
       preview_only:
-        description: "Only refresh the link preview in the channel (after the long-read's photo changed); Facebook untouched"
+        description: "Only bring back the photo in the channel (one or more post links, separated by spaces); Facebook untouched"
         type: boolean
         default: false
 
