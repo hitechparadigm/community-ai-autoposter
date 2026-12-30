@@ -407,109 +407,93 @@ def polish_ok(old, new):
     return ""
 
 
-SCHEMA_CHANGES = {"type": "object", "properties": {"changes": {"type": "array", "items": {"type": "string"}}},
-                  "required": ["changes"]}
-
-
-def _changed_facts(old, new):
-    """What the rewritten text says differently from the checked one (a list; None if the check can't run)."""
-    try:
-        r = _json(ask_claude(SAME_FACTS_PROMPT.format(old=json.dumps(old, ensure_ascii=False),
-                                                      new=json.dumps(new, ensure_ascii=False)),
-                             schema=SCHEMA_CHANGES), "{", "}")
-    except Exception as e:
-        print(f"Language pass: comparison failed: {str(e)[:150]}")
-        return None
-    return [str(c) for c in r["changes"]] if isinstance(r, dict) and isinstance(r.get("changes"), list) else None
-
-
+EDIT_LIST = {"type": "array", "items": {"type": "object", "properties": {
+    "old": {"type": "string"}, "new": {"type": "string"}}, "required": ["old", "new"]}}
+SCHEMA_EDITS = {"type": "object", "properties": {"edits": EDIT_LIST}, "required": ["edits"]}
 SCHEMA_DESK = {"type": "object", "properties": {
-    "fixes": {"type": "array", "items": {"type": "string"}}, "language": {"type": "integer"},
-    "headline": {"type": "integer"}}, "required": ["fixes", "language", "headline"]}
+    "edits": EDIT_LIST, "language": {"type": "integer"}, "headline": {"type": "integer"}},
+    "required": ["edits", "language", "headline"]}
+SCHEMA_BAD = {"type": "object", "properties": {"bad": {"type": "array", "items": {"type": "integer"}}}, "required": ["bad"]}
+
+
+def _ask_editor(prompt, draft, extra, schema):
+    """One reading of the finished Ukrainian text by LANGUAGE_MODEL (never the English source): its answer as a
+    dict with "edits" [{"old", "new"}], or {}. It improves a finished post, so a failure must never cost the post."""
+    try:
+        r = _json(ask_claude(prompt.format(draft=json.dumps(draft, ensure_ascii=False, indent=0),
+                                           extra=f"\n{extra}\n" if extra else ""),
+                             schema=schema, model=getattr(config, "LANGUAGE_MODEL", "")), "{", "}")
+    except Exception as e:
+        print(f"Language pass failed: {str(e)[:150]}")
+        return {}
+    if not isinstance(r, dict) or not isinstance(r.get("edits"), list):
+        return {}
+    r["edits"] = [x for x in r["edits"] if isinstance(x, dict) and isinstance(x.get("old"), str)
+                  and isinstance(x.get("new"), str) and x["old"].strip() and x["old"] != x["new"]]
+    return r
 
 
 def desk_check(draft, extra=""):
     """The duty editor's verdict on the finished text, from the Ukrainian alone (no source, no translation):
-    {"fixes": [...], "language": 1-5, "headline": 1-5}, or {} if it can't run."""
+    {"edits": [{"old", "new"}], "language": 1-5, "headline": 1-5}, or {} if it can't run."""
+    return _ask_editor(DESK_PROMPT, draft, extra, SCHEMA_DESK)
+
+
+def _apply_edits(draft, edits, label):
+    """Put the editor's corrections into the text, one by one. Each must quote the text exactly and once, and pass
+    polish_ok; then a comparison drops the ones that change the meaning, so one bad edit doesn't cost the good ones.
+    Returns (new draft, number of edits applied)."""
+    good = []
+    for x in edits:
+        where = [k for k in draft if draft[k].count(x["old"]) == 1]
+        why = "" if len(where) == 1 else "not found exactly once"
+        if not why:
+            new = draft[where[0]].replace(x["old"], x["new"])
+            why = polish_ok(draft, {**draft, where[0]: new}) or ("" if new.strip() else "nothing left")
+        if why:
+            print(f"{label}: edit dropped ({why}): {x['old'][:80]}")
+        else:
+            good.append((where[0], x))
+    if not good:
+        return draft, 0
+    listing = "\n".join(f"{i}. ({k}) «{x['old']}» → «{x['new']}»" for i, (k, x) in enumerate(good, 1))
     try:
-        r = _json(ask_claude(DESK_PROMPT.format(draft=json.dumps(draft, ensure_ascii=False),
-                                                extra=f"\n{extra}\n" if extra else ""),
-                             schema=SCHEMA_DESK, model=getattr(config, "LANGUAGE_MODEL", "")), "{", "}")
-    except Exception as e:  # it improves a finished post; it must never cost us the post
-        print(f"Desk check failed: {str(e)[:150]}")
-        return {}
-    return r if isinstance(r, dict) and isinstance(r.get("fixes"), list) else {}
+        r = _json(ask_claude(SAME_FACTS_PROMPT.format(draft=json.dumps(draft, ensure_ascii=False), edits=listing),
+                             schema=SCHEMA_BAD), "{", "}")
+        bad = {int(i) for i in r["bad"]}
+    except Exception as e:  # without the comparison the checked text stays
+        print(f"{label}: comparison failed, keeping the text: {str(e)[:150]}")
+        return draft, 0
+    out, n = dict(draft), 0
+    for i, (k, x) in enumerate(good, 1):
+        if i in bad:
+            print(f"{label}: edit dropped (changes the meaning): {x['old'][:120]} → {x['new'][:120]}")
+        elif out[k].count(x["old"]) == 1:  # an overlapping edit may have changed the place already
+            out[k] = out[k].replace(x["old"], x["new"])
+            n += 1
+    if any(BROKEN_WORD.search(out[k]) and not BROKEN_WORD.search(draft[k]) for k in out):
+        print(f"{label}: broken words, keeping the text")
+        return draft, 0
+    return out, n
 
 
 def polish(post, keys, extra=""):
-    """The language pass, then the duty editor (desk_check) reads the result, and what they send back is fixed once.
-    Both see only the Ukrainian text."""
-    post = _polish(post, keys, extra)
+    """The last pass over a finished post, in Ukrainian only: a literary editor corrects what sounds translated, then
+    the duty editor (desk_check) reads the result. Both return only corrections, which code puts in (_apply_edits):
+    retyping the whole text cost twice as much and risked changing what was already right."""
     draft = {k: post[k] for k in keys if post.get(k)}
     if not getattr(config, "LANGUAGE_MODEL", "") or not draft:
         return post
+    first = draft
+    draft, TRACE["polish"] = _apply_edits(draft, _ask_editor(POLISH_PROMPT, draft, extra, SCHEMA_EDITS).get("edits", []),
+                                          "Language pass")
     verdict = desk_check(draft, extra)
-    fixes = [str(f) for f in verdict.get("fixes", [])]
-    print(f"Desk check: language {verdict.get('language')}, headline {verdict.get('headline')}; "
-          + (" | ".join(fixes)[:1200] or "no changes"))
-    TRACE["desk"] = len(fixes)
-    if not fixes:
-        return post
-    return _polish(post, keys, extra + "\nВипусковий редактор повернув допис із правками. Внеси їх, решту не чіпай:\n- "
-                   + "\n- ".join(fixes))
-
-
-def _polish(post, keys, extra=""):
-    """The last pass: a literary editor reads only the Ukrainian text, without the English source, and rewrites what
-    sounds translated. Kept only if the facts survive: polish_ok in code, then a comparison with the checked text
-    (_changed_facts). A refused version gets one more try with the reasons; after that the reviewed text stays."""
-    model = getattr(config, "LANGUAGE_MODEL", "")
-    draft = {k: post[k] for k in keys if post.get(k)}
-    if not model or not draft:
-        return post
-    why = ""
-    for attempt in range(2):
-        more = extra + (f"\nПопередню спробу відхилено, бо змінився зміст: {why}\nЦього разу збережи ці факти точно, а "
-                        "решту однаково зроби природною." if why else "")
-        new, why, awkward = _polish_once(draft, more, model)
-        if new:
-            TRACE["polish"] = awkward
-            if draft.get("title") != new.get("title"):
-                print(f"Language pass headline: {draft.get('title')} -> {new.get('title')}")
-            return {**post, **new}
-        if not why:  # the call itself failed: the reviewed text is good enough
-            return post
-        print(f"Language pass refused ({why}); " + ("trying again" if attempt == 0 else "keeping the reviewed text"))
-    TRACE["polish"] = "refused"
-    return post
-
-
-def _polish_once(draft, extra, model):
-    """One try of the language pass: (new fields or None, why it was refused or "", number of places it fixed)."""
-    schema = schema_post(tuple(draft))
-    schema = {**schema, "properties": {"awkward": {"type": "array", "items": {"type": "string"}}, **schema["properties"]}}
-    try:
-        raw = ask_claude(POLISH_PROMPT.format(draft=json.dumps(draft, ensure_ascii=False),
-                                              extra=f"\n{extra}\n" if extra else ""), schema=schema, model=model)
-    except Exception as e:  # the pass improves a finished post; it must never cost us the post
-        print(f"Language pass failed: {str(e)[:150]}")
-        return None, "", 0
-    new = parse_post(raw, tuple(draft))
-    if not new or not all(isinstance(new.get(k), str) and new[k].strip() for k in draft):
-        print("Language pass: unusable answer; keeping the reviewed text")
-        return None, "", 0
-    new = {k: new[k].strip() for k in draft}
-    awkward = (_json(raw, "{", "}") or {}).get("awkward") or []
-    print("Language pass found:", " | ".join(map(str, awkward))[:900] or "nothing")
-    why = "" if edit_ok(draft, new, min_ratio=0.5) else "cut short or broken"
-    why = why or polish_ok(draft, new)
-    if not why:  # the draft was already checked against its source: now only "does it still say the same?"
-        changed = _changed_facts(draft, new)
-        if changed is None:
-            why = "the comparison couldn't run"
-        elif changed:
-            why = "; ".join(changed)[:600]
-    return (None, why, 0) if why else (new, "", len(awkward))
+    print(f"Desk check: language {verdict.get('language')}, headline {verdict.get('headline')}, "
+          f"{len(verdict.get('edits', []))} edits")
+    draft, TRACE["desk"] = _apply_edits(draft, verdict.get("edits", []), "Desk check")
+    if first.get("title") != draft.get("title"):
+        print(f"Language pass headline: {first.get('title')} -> {draft.get('title')}")
+    return {**post, **draft}
 
 
 def review_post(post, keys, article, topic, note=""):

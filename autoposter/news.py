@@ -39,7 +39,7 @@ def more_coverage(it, article):
     from .research import _read_pages  # the explainers' page reader (bot's own reader, then Claude's web fetch)
     n = rule.get("max_extra", 2)
     text, results = claude_search(COVERAGE_SEARCH_PROMPT.format(
-        title=it["title"], source=it["source"], url=it["url"], summary=it["summary"], n=n + 2), max_uses=4)
+        title=it["title"], source=it["source"], url=it["url"], summary=it["summary"], n=n + 2), max_uses=2)
     skip = config.RESEARCH.get("skip_domains", ())
     main = urllib.parse.urlparse(it["url"]).path.rstrip("/")
     found = []

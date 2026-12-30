@@ -881,8 +881,10 @@ DESK_PROMPT = """Ти випусковий редактор українсько
 2. Перше речення: чи це сама новина і чи зрозуміла вона без заголовка?
 3. Кожне речення: вид і час дієслів, керування, порядок слів, калька, канцелярит, розмовне слово, незрозумілий займенник.
 {extra}
-"fixes": лише те, що справді повернув би журналістові, кожне одним рядком: «цитата» → як треба. Порожній список, якщо \
-правок немає. Не вигадуй зауважень і не став смакових.
+"edits": лише те, що справді виправив би перед друком, кожне парою: "old" — фрагмент допису буква в букву (кілька слів або \
+ціле речення, яке трапляється в дописі один раз), "new" — готовий текст замість нього, без пояснень. Правка не додає \
+фактів і не змінює чисел, імен, причин та того, хто це сказав. Правки не перетинаються. Порожній список, якщо виправляти \
+нічого. Не вигадуй зауважень і не став смакових.
 "language": оцінка мови 1–5 (5 — друкуй без правок, 3 — правильно, але чути переклад, 1 — машинний переклад).
 "headline": оцінка заголовка 1–5 за тією самою шкалою (5, якщо заголовка немає).
 
@@ -901,7 +903,7 @@ POLISH_PROMPT = """Ти літературний редактор українс
 """ + HEADLINE_RULES + """
 
 Як працювати:
-1. Прочитай допис уголос. Випиши в "awkward" місця, на яких українець спіткнеться: калька, канцелярит, перевантажене \
+1. Прочитай допис уголос. Знайди місця, на яких українець спіткнеться: калька, канцелярит, перевантажене \
 речення, незграбна цитата, слово, якого так не вживають, зайві дужки з англійськими назвами.
 2. Перепиши ці місця: можна міняти порядок слів, розбивати й об'єднувати речення, скорочувати, переказувати незграбні \
 цитати без лапок. Те, що вже звучить добре, не чіпай.
@@ -913,7 +915,9 @@ POLISH_PROMPT = """Ти літературний редактор українс
 «Провінційну поліцію Онтаріо» — на «Онтаріо».
 5. Не роби текст довшим. Збережи абзаци, підзаголовки «## », рядки з «• » і «▪️», фрази у [квадратних дужках].
 {extra}
-Поверни ті самі поля, що й у дописі.
+Поверни не весь допис, а лише правки ("edits"), кожну парою: "old" — фрагмент допису буква в букву (щонайменше кілька \
+слів, щоб він траплявся в дописі один раз; краще ціле речення), "new" — як має бути. Одне місце — одна правка, правки \
+не перетинаються. Заголовок міняй так само: "old" — увесь старий заголовок. Якщо все добре, список порожній.
 
 Допис (JSON):
 {draft}
@@ -921,21 +925,22 @@ POLISH_PROMPT = """Ти літературний редактор українс
 
 
 # After the language pass: the reviewed text against the rewritten one (both Ukrainian), facts only
-SAME_FACTS_PROMPT = """Text A was fact-checked. Text B is the same post with better wording. Compare them and list only
-real changes of meaning in B: a fact, cause, number, name, date or detail that A doesn't have; a claim that became
-certain, stronger or lost who said it; a statement that now says something else; or a fact readers need (an amount, a
-deadline, a requirement, a warning, what to do) that disappeared.
+SAME_FACTS_PROMPT = """The Ukrainian post below was fact-checked. An editor proposes the numbered wording edits after it.
+Return the numbers of the edits ("bad") that really change the meaning: a fact, cause, number, name, date or detail
+the post doesn't have; a claim that became certain, stronger or lost who said it; a statement that now says something
+else; or a fact readers need (an amount, a deadline, a requirement, a warning, what to do) that disappeared from the
+post. Judge each edit on its own, in the context of the post.
 
 A headline is short by nature: it may leave out details and who said it when the text itself says so; it is a change
 only if the headline is wrong or claims more than the text.
 
 Not changes: other words for the same thing, a quote retold without quotation marks but still attributed, a split or
 merged sentence, a shortened job title, a dropped English name in brackets, a well-known abbreviation spelled out, a
-minor detail left out. If the meaning is the same, return an empty list.
+minor detail left out. If no edit changes the meaning, return an empty list.
 
-A:
-{old}
+POST:
+{draft}
 
-B:
-{new}
+EDITS:
+{edits}
 """

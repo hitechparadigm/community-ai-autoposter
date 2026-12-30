@@ -101,8 +101,9 @@ def judge(case, post):
     for k in ("language", "headline"):
         if desk.get(k):
             out[k] = int(desk[k])
-    if desk.get("fixes"):
-        out["notes"] = (out["notes"] + " Випусковий редактор: " + "; ".join(map(str, desk["fixes"]))).strip()
+    if desk.get("edits"):
+        out["notes"] = (out["notes"] + " Випусковий редактор: "
+                        + "; ".join(f"«{x['old']}» → «{x['new']}»" for x in desk["edits"])).strip()
     return out
 
 
