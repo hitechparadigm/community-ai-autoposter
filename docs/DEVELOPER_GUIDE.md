@@ -83,10 +83,10 @@ Every function has a short docstring saying what it does; start from the main fu
    minors remain or a blocker survives a rewrite. If a remaining major says the headline or opening misses the
    story, the bot acts on it: `LEDE_FIX` rewrites the first paragraph, the headline editor writes a new headline
    with the note, and the post is reviewed again. Majors still left are shown as a ⚠️ note; minors never.
-   Last, the **language pass** (`ai.polish`): `LANGUAGE_MODEL` reads only the Ukrainian and rewrites what sounds
-   translated (`VOICE` + `HEADLINE_RULES` in `POLISH_PROMPT`). `polish_ok` and `_changed_facts` refuse changed facts
-   (one retry with the reasons);
-   the log shows what it found ("Language pass found: …"), and the trace keeps `polish`. A
+   Last, the **language pass** (`ai.polish`): `LANGUAGE_MODEL` reads only the Ukrainian and returns corrections of
+   what sounds translated (`POLISH_PROMPT`), then the duty editor does the same with the result (`DESK_PROMPT`).
+   `_apply_edits` puts them in one by one and drops any that change facts (`polish_ok`, `SAME_FACTS_PROMPT`); the log
+   shows each dropped edit, and the trace keeps the counts (`polish`, `desk`). A
    surviving blocker raises `ai.Blocked`: the draft isn't sent, a `held` event is logged and the owner is told.
    Card photos are Commons only; `cards.make_card` looks up the author and licence (`sources.commons_credit`) for
    the card, and `channels.fb_comment` adds the photo's licence page to the first Facebook comment.

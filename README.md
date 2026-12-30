@@ -71,12 +71,12 @@ mention Canada (`REGIONS_NEED_CANADA`), and the story picker is told the same.
 - **Natural Ukrainian: a last reader who never sees the English.** Every earlier step works with the English
   article in view, and the text drifts towards it. So a finished post (news, history, topic articles, digest lines)
   goes to a literary editor (`ai.polish`, `POLISH_PROMPT`, the stronger `LANGUAGE_MODEL`) that sees only the
-  Ukrainian text, lists what sounds translated and rewrites it. Headlines are also written from the Ukrainian post
-  alone. Facts are protected: code refuses a version with a new number or name (`ai.polish_ok`), a second
-  call compares it with the checked text (`_changed_facts`), a refused version gets
-  one more try with the reasons, and after that the reviewed text stays. Then a duty editor (`desk_check`) reads
-  the result in Ukrainian only: verb aspect, the news in the first sentence, calques. What it sends back is fixed once. About 15 cents more per post. `LANGUAGE_MODEL = ""` turns
-  it off; Actions → Compare writing shows real articles with and without it.
+  Ukrainian text and corrects what sounds translated. Headlines are also written from the Ukrainian post alone.
+  Then a duty editor (`desk_check`) reads the result, again in Ukrainian only: verb aspect, the news in the first
+  sentence, calques. Both return only corrections ("this phrase → that one"), and code puts them in one by one
+  (`_apply_edits`): an edit with a new number or name (`polish_ok`), or one that a comparison finds changes the
+  meaning, is dropped, and the others stay. Retyping the whole post for a few phrases cost a third more per post.
+  `LANGUAGE_MODEL = ""` turns it off; Actions → Compare writing shows real articles with and without it.
 - **Facts checked by code, not only by a model.** A model reviewing a model shares its blind spots, so each fact
   about the story must come with the source sentence that says it, and plain code checks that the sentence really
   is in the source. Unbacked facts go back to the fixer; when most of them are unbacked, the post isn't telling
@@ -623,6 +623,12 @@ yourself on github.com. Either way the tick never does the same job twice.
 merges safely when two runs finish at the same time.
 
 ## Cost per post
+
+**December 30, 2026:** a news draft cost about 52 cents after the Ukrainian language checks were added (about 6-8 a
+day: $105-125 a month). Returning corrections instead of retyping the post, and two web searches instead of up to
+four, brought three real articles from $1.48 to $0.99 (49 → 33 cents each). Biggest steps now: the two Ukrainian
+editors 27%, writing and copy-editing 23%, the review rounds 19%. Every run's log ends with "cost by step". The figures
+below are from November, before these checks.
 
 Claude API cost of writing one draft (pick, write, copy-edit, review, fix), measured from the bot's runs on
 24-26 November 2026 with Claude Sonnet 5.5 ($2 per million input tokens, $10 output, $0.10 cached input).
