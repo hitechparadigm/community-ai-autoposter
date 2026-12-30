@@ -41,8 +41,9 @@ class FakeNet:
         return self.reply(ARTICLE.encode(), raw=True)
 
     def claude(self, body):
-        tool = (body.get("tools") or [{}])[0].get("input_schema", {})
-        props = tool.get("properties", {})
+        content = body["messages"][0]["content"]  # the wanted fields are listed at the end of the prompt
+        task = content if isinstance(content, str) else content[-1]["text"]
+        props = json.loads(task.rsplit("\n", 1)[1])["properties"] if body.get("tools") else {}
         if "ids" in props:
             data = {"ids": [0]}
         elif "verdict" in props:

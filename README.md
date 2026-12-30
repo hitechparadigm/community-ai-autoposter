@@ -627,7 +627,9 @@ merges safely when two runs finish at the same time.
 **December 30, 2026:** a news draft cost about 52 cents after the Ukrainian language checks were added (about 6-8 a
 day: $105-125 a month). Returning corrections instead of retyping the post, and two web searches instead of up to
 four, brought three real articles from $1.48 to $0.99 (49 → 33 cents each). Biggest steps now: the two Ukrainian
-editors 27%, writing and copy-editing 23%, the review rounds 19%. Every run's log ends with "cost by step". The figures
+editors 27%, writing and copy-editing 23%, the review rounds 19%. Fixing prompt caching the same day brought them to $0.68
+(23 cents each): the article and the writing rules are now paid for once per post and then read at a twentieth of the
+price. A reviewer test with four planted errors found all four in 6 of 6 runs, before and after. Every run's log ends with "cost by step". The figures
 below are from November, before these checks.
 
 Claude API cost of writing one draft (pick, write, copy-edit, review, fix), measured from the bot's runs on
@@ -663,7 +665,7 @@ run's log now ends with its cost ("about $…"), and Actions → Check connectio
   Encyclopedia (blocks automated access), Canada's History (needs JavaScript), several provincial history
   sites (BC, Atlantic, North).
 - If a feed breaks, the run log shows `FEED ERROR` and the other feeds still work.
-- Costs: Claude API about $35-40/month for the daily schedule (see the table below), plus 🔎 Explainers and
+- Costs: Claude API about $45-60/month at 6-8 posts a day (an estimate; see "Cost per post"), plus 🔎 Explainers and
   evaluation runs on demand. When the API credit runs out, every job stops with "credit balance is too low": top it
   up in the Claude Console (Plans & Billing);
   GitHub Actions free (public repo); cron-job.org, Telegram and Telegraph free.

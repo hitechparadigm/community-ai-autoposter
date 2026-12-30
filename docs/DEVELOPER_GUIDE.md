@@ -148,6 +148,13 @@ instructions.
 The prompts themselves are in `community/prompts.py`; `STYLE` (the Ukrainian style guide) is part of every writing
 prompt.
 
+**Prompt caching.** The cache only matches a request from its very start: tools, then the system text, then the
+message. So `ask_claude` always sends the same answer tool (`ANSWER_TOOL`; the wanted fields go at the end of the
+prompt) and moves `STYLE`, `VOICE` and `HEADLINE_RULES` out of the prompt into one cached system text (`_house_rules`),
+followed by the cached source. Never put anything that differs between steps before the source: every later step would
+pay the full price again. `tests/test_caching.py` guards this. The Claude Console's Caching page shows the result
+("Cache read ratio").
+
 ## The bot's memory (state.json)
 
 | Key | What it holds |
