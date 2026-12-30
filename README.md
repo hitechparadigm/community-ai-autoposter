@@ -351,6 +351,8 @@ with photo, subheadings and the source credited at the end. The channel gets a t
   teaser and anything the reviewer still flagged.
 - Photos: the source's own picture if it is a real photo (logos and banners are rejected), otherwise a freely
   licensed photo of the subject from Wikimedia Commons.
+- Facebook: when the connection drops, the bot looks whether the post got through and, if not, tries again (3 tries,
+  `channels._send_to_facebook`). Only after that, or when Facebook refuses the post, do approvers get the 🔁 button.
 - A photo on every channel post. Short posts preview the source article (the outlet's own picture); long ones preview
   their Telegraph page, so the big preview opens the Ukrainian text. That second kind of preview sometimes fails:
   a new page can take 20 seconds to answer its first visitor, and at times Telegram shows nothing even when the page

@@ -157,6 +157,45 @@ def no_domains(text):
     return DOMAIN.sub(lambda m: m.group(1).rstrip(".").split(".")[-1].capitalize(), text)
 
 
+def _already_on_facebook(message):
+    """The id of the page's post with this text from the last minutes: a dropped connection can hide a success.
+    Raises if the page can't be read, because then posting again could make a duplicate."""
+    start = " ".join(message.split())[:120]
+    q = urllib.parse.urlencode({"fields": "id,message", "limit": 5, "access_token": FB_TOKEN})
+    for p in json.loads(http(f"https://graph.facebook.com/{FB_PAGE_ID}/posts?{q}")).get("data", []):
+        if " ".join((p.get("message") or "").split())[:120] == start:
+            return p.get("id")
+    return None
+
+
+def _send_to_facebook(path, message, files, tries=3, wait=10):
+    """Post to the page, trying again when the connection drops (never when Facebook answers no)."""
+    for attempt in range(1, tries + 1):
+        try:
+            return post_multipart(f"https://graph.facebook.com/{FB_PAGE_ID}/{path}",
+                                  {"message": message, "access_token": FB_TOKEN}, files)
+        except OSError as e:  # reset, timeout, DNS; Facebook's own refusals are RuntimeErrors
+            if attempt == tries:
+                raise
+            print(f"Facebook: connection problem ({str(e)[:80]}); checking the page and trying again")
+            time.sleep(wait * attempt)
+            found = _already_on_facebook(message)
+            if found:
+                print("Facebook: the post had gone out after all")
+                return {"id": found}
+
+
+def _download(url, tries=3):
+    """Read a file, trying again when the connection drops."""
+    for attempt in range(1, tries + 1):
+        try:
+            return http(url)
+        except OSError:
+            if attempt == tries:
+                raise
+            time.sleep(3 * attempt)
+
+
 def post_to_facebook(d):
     """Publish an approved post to the Facebook Page (only if the Facebook secrets are set): the picture card
     with the full text (or the text alone if there is no card), then the first comment with the links."""
@@ -167,17 +206,16 @@ def post_to_facebook(d):
     png = b""
     if d.get("card"):
         path = tg("getFile", file_id=d["card"])["file_path"]
-        png = http(f"https://api.telegram.org/file/bot{TG_TOKEN}/{path}")
+        png = _download(f"https://api.telegram.org/file/bot{TG_TOKEN}/{path}")
     elif (d.get("card_spec") or {}).get("photo"):  # the card never reached Telegram: draw it again now
         from .cards import render_card
         png = render_card(d["card_spec"]) or b""
         print("Facebook card drawn again at publishing" if png else "Facebook card could not be drawn")
     if png:
-        r = post_multipart(f"{api}/{FB_PAGE_ID}/photos", {"message": message, "access_token": FB_TOKEN},
-                           {"source": ("card.png", png, "image/png")})
+        r = _send_to_facebook("photos", message, {"source": ("card.png", png, "image/png")})
         post_id = r.get("post_id") or r.get("id")
     else:
-        r = post_multipart(f"{api}/{FB_PAGE_ID}/feed", {"message": message, "access_token": FB_TOKEN}, {})
+        r = _send_to_facebook("feed", message, {})
         post_id = r.get("id")
     comment = fb_comment(d)
     if comment and post_id:
