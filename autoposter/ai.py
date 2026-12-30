@@ -59,9 +59,14 @@ def take_trace(**extra):
     return out
 
 
-def _count(usage, model):
-    """Add one API response's token counts (and their price, from config.PRICES) to this run's totals."""
+STEPS = {}  # what each step of the work cost in this run: {step: [calls, input, output, cost]}
+
+
+def _count(usage, model, step=""):
+    """Add one API response's token counts (and their price, from config.PRICES) to this run's totals, and to the
+    step that asked for it (the name of the calling function)."""
     rates = getattr(config, "PRICES", {}).get(model, {})
+    before = _usage["cost"]
     _usage["calls"] += 1
     for k, f in (("input", "input_tokens"), ("cache_read", "cache_read_input_tokens"),
                  ("cache_write", "cache_creation_input_tokens"), ("output", "output_tokens")):
@@ -70,6 +75,11 @@ def _count(usage, model):
         _usage["cost"] += n * rates.get(k, 0) / 1e6
     searches = (usage.get("server_tool_use") or {}).get("web_search_requests") or 0
     _usage["cost"] += searches * 0.01  # web search: $10 per 1,000 searches
+    row = STEPS.setdefault(f"{step or 'other'} ({model.split('-')[1] if '-' in model else model})", [0, 0, 0, 0.0])
+    row[0] += 1
+    row[1] += sum(usage.get(f) or 0 for f in ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"))
+    row[2] += usage.get("output_tokens") or 0
+    row[3] += _usage["cost"] - before
 
 
 def schema_post(keys, optional=()):
@@ -197,7 +207,7 @@ def ask_claude(prompt, source=None, schema=None, fast=False, model=""):
         else:
             body["messages"][0]["content"] = content_last + note
     resp = claude_api(body)
-    _count(resp.get("usage", {}), model)
+    _count(resp.get("usage", {}), model, sys._getframe(1).f_code.co_name)
     if schema:
         for b in resp.get("content", []):
             if b.get("type") == "tool_use":
@@ -249,7 +259,7 @@ def claude_search(prompt, max_uses=6):
         except Exception as e:
             print(f"Claude web search failed: {str(e)[:200]}")
             return "", []
-        _count(resp.get("usage", {}), config.MODEL)
+        _count(resp.get("usage", {}), config.MODEL, "claude_search")
         for b in resp.get("content", []):
             if b.get("type") == "web_search_tool_result" and isinstance(b.get("content"), list):
                 results += [{"url": r.get("url", ""), "title": r.get("title", "")} for r in b["content"]
@@ -278,7 +288,7 @@ def claude_fetch(urls, max_chars=7000):
     except Exception as e:
         print(f"Claude web fetch failed: {str(e)[:200]}")
         return {}
-    _count(resp.get("usage", {}), config.MODEL)
+    _count(resp.get("usage", {}), config.MODEL, "claude_fetch")
     pages = {}
     for b in resp.get("content", []):
         c = b.get("content") or {}
@@ -601,3 +611,5 @@ def _print_usage():
     if _usage["calls"]:
         print(f"Claude usage: {_usage['calls']} calls, input {_usage['input']}, cache write {_usage['cache_write']}, "
               f"cache read {_usage['cache_read']}, output {_usage['output']} tokens, about ${_usage['cost']:.3f}")
+        for step, (n, tin, tout, cost) in sorted(STEPS.items(), key=lambda x: -x[1][3]):
+            print(f"  cost by step: {step}: ${cost:.3f}, {n} calls, {tin} in, {tout} out")
