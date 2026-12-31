@@ -8,7 +8,7 @@ from datetime import timedelta
 from community import config
 from community.prompts import DATE_WORDS, REVISE_PROMPT
 
-from .core import alert, ADMIN_IDS, admin_key, answer, load_state, now, save_state, tg, visible_length
+from .core import HTTPStatusError, alert, ADMIN_IDS, admin_key, answer, load_state, now, save_state, tg, visible_length
 from .sources import fetch_page, wiki_text
 from .ai import SCHEMA_REVISED, SOURCE_REF, _json, ask_claude, fix_homoglyphs
 from .channels import ensure_photo, retire_telegraph
@@ -302,14 +302,18 @@ def cmd_approve():
         try:
             updates = tg("getUpdates", offset=s["tg_offset"], timeout=0, allowed_updates=ALLOWED_UPDATES)
             break
-        except (urllib.error.URLError, ConnectionError, TimeoutError) as e:
+        except (urllib.error.URLError, ConnectionError, TimeoutError, HTTPStatusError) as e:
+            if isinstance(e, HTTPStatusError) and e.code < 500:
+                raise  # a real refusal (a revoked token): the run must fail visibly
             print(f"Telegram unreachable ({e}); retrying" if attempt < 2 else
                   f"Telegram unreachable ({e}); taps will be read on the next run")
             if attempt < 2:
                 import time
                 time.sleep(5)
     if updates is None:
-        return
+        if not HEARD:
+            return
+        updates = []  # the listener's copies of taps can still be handled
     heard = {i: u for i, u in list(HEARD.items()) if i >= s["tg_offset"]}  # copies of taps Telegram may have dropped
     if heard:
         heard.update({u["update_id"]: u for u in updates})

@@ -183,8 +183,13 @@ def tg(method, **params):
         try:
             raw = http(f"https://api.telegram.org/bot{TG_TOKEN}/{method}", params)
             break
-        except HTTPStatusError:
-            raise
+        except HTTPStatusError as e:
+            # Telegram's own passing error (502 Bad Gateway): reading or editing again is safe; sending again is
+            # not, because the first message may have gone out
+            if attempt == 2 or e.code < 500 or not method.startswith(("get", "edit", "answer")):
+                raise
+            print(f"Telegram {method}: server error {e.code}; trying again")
+            time.sleep(3 * (attempt + 1))
         except (urllib.error.URLError, ConnectionError, TimeoutError, OSError) as e:
             if attempt == 2:
                 raise
