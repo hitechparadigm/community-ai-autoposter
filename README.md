@@ -613,6 +613,7 @@ fine-grained token with Contents read/write on just that repository, and save it
 | Evaluation set (test stories) and its results | `evals/cases.json`, `evals/results/`; settings in `community/config.py` → `EVAL` |
 | Production numbers | `docs/RESULTS.md` (written by the Results workflow) |
 | Guide for approvers | `docs/USER_GUIDE.md` |
+| Plan B: the bot on a small server instead of GitHub Actions | `docs/BACKUP_SERVER.md` |
 | How the code works (for developers) | `docs/DEVELOPER_GUIDE.md` |
 | What the bot remembers (seen stories, drafts, learning log) | `state.json` in the private `<this repo>-state` repository when the `STATE_TOKEN` secret is set (recommended: keeps drafts and reader data private and this repo free of bot commits); otherwise `state.json` here. Automatic; don't edit by hand |
 
